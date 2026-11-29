@@ -141,6 +141,15 @@ export default defineConfig({
     sourcemap: 'hidden',
     rollupOptions: {
       output: {
+        // The pdf.js worker is imported as a URL (`pdf.worker.min.mjs?url`) and copied as an
+        // asset, keeping its .mjs extension. nginx's mime.types (the image the e2e job serves)
+        // has no entry for .mjs, so it went out as application/octet-stream, and with nosniff
+        // the browser refused to start the worker: every book failed to open in CI while
+        // `vite preview` served it fine. A .js name gets a JavaScript type from every server.
+        assetFileNames: (asset) =>
+          asset.names?.some((name) => name.endsWith('.mjs'))
+            ? 'assets/[name]-[hash].js'
+            : 'assets/[name]-[hash][extname]',
         // Split the heavyweight, rarely-changing dependencies into their own
         // cacheable chunks. Entity icons now come from @beyou/icons (a tiny
         // name/emoji registry) + lucide-react/dynamic (per-icon code-split
