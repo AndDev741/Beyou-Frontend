@@ -216,8 +216,8 @@ export default function SourcesPanel({ pageId, initialSources, onChange, discove
                                         )}
                                         {sourceNeedsFile(source) && (
                                             <button type="button" onClick={() => pickFileFor(source)} data-testid="study-source-attach"
-                                                className="inline-flex h-7 items-center gap-1.5 rounded-[7px] border border-dashed border-border px-2.5 text-xs font-semibold text-text-2 hover:border-text-3 hover:text-text">
-                                                <Paperclip size={12} aria-hidden="true" />{t("NotebookBookAttach")}
+                                                className="inline-flex min-h-7 items-center gap-1.5 rounded-[7px] border border-dashed border-border px-2.5 py-1 text-left text-xs font-semibold leading-4 text-text-2 hover:border-text-3 hover:text-text">
+                                                <Paperclip size={12} aria-hidden="true" className="shrink-0" />{t("NotebookBookAttach")}
                                             </button>
                                         )}
                                     </div>
