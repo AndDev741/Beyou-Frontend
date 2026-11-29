@@ -20,6 +20,7 @@ import type {
     CalendarTaskInput,
 } from "@beyou/types/calendar/calendar";
 import type { DiagramLink, DiagramNode, DiagramResult, DiagramSpec } from "@beyou/types/notebook/diagram";
+import type { BookFileUrl, BookHighlight, BookSearchHit, NormRect, PassageRef } from "@beyou/types/notebook/book";
 import type { FocusCycle, FocusDay, FocusMicroTask } from "@beyou/types/focus/focus";
 import type { MoodEntry } from "@beyou/types/mood/mood";
 import type {
@@ -189,6 +190,12 @@ export type ContractChecks = [
     Matches<FieldsMissingFromWire<Citation, Schemas["CitationDTO"]>>,
     Matches<FieldsMissingFromWire<ChatMessage, Schemas["ChatMessageDTO"]>>,
     Matches<FieldsMissingFromWire<ChatTurn, Schemas["ChatTurnDTO"]>>,
+    // Notebook: the book reader
+    Matches<FieldsMissingFromWire<BookHighlight, Schemas["HighlightDTO"]>>,
+    Matches<FieldsMissingFromWire<NormRect, Schemas["RectDTO"]>>,
+    Matches<FieldsMissingFromWire<BookSearchHit, Schemas["BookSearchHitDTO"]>>,
+    Matches<FieldsMissingFromWire<BookFileUrl, Schemas["BookFileUrlDTO"]>>,
+    Matches<FieldsMissingFromWire<PassageRef, Schemas["PassageRefDTO"]>>,
     Matches<FieldsMissingFromWire<StudyOutput, Schemas["StudyOutputDTO"]>>,
     Matches<FieldsMissingFromWire<Overview, Schemas["OverviewDTO"]>>,
     Matches<FieldsMissingFromWire<QuizQuestion, Schemas["QuizQuestionDTO"]>>,

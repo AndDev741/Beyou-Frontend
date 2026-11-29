@@ -5,6 +5,7 @@ import type {
     StudyScope, StudySetup, SuggestedNode,
 } from '@beyou/types/notebook/notebook';
 import type { DiagramRequest, DiagramResult } from '@beyou/types/notebook/diagram';
+import type { ChatPassageRequest } from '@beyou/types/notebook/book';
 import { call, http, Result } from './result';
 
 /**
@@ -33,8 +34,21 @@ export const clearStudyChat = (pageId: string, t: TFunction): Promise<Result<voi
  */
 const AI_TIMEOUT = 100_000;
 
-export const askStudyQuestion = (pageId: string, message: string, t: TFunction): Promise<Result<ChatTurn>> =>
-    call(() => http().post<ChatTurn>(`/notebook/ai/pages/${pageId}/chat`, { message }, { timeout: AI_TIMEOUT }), t);
+/**
+ * One question in the study room. With `passage`, the question is about a selection in a book:
+ * the server reads that page of the book first and keeps the selection on the question.
+ */
+export const askStudyQuestion = (
+    pageId: string,
+    message: string,
+    t: TFunction,
+    passage?: ChatPassageRequest,
+): Promise<Result<ChatTurn>> =>
+    call(() => http().post<ChatTurn>(
+        `/notebook/ai/pages/${pageId}/chat`,
+        passage ? { message, passage } : { message },
+        { timeout: AI_TIMEOUT },
+    ), t);
 
 /**
  * A diagram drawn by the AI for the page: from a prompt, of a kind or of the AI's choosing

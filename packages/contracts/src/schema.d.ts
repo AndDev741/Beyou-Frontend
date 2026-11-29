@@ -2420,6 +2420,118 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notebook/sources/{sourceId}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["attachBookFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/sources/{sourceId}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["completeBook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/sources/{sourceId}/file-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bookFileUrl"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/sources/{sourceId}/reading": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveReading"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/sources/{sourceId}/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["searchBook"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/sources/{sourceId}/highlights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listHighlights"];
+        put?: never;
+        post: operations["createHighlight"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/highlights/{highlightId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteHighlight"];
+        options?: never;
+        head?: never;
+        patch: operations["updateHighlight"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3593,6 +3705,7 @@ export interface components {
         AppendRequestDTO: {
             markdown?: string;
             diagram?: components["schemas"]["DiagramSpec"];
+            bookQuote?: components["schemas"]["BookQuoteRequestDTO"];
         };
         BoardChangeResponseDTO: {
             node?: components["schemas"]["BoardNodeDTO"];
@@ -3663,9 +3776,11 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
             diagram?: components["schemas"]["DiagramSpec"];
+            passage?: components["schemas"]["PassageRefDTO"];
         };
         ChatRequestDTO: {
             message: string;
+            passage?: components["schemas"]["PassageRequestDTO"];
         };
         ChatTurnDTO: {
             question?: components["schemas"]["ChatMessageDTO"];
@@ -4051,6 +4166,12 @@ export interface components {
             charCount?: number;
             /** Format: date-time */
             createdAt?: string;
+            hasFile?: boolean;
+            /** Format: int64 */
+            fileSize?: number;
+            fileSha256?: string;
+            /** Format: int32 */
+            readingPage?: number;
         };
         StatusChangeResponseDTO: {
             /** Format: uuid */
@@ -4572,6 +4693,91 @@ export interface components {
         };
         SecondBrainOldNoteRequestDTO: {
             text: string;
+        };
+        PassageRefDTO: {
+            /** Format: uuid */
+            sourceId?: string;
+            sourceTitle?: string;
+            /** Format: int32 */
+            pageNumber?: number;
+            text?: string;
+        };
+        PassageRequestDTO: {
+            /** Format: uuid */
+            sourceId: string;
+            /** Format: int32 */
+            pageNumber: number;
+            text: string;
+        };
+        RectDTO: {
+            /** Format: double */
+            x?: number;
+            /** Format: double */
+            y?: number;
+            /** Format: double */
+            w?: number;
+            /** Format: double */
+            h?: number;
+        };
+        HighlightDTO: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            sourceId?: string;
+            /** Format: int32 */
+            pageNumber?: number;
+            rects?: components["schemas"]["RectDTO"][];
+            quote?: string;
+            prefix?: string;
+            suffix?: string;
+            /** @enum {string} */
+            color?: "YELLOW" | "GREEN" | "BLUE" | "PINK";
+            note?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        CreateHighlightRequestDTO: {
+            /** Format: int32 */
+            pageNumber: number;
+            rects: components["schemas"]["RectDTO"][];
+            quote: string;
+            prefix?: string;
+            suffix?: string;
+            /** @enum {string} */
+            color: "YELLOW" | "GREEN" | "BLUE" | "PINK";
+            note?: string;
+        };
+        UpdateHighlightRequestDTO: {
+            /** @enum {string} */
+            color?: "YELLOW" | "GREEN" | "BLUE" | "PINK";
+            note?: string;
+        };
+        BookSearchHitDTO: {
+            /** Format: uuid */
+            chunkId?: string;
+            /** Format: int32 */
+            pageNumber?: number;
+            excerpt?: string;
+        };
+        BookFileUrlDTO: {
+            url?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+        };
+        ReadingRequestDTO: {
+            /** Format: int32 */
+            page: number;
+        };
+        BookQuoteRequestDTO: {
+            /** Format: uuid */
+            sourceId: string;
+            /** Format: int32 */
+            pageNumber: number;
+            text: string;
+            /** @enum {string} */
+            color?: "YELLOW" | "GREEN" | "BLUE" | "PINK";
         };
     };
     responses: never;
@@ -8929,6 +9135,221 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    attachBookFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SourceDTO"];
+                };
+            };
+        };
+    };
+    completeBook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SourceDTO"];
+                };
+            };
+        };
+    };
+    bookFileUrl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BookFileUrlDTO"];
+                };
+            };
+        };
+    };
+    saveReading: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadingRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    searchBook: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path: {
+                sourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BookSearchHitDTO"][];
+                };
+            };
+        };
+    };
+    listHighlights: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HighlightDTO"][];
+                };
+            };
+        };
+    };
+    createHighlight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateHighlightRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HighlightDTO"];
+                };
+            };
+        };
+    };
+    deleteHighlight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                highlightId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateHighlight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                highlightId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateHighlightRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HighlightDTO"];
+                };
             };
         };
     };
