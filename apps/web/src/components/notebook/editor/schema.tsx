@@ -1,13 +1,19 @@
 import { BlockNoteSchema, createCodeBlockSpec, defaultBlockSpecs } from "@blocknote/core";
 import { useState } from "react";
 import { createReactBlockSpec, useEditorSelectionChange } from "@blocknote/react";
+import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { BookOpen } from "lucide-react";
 import { BOARD_BLOCK_TYPE } from "@beyou/types/notebook/notebook";
 import { DIAGRAM_BLOCK_TYPE } from "@beyou/types/notebook/diagram";
+import { BOOK_QUOTE_BLOCK } from "@beyou/types/notebook/book";
 import { CODE_LANGUAGES, serializeDiagram } from "@beyou/state";
 import BoardBlock from "../board/BoardBlock";
 import DiagramBlock from "../diagram/DiagramBlock";
 import FlashcardsBlock from "./FlashcardsBlock";
 import { useNotebookPageContext } from "./NotebookPageContext";
+import { bookHref } from "../study/book/bookLinks";
+import { useBookOpener } from "../study/book/BookOpenerContext";
 
 /** Renders the page's board where the block sits. The board itself belongs to the page. */
 const RoadmapBoardSpec = createReactBlockSpec(
@@ -58,6 +64,63 @@ const DiagramSpecBlock = createReactBlockSpec(
     }
 );
 
+const QUOTE_COLORS = new Set(["YELLOW", "GREEN", "BLUE", "PINK"]);
+
+/**
+ * A passage quoted from a book in the sources: the text as inline content (editable, searchable on
+ * the server), a left border in the highlight colour, and "{book} · p. N" linking to the reader at
+ * that page (in the study room, the open reader jumps there). Same propSchema as the server's
+ * MarkdownBlocks and both mobile schemas.
+ */
+const BookQuoteSpec = createReactBlockSpec(
+    {
+        type: BOOK_QUOTE_BLOCK,
+        propSchema: {
+            sourceId: { default: "" },
+            pageNumber: { default: 0 },
+            color: { default: "YELLOW" },
+            bookTitle: { default: "" },
+        },
+        content: "inline",
+    },
+    {
+        render: function BookQuoteRender({ block, contentRef }) {
+            const { pageId } = useNotebookPageContext();
+            const { t } = useTranslation();
+            const navigate = useNavigate();
+            // Inside the study room the reader is right there: move it instead of reloading the route.
+            const opener = useBookOpener();
+            const { sourceId, pageNumber, bookTitle } = block.props;
+            const color = QUOTE_COLORS.has(block.props.color) ? block.props.color : "YELLOW";
+            const href = sourceId && pageNumber > 0 ? bookHref(pageId, sourceId, pageNumber) : null;
+            return (
+                <figure className="book-quote" data-color={color} data-testid="book-quote-block">
+                    <blockquote ref={contentRef} className="book-quote-text" />
+                    {href && (
+                        <figcaption contentEditable={false} className="book-quote-cite">
+                            <a href={href} data-testid="book-quote-link"
+                                onClick={(event) => {
+                                    event.preventDefault();
+                                    if (opener?.canOpen(sourceId)) {
+                                        const text = Array.isArray(block.content)
+                                            ? block.content.map((part) => ("text" in part ? part.text : "")).join("")
+                                            : "";
+                                        opener.open({ sourceId, page: pageNumber, flashText: text });
+                                    } else {
+                                        navigate(href);
+                                    }
+                                }}>
+                                <BookOpen size={13} aria-hidden="true" />
+                                {t("NotebookBookQuoteFrom", { title: bookTitle || t("NotebookBookUntitled"), page: pageNumber })}
+                            </a>
+                        </figcaption>
+                    )}
+                </figure>
+            );
+        },
+    }
+);
+
 // Audio, video and file blocks are left out: they need an upload backend the notebook does not
 // have, and a block that offers an upload and then fails is worse than no block. Images stay,
 // embedded by link.
@@ -72,6 +135,7 @@ export const notebookSchema = BlockNoteSchema.create({
         [BOARD_BLOCK_TYPE]: RoadmapBoardSpec(),
         flashcards: FlashcardsSpec(),
         [DIAGRAM_BLOCK_TYPE]: DiagramSpecBlock(),
+        [BOOK_QUOTE_BLOCK]: BookQuoteSpec(),
     },
 });
 

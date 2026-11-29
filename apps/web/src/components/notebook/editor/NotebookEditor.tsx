@@ -25,7 +25,7 @@ import {
 import { notebookSchema, type NotebookBlock, type NotebookEditor as Editor } from "./schema";
 import { NotebookPageContext } from "./NotebookPageContext";
 import DiagramGeneratorDialog from "../diagram/DiagramGeneratorDialog";
-import { insertDiagramAt } from "../diagram/insertDiagram";
+import { insertBookQuote, insertDiagramAt } from "../diagram/insertDiagram";
 import type { Theme as EditorTheme } from "@blocknote/mantine";
 
 type Props = {
@@ -59,7 +59,11 @@ export type NotebookEditorHandle = {
      * append through the server would be saved over by the next autosave of this copy.
      */
     appendDiagram: (spec: DiagramSpec) => void;
+    /** Adds a quote from a book at the end of the document, the way appendDiagram adds a diagram. */
+    appendBookQuote: (quote: BookQuoteInsert) => void;
 };
+
+export type BookQuoteInsert = { sourceId: string; pageNumber: number; text: string; color?: string; bookTitle: string };
 
 /** Debounce for the autosave. Long enough to batch a typed sentence, short enough to lose nothing. */
 const SAVE_DELAY_MS = 900;
@@ -132,6 +136,7 @@ const NotebookEditor = forwardRef<NotebookEditorHandle, Props>(function Notebook
             }
         },
         appendDiagram: (spec) => insertDiagramAt(editor, null, spec),
+        appendBookQuote: (quote) => insertBookQuote(editor, quote),
     }), [editor]);
 
     useEffect(() => {

@@ -287,3 +287,58 @@
         scroll-behavior: auto !important;
     }
 }
+
+/* The book reader ---------------------------------------------------------------------------------
+   Highlight colours are tokens the reader package reads (--book-hl-*): translucent washes laid over
+   the PDF page, which is white in every theme, so one set serves light and dark. The solid ones are
+   for the UI around the book (swatches, list dots, the quote block's border), where a wash would
+   disappear on a dark surface. */
+:root {
+  --book-hl-yellow: rgb(250 204 21 / 0.42);
+  --book-hl-green: rgb(74 222 128 / 0.42);
+  --book-hl-blue: rgb(96 165 250 / 0.42);
+  --book-hl-pink: rgb(244 114 182 / 0.42);
+  --book-hl-yellow-solid: rgb(234 179 8);
+  --book-hl-green-solid: rgb(34 197 94);
+  --book-hl-blue-solid: rgb(59 130 246);
+  --book-hl-pink-solid: rgb(236 72 153);
+  --book-flash: rgb(var(--accent-rgb) / 0.35);
+  --book-selection: rgb(var(--accent-rgb) / 0.28);
+  --book-reader-muted: var(--text-2);
+}
+
+.book-swatch[data-color="YELLOW"] { background: var(--book-hl-yellow-solid); }
+.book-swatch[data-color="GREEN"] { background: var(--book-hl-green-solid); }
+.book-swatch[data-color="BLUE"] { background: var(--book-hl-blue-solid); }
+.book-swatch[data-color="PINK"] { background: var(--book-hl-pink-solid); }
+
+/* A quote from a book in the notes: the passage with a border in its highlight colour, then the
+   book and page, which open the reader there. */
+.book-quote {
+  margin: 0;
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid var(--book-hl-yellow-solid);
+}
+.book-quote[data-color="GREEN"] { border-left-color: var(--book-hl-green-solid); }
+.book-quote[data-color="BLUE"] { border-left-color: var(--book-hl-blue-solid); }
+.book-quote[data-color="PINK"] { border-left-color: var(--book-hl-pink-solid); }
+.book-quote-text {
+  margin: 0;
+  font-style: italic;
+}
+.book-quote-cite {
+  margin-top: 4px;
+  font-size: 12.5px;
+  user-select: none;
+}
+.book-quote-cite a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-2);
+  font-weight: 600;
+  text-decoration: none;
+}
+.book-quote-cite a:hover {
+  color: var(--accent);
+}
