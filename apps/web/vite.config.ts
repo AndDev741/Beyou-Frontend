@@ -89,6 +89,7 @@ export default defineConfig({
       '@beyou/contracts': fileURLToPath(new URL('../../packages/contracts/src', import.meta.url)),
       '@beyou/validation': fileURLToPath(new URL('../../packages/validation/src', import.meta.url)),
       '@beyou/icons': fileURLToPath(new URL('../../packages/icons/src', import.meta.url)),
+      '@beyou/book-reader': fileURLToPath(new URL('../../packages/book-reader/src', import.meta.url)),
     },
   },
   // With route-level lazy loading, heavy deps are only discovered when their
