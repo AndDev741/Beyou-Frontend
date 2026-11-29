@@ -125,6 +125,8 @@ export default defineConfig({
       '@blocknote/mantine',
       '@mantine/core',
       '@xyflow/react',
+      // The study room's book reader: pdf.js, imported lazily by @beyou/book-reader.
+      'pdfjs-dist/legacy/build/pdf.mjs',
     ],
   },
   build: {
