@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AlignLeft, Link2, PanelLeftClose, Plus, Search, Trash2, Upload } from "lucide-react";
+import { AlignLeft, BookOpen, Link2, PanelLeftClose, Paperclip, Plus, RotateCw, Search, Trash2, Upload } from "lucide-react";
 import type { NotebookSource } from "@beyou/types/notebook/notebook";
-import { deleteSource, getSources, setSourceEnabled } from "@beyou/api/notebook";
+import { MAX_BOOK_BYTES } from "@beyou/types/notebook/book";
+import { completeBook, deleteSource, getSources, setSourceEnabled } from "@beyou/api/notebook";
+import { canReadSource, sourceCanRetry, sourceNeedsFile } from "@beyou/state/notebook/bookReader";
 import { getFriendlyErrorMessage } from "@beyou/api/apiError";
 import { toast } from "react-toastify";
 import AddSourceDialog from "./AddSourceDialog";
 import DiscoverSources from "./DiscoverSources";
 import Modal from "../../modals/Modal";
+import { uploadBookFile } from "./book/uploadBook";
 
 /** How often the list re-reads while a source is still being read. */
 export const SOURCE_POLL_MS = 2000;
@@ -21,6 +24,8 @@ type Props = {
     discovery?: boolean;
     /** Folds the panel into a rail (desktop). */
     onCollapse?: () => void;
+    /** Opens a book (a PDF whose file the server kept) in the room's reader. */
+    onRead?: (source: NotebookSource) => void;
 };
 
 const isReading = (s: NotebookSource) => s.status === "PENDING" || s.status === "READING";
@@ -32,11 +37,15 @@ const isReading = (s: NotebookSource) => s.status === "PENDING" || s.status === 
  * READING and stops the moment none is. Switching a source off keeps it in the list but out of
  * every answer, which is the cheap way to ask "what does the book say without my notes?".
  */
-export default function SourcesPanel({ pageId, initialSources, onChange, discovery = false, onCollapse }: Props) {
+export default function SourcesPanel({ pageId, initialSources, onChange, discovery = false, onCollapse, onRead }: Props) {
     const { t } = useTranslation();
     const [sources, setSources] = useState<NotebookSource[]>(initialSources);
     const [adding, setAdding] = useState(false);
     const [finding, setFinding] = useState(false);
+    /** Uploads of a file to an existing source, by source id, as a fraction sent. */
+    const [uploads, setUploads] = useState<Record<string, number>>({});
+    const fileInput = useRef<HTMLInputElement>(null);
+    const attachTo = useRef<NotebookSource | null>(null);
 
     useEffect(() => setSources(initialSources), [initialSources]);
 
@@ -85,6 +94,53 @@ export default function SourcesPanel({ pageId, initialSources, onChange, discove
             return;
         }
         update(sources.filter((s) => s.id !== source.id));
+    };
+
+    // A PDF added before files were kept: the person picks the same PDF again and the server
+    // stores it, reads the pages it had skipped and fills the missing embeddings.
+    const pickFileFor = (source: NotebookSource) => {
+        attachTo.current = source;
+        fileInput.current?.click();
+    };
+
+    const attach = async (file: File | null) => {
+        const source = attachTo.current;
+        attachTo.current = null;
+        if (fileInput.current) fileInput.current.value = "";
+        if (!source || !file) return;
+        if (file.type && file.type !== "application/pdf") {
+            toast.error(t("NotebookBookNotPdf"));
+            return;
+        }
+        if (file.size > MAX_BOOK_BYTES) {
+            toast.error(t("NotebookBookPdfTooLarge"));
+            return;
+        }
+        setUploads((current) => ({ ...current, [source.id]: 0 }));
+        const response = await uploadBookFile(`/notebook/sources/${source.id}/file`, file,
+            (fraction) => setUploads((current) => ({ ...current, [source.id]: fraction })), t);
+        setUploads((current) => {
+            const next = { ...current };
+            delete next[source.id];
+            return next;
+        });
+        if (response.success) {
+            const saved = response.success;
+            update(latest.current.map((s) => (s.id === saved.id ? saved : s)));
+            toast.success(t("NotebookBookAttached"));
+        } else {
+            toast.error(getFriendlyErrorMessage(t, response.error));
+        }
+    };
+
+    const retry = async (source: NotebookSource) => {
+        const response = await completeBook(source.id, t);
+        if (response.success) {
+            const saved = response.success;
+            update(latest.current.map((s) => (s.id === saved.id ? saved : s)));
+        } else {
+            toast.error(getFriendlyErrorMessage(t, response.error));
+        }
     };
 
     const onCount = sources.filter((s) => s.enabled).length;
@@ -138,7 +194,34 @@ export default function SourcesPanel({ pageId, initialSources, onChange, discove
                                 <span className="truncate text-[13px] font-semibold text-text" title={source.title}>
                                     {source.title}
                                 </span>
-                                <SourceMeta source={source} />
+                                {uploads[source.id] !== undefined ? (
+                                    <UploadMeta fraction={uploads[source.id]} />
+                                ) : (
+                                    <SourceMeta source={source} />
+                                )}
+                                {uploads[source.id] === undefined && (canReadSource(source) || sourceNeedsFile(source)) && (
+                                    <div className="mt-1 flex flex-wrap gap-1.5">
+                                        {canReadSource(source) && onRead && (
+                                            <button type="button" onClick={() => onRead(source)} data-testid="study-source-read"
+                                                aria-label={t("NotebookBookReadAria", { title: source.title })}
+                                                className="inline-flex h-7 items-center gap-1.5 rounded-[7px] bg-accent-soft px-2.5 text-xs font-semibold text-accent hover:bg-accent/15">
+                                                <BookOpen size={13} aria-hidden="true" />{t("NotebookBookRead")}
+                                            </button>
+                                        )}
+                                        {sourceCanRetry(source) && (
+                                            <button type="button" onClick={() => void retry(source)} data-testid="study-source-retry"
+                                                className="inline-flex h-7 items-center gap-1.5 rounded-[7px] border border-border px-2.5 text-xs font-semibold text-text hover:bg-surface">
+                                                <RotateCw size={12} aria-hidden="true" />{t("NotebookBookRetry")}
+                                            </button>
+                                        )}
+                                        {sourceNeedsFile(source) && (
+                                            <button type="button" onClick={() => pickFileFor(source)} data-testid="study-source-attach"
+                                                className="inline-flex h-7 items-center gap-1.5 rounded-[7px] border border-dashed border-border px-2.5 text-xs font-semibold text-text-2 hover:border-text-3 hover:text-text">
+                                                <Paperclip size={12} aria-hidden="true" />{t("NotebookBookAttach")}
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
                             </div>
                             {source.status === "READY" && (
                                 <input
@@ -178,6 +261,8 @@ export default function SourcesPanel({ pageId, initialSources, onChange, discove
                     : t("NotebookStudySourcesOn", { on: onCount, total: sources.length })}
             </p>
 
+            <input ref={fileInput} type="file" accept="application/pdf" className="hidden" tabIndex={-1} aria-hidden="true"
+                data-testid="study-source-attach-input" onChange={(e) => void attach(e.target.files?.[0] ?? null)} />
             <AddSourceDialog
                 pageId={pageId}
                 isOpen={adding}
@@ -250,4 +335,18 @@ function SourceMeta({ source }: { source: NotebookSource }) {
         parts.push(t("NotebookStudySourceInherited", { page: source.pageTitle }));
     }
     return <span className="truncate text-[11px] text-text-2">{parts.join(" · ")}</span>;
+}
+
+function UploadMeta({ fraction }: { fraction: number }) {
+    const { t } = useTranslation();
+    const percent = Math.round(fraction * 100);
+    return (
+        <span className="flex items-center gap-2 text-[11px] text-text-2" data-testid="study-source-uploading">
+            <span className="h-1 flex-1 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuemin={0} aria-valuemax={100}
+                aria-valuenow={percent} aria-label={t("NotebookBookUploading", { percent })}>
+                <span className="block h-full bg-accent transition-all" style={{ width: `${Math.max(4, percent)}%` }} />
+            </span>
+            {t("NotebookBookUploading", { percent })}
+        </span>
+    );
 }
