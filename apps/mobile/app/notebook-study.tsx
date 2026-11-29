@@ -16,6 +16,7 @@ import StudySetupForm, { SCOPE_KEYS } from '../src/notebook/study/StudySetupForm
 import StudyChat from '../src/notebook/study/StudyChat';
 import StudySources from '../src/notebook/study/StudySources';
 import StudyStudio from '../src/notebook/study/StudyStudio';
+import { takePassage, usePassageHandOff } from '../src/notebook/book/passageHandOff';
 import { useKeyboardLift } from '../src/ui/keyboard';
 import { notify } from '../src/notify';
 import { useBeyouTheme } from '../src/theme/ThemeProvider';
@@ -42,6 +43,12 @@ export default function NotebookStudyScreen() {
   const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState<Tab>('chat');
   const [editingSetup, setEditingSetup] = useState(false);
+  // A passage the book reader sent here (passageHandOff): it lands on the chat, which takes it.
+  const handOff = usePassageHandOff(id);
+
+  useEffect(() => {
+    if (handOff) setTab('chat');
+  }, [handOff?.nonce]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -144,7 +151,14 @@ export default function NotebookStudyScreen() {
       </View>
 
       {tab === 'chat' ? (
-        <StudyChat pageId={room.page.id} initialMessages={room.messages} onCardsMade={() => void cardsMade()} />
+        <StudyChat
+          pageId={room.page.id}
+          initialMessages={room.messages}
+          sources={room.sources}
+          incoming={handOff}
+          onIncomingTaken={takePassage}
+          onCardsMade={() => void cardsMade()}
+        />
       ) : tab === 'sources' ? (
         <StudySources
           pageId={room.page.id}

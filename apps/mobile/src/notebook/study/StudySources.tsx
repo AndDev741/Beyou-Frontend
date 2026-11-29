@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useRouter } from 'expo-router';
 import * as DocumentPicker from 'expo-document-picker';
-import { AlignLeft, Link2, Search, Trash2 } from 'lucide-react-native';
-import { addLinkSource, addTextSource, deleteSource, discoverSources, getSources, setSourceEnabled } from '@beyou/api/notebook';
+import { AlignLeft, BookOpen, Link2, Paperclip, RotateCw, Search, Trash2 } from 'lucide-react-native';
+import { addLinkSource, addTextSource, completeBook, deleteSource, discoverSources, getSources, setSourceEnabled } from '@beyou/api/notebook';
 import { getFriendlyErrorMessage } from '@beyou/api/apiError';
-import { MAX_SOURCE_PDF_BYTES, type DiscoveredSource, type NotebookSource } from '@beyou/types/notebook/notebook';
+import type { DiscoveredSource, NotebookSource } from '@beyou/types/notebook/notebook';
+import { MAX_BOOK_BYTES } from '@beyou/types/notebook/book';
+import { canReadSource, sourceCanRetry, sourceNeedsFile } from '@beyou/state/notebook/bookReader';
+import { bookRoute } from '../book/bookRoute';
 import BottomSheet from '../../ui/BottomSheet';
 import Button from '../../ui/Button';
 import DeleteModal from '../../ui/DeleteModal';
@@ -25,6 +29,10 @@ type Adding = 'link' | 'text' | 'discover' | null;
  * page has a switch for whether answers use it; sources added to a page above are read here too
  * and listed under it. The server reads a source in the background, so the list is read again
  * every few seconds while one is still being read.
+ *
+ * A PDF the server keeps the file of opens in the reader ("Read"). One added before the server
+ * kept files gets "Attach the file", which uploads the same PDF again so it can be read; a stored
+ * book whose reading failed gets "Try again".
  */
 export default function StudySources({
   pageId,
@@ -44,6 +52,9 @@ export default function StudySources({
   const [adding, setAdding] = useState<Adding>(null);
   const [uploading, setUploading] = useState(false);
   const [removing, setRemoving] = useState<NotebookSource | null>(null);
+  /** The source whose file is going up, or whose reading is being started again. */
+  const [working, setWorking] = useState<string | null>(null);
+  const router = useRouter();
 
   const reading = sources.some((source) => source.status === 'PENDING' || source.status === 'READING');
 
@@ -61,14 +72,21 @@ export default function StudySources({
     return () => clearInterval(id);
   }, [reading]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const pickPdf = async () => {
+  /** A PDF from the phone, or null when the person backed out or it is over the limit. */
+  const pickBook = async () => {
     const picked = await DocumentPicker.getDocumentAsync({ type: 'application/pdf', copyToCacheDirectory: true });
-    if (picked.canceled || !picked.assets?.[0]) return;
+    if (picked.canceled || !picked.assets?.[0]) return null;
     const file = picked.assets[0];
-    if (file.size && file.size > MAX_SOURCE_PDF_BYTES) {
-      notify.error(t('NotebookStudyPdfTooLarge'));
-      return;
+    if (file.size && file.size > MAX_BOOK_BYTES) {
+      notify.error(t('NotebookBookPdfTooLarge'));
+      return null;
     }
+    return file;
+  };
+
+  const pickPdf = async () => {
+    const file = await pickBook();
+    if (!file) return;
     setUploading(true);
     const response = await uploadFile<NotebookSource>(`/notebook/pages/${pageId}/sources/pdf`, file.uri, 'application/pdf', file.name);
     setUploading(false);
@@ -78,6 +96,31 @@ export default function StudySources({
     }
     await reload();
   };
+
+  const attach = async (source: NotebookSource) => {
+    const file = await pickBook();
+    if (!file) return;
+    setWorking(source.id);
+    const response = await uploadFile<NotebookSource>(`/notebook/sources/${source.id}/file`, file.uri, 'application/pdf', file.name);
+    setWorking(null);
+    if (response.error) {
+      notify.error(getFriendlyErrorMessage(t, response.error));
+      return;
+    }
+    notify.success(t('NotebookBookAttached'));
+    await reload();
+  };
+
+  const retry = async (source: NotebookSource) => {
+    setWorking(source.id);
+    const response = await completeBook(source.id, t);
+    setWorking(null);
+    if (!response.success) notify.error(getFriendlyErrorMessage(t, response.error));
+    await reload();
+  };
+
+  const read = (source: NotebookSource) =>
+    router.push(bookRoute({ pageId, sourceId: source.id, page: source.readingPage, fromStudy: true }));
 
   const toggle = async (source: NotebookSource) => {
     setSources((current) => current.map((s) => (s.id === source.id ? { ...s, enabled: !s.enabled } : s)));
@@ -143,8 +186,12 @@ export default function StudySources({
               key={source.id}
               source={source}
               first={index === 0}
+              working={working === source.id}
               onToggle={() => void toggle(source)}
               onRemove={() => setRemoving(source)}
+              onRead={() => read(source)}
+              onAttach={() => void attach(source)}
+              onRetry={() => void retry(source)}
             />
           ))}
         </View>
@@ -157,7 +204,7 @@ export default function StudySources({
           </Text>
           <View className="overflow-hidden rounded-[14px] border border-border bg-surface">
             {inherited.map((source, index) => (
-              <SourceRow key={source.id} source={source} first={index === 0} />
+              <SourceRow key={source.id} source={source} first={index === 0} onRead={() => read(source)} />
             ))}
           </View>
         </View>
@@ -181,13 +228,21 @@ export default function StudySources({
 function SourceRow({
   source,
   first,
+  working = false,
   onToggle,
   onRemove,
+  onRead,
+  onAttach,
+  onRetry,
 }: {
   source: NotebookSource;
   first: boolean;
+  working?: boolean;
   onToggle?: () => void;
   onRemove?: () => void;
+  onRead?: () => void;
+  onAttach?: () => void;
+  onRetry?: () => void;
 }) {
   const { t } = useTranslation();
   const { theme } = useBeyouTheme();
@@ -202,49 +257,75 @@ function SourceRow({
           source.inherited && source.pageTitle ? t('NotebookStudySourceInherited', { page: source.pageTitle }) : null,
         ].filter(Boolean).join(' · ');
 
+  // One book action per row: try again a failed stored book, read a stored one, or attach the file.
+  const bookAction = sourceCanRetry(source) && onRetry
+    ? { label: t('NotebookBookRetry'), a11y: t('NotebookBookRetry'), Icon: RotateCw, onPress: onRetry, testID: 'study-source-retry' }
+    : canReadSource(source) && onRead
+      ? { label: t('NotebookBookRead'), a11y: t('NotebookBookReadAria', { title: source.title }), Icon: BookOpen, onPress: onRead, testID: 'study-source-read' }
+      : sourceNeedsFile(source) && onAttach && !reading
+        ? { label: t('NotebookBookAttach'), a11y: t('NotebookBookAttach'), Icon: Paperclip, onPress: onAttach, testID: 'study-source-attach' }
+        : null;
+
   return (
-    <View className={`flex-row items-center gap-3 px-3 py-3 ${first ? '' : 'border-t border-border'}`} testID="study-source">
-      <View
-        className={`h-[34px] w-[34px] items-center justify-center rounded-[9px] ${
-          source.kind === 'PDF' ? 'bg-danger/10' : source.kind === 'LINK' ? 'bg-accent-soft' : 'bg-surface-2'
-        }`}
-      >
-        {source.kind === 'PDF' ? (
-          <Text className="font-mono-semibold text-[10px] text-danger">PDF</Text>
-        ) : source.kind === 'LINK' ? (
-          <Link2 size={16} color={theme.accent} />
-        ) : (
-          <AlignLeft size={16} color={theme.text2} />
-        )}
-      </View>
-      <View className="min-w-0 flex-1">
-        <Text className="text-[14px] font-semibold text-text" numberOfLines={1}>{source.title}</Text>
-        <View className="flex-row items-center gap-1.5">
-          {reading ? <ActivityIndicator size="small" color={theme.text3} /> : null}
-          <Text className={`text-[12px] ${source.status === 'FAILED' ? 'text-danger' : 'text-text-2'}`} numberOfLines={1}>
-            {detail}
-          </Text>
-        </View>
-      </View>
-      {onRemove ? (
-        <Pressable
-          onPress={onRemove}
-          accessibilityRole="button"
-          accessibilityLabel={t('NotebookStudyDeleteSource', { title: source.title })}
-          className="h-11 w-9 items-center justify-center"
-          testID="study-source-remove"
+    <View className={first ? '' : 'border-t border-border'} testID="study-source">
+      <View className="flex-row items-center gap-3 px-3 py-3">
+        <View
+          className={`h-[34px] w-[34px] items-center justify-center rounded-[9px] ${
+            source.kind === 'PDF' ? 'bg-danger/10' : source.kind === 'LINK' ? 'bg-accent-soft' : 'bg-surface-2'
+          }`}
         >
-          <Trash2 size={16} color={theme.text3} />
-        </Pressable>
-      ) : null}
-      {onToggle ? (
-        <Switch
-          value={source.enabled}
-          onValueChange={onToggle}
-          accessibilityLabel={t('NotebookStudyUseSource', { title: source.title })}
-          trackColor={{ true: theme.accent, false: theme.border }}
-          testID="study-source-toggle"
-        />
+          {source.kind === 'PDF' ? (
+            <Text className="font-mono-semibold text-[10px] text-danger">PDF</Text>
+          ) : source.kind === 'LINK' ? (
+            <Link2 size={16} color={theme.accent} />
+          ) : (
+            <AlignLeft size={16} color={theme.text2} />
+          )}
+        </View>
+        <View className="min-w-0 flex-1">
+          <Text className="text-[14px] font-semibold text-text" numberOfLines={1}>{source.title}</Text>
+          <View className="flex-row items-center gap-1.5">
+            {reading ? <ActivityIndicator size="small" color={theme.text3} /> : null}
+            <Text className={`text-[12px] ${source.status === 'FAILED' ? 'text-danger' : 'text-text-2'}`} numberOfLines={1}>
+              {detail}
+            </Text>
+          </View>
+        </View>
+        {onRemove ? (
+          <Pressable
+            onPress={onRemove}
+            accessibilityRole="button"
+            accessibilityLabel={t('NotebookStudyDeleteSource', { title: source.title })}
+            className="h-11 w-9 items-center justify-center"
+            testID="study-source-remove"
+          >
+            <Trash2 size={16} color={theme.text3} />
+          </Pressable>
+        ) : null}
+        {onToggle ? (
+          <Switch
+            value={source.enabled}
+            onValueChange={onToggle}
+            accessibilityLabel={t('NotebookStudyUseSource', { title: source.title })}
+            trackColor={{ true: theme.accent, false: theme.border }}
+            testID="study-source-toggle"
+          />
+        ) : null}
+      </View>
+      {bookAction ? (
+        <View className="flex-row px-3 pb-3 pl-[58px]">
+          <Pressable
+            onPress={bookAction.onPress}
+            disabled={working}
+            accessibilityRole="button"
+            accessibilityLabel={bookAction.a11y}
+            className="h-9 flex-row items-center gap-1.5 rounded-[9px] border border-border bg-bg px-3"
+            testID={bookAction.testID}
+          >
+            {working ? <ActivityIndicator size="small" color={theme.accent} /> : <bookAction.Icon size={14} color={theme.accent} />}
+            <Text className="text-[12.5px] font-semibold text-accent">{bookAction.label}</Text>
+          </Pressable>
+        </View>
       ) : null}
     </View>
   );

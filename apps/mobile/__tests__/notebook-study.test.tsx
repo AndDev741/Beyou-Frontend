@@ -27,6 +27,7 @@ import '../src/i18n';
 import { makeStore } from '../src/store';
 import { BeyouThemeProvider } from '../src/theme/ThemeProvider';
 import { notify } from '../src/notify';
+import { handOffPassage } from '../src/notebook/book/passageHandOff';
 import NotebookStudyScreen from '../app/notebook-study';
 
 const citation = { n: 1, kind: 'PAGE', sourceId: null, chunkId: null, pageId: 'ds', title: 'Your notes', pageNumber: null, excerpt: '' };
@@ -37,8 +38,16 @@ const source = (id: string, enabled = true) => ({
   id, pageId: 'ds', pageTitle: 'Data Structures', inherited: false, kind: 'LINK', title: `Source ${id}`, url: 'https://example.com/x',
   status: 'READY', progress: 100, errorKey: null, enabled, pageCount: null, charCount: 100, createdAt: '2026-10-09T00:00:00Z',
 });
+/** A PDF source: `hasFile` when the server keeps it (a book), else one added before it kept files. */
+const pdf = (id: string, hasFile: boolean, status = 'READY') => ({
+  ...source(id), kind: 'PDF', title: `Book ${id}`, url: null, status, hasFile, fileSize: hasFile ? 1000 : null,
+  fileSha256: null, readingPage: hasFile ? 42 : null, pageCount: 300,
+});
+const passage = { sourceId: 'book', sourceTitle: 'OSTEP', pageNumber: 214, text: 'A heap keeps the smallest key on top.' };
 
 let configured = true;
+/** Citations the next chat answer carries; the default cites the notes. */
+let answerCitations: unknown[] | null = null;
 /** Whether the next chat answer cites the notes; false is an answer from the tutor's own knowledge. */
 let cited = true;
 /** Whether the next chat answer comes with a diagram the tutor drew. */
@@ -58,7 +67,7 @@ const diagram = {
   ],
 };
 let store = makeStore();
-let sources = [source('a')];
+let sources: Record<string, unknown>[] = [source('a')];
 let calls: { method: string; url: string; body?: any }[] = [];
 
 const room = () => ({
@@ -81,6 +90,7 @@ const room = () => ({
 
 beforeEach(() => {
   configured = true;
+  answerCitations = null;
   cited = true;
   drawn = false;
   sources = [source('a')];
@@ -92,7 +102,7 @@ beforeEach(() => {
     post: async (url: string, body: any) => {
       calls.push({ method: 'POST', url, body });
       if (url.endsWith('/chat')) {
-        const plain = message('a', 'ASSISTANT', 'A heap keeps the **smallest** key on top.');
+        const plain = { ...message('a', 'ASSISTANT', 'A heap keeps the **smallest** key on top.'), ...(answerCitations ? { citations: answerCitations } : {}) };
         const answer = drawn ? { ...plain, diagram } : plain;
         return { data: { question: message('q', 'USER', body.message), answer: cited ? answer : { ...answer, citations: [] } }, headers: {} };
       }
@@ -119,6 +129,7 @@ beforeEach(() => {
         sources = [...sources, source('text')];
         return { data: source('text'), headers: {} };
       }
+      if (url.endsWith('/complete')) return { data: pdf('failed', true, 'PENDING'), headers: {} };
       return { data: {}, headers: {} };
     },
     put: async (url: string, body: any) => {
@@ -278,7 +289,8 @@ describe('NotebookStudyScreen', () => {
     await renderRoom();
     await press('study-tab-sources');
 
-    mockPickDocument.mockResolvedValueOnce({ canceled: false, assets: [{ uri: 'file:///big.pdf', size: 40 * 1024 * 1024 }] });
+    // 60 MB is the limit now that the server keeps the file: 40 MB goes, 70 MB does not.
+    mockPickDocument.mockResolvedValueOnce({ canceled: false, assets: [{ uri: 'file:///big.pdf', size: 70 * 1024 * 1024 }] });
     await press('study-add-pdf');
     expect(mockUpload).not.toHaveBeenCalled();
     expect(notify.error).toHaveBeenCalled();
@@ -302,5 +314,109 @@ describe('NotebookStudyScreen', () => {
     expect(calls[2]).toEqual({ method: 'POST', url: '/notebook/outputs/quiz/quiz-result', body: { answers: [0] } });
     expect(screen.getByTestId('study-quiz-result')).toBeTruthy();
     expect(screen.getByText('+20 XP for passing')).toBeTruthy();
+  });
+
+  /**
+   * Source rows of PDFs: a book the server keeps opens in the reader at the page the person
+   * stopped on, an old PDF gets its file attached (same 60 MB limit), a failed book is read again.
+   */
+  it('reads a stored book, attaches the file of an old PDF and retries a failed book', async () => {
+    sources = [pdf('book', true), pdf('old', false), pdf('failed', true, 'FAILED')];
+    mockUpload.mockResolvedValue({ success: pdf('old', true, 'PENDING') });
+    await renderRoom();
+    await press('study-tab-sources');
+
+    expect(screen.getAllByTestId('study-source-read')).toHaveLength(1);
+    await press('study-source-read');
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/notebook-book',
+      params: { pageId: 'ds', sourceId: 'book', page: '42', from: 'study' },
+    });
+
+    mockPickDocument.mockResolvedValueOnce({ canceled: false, assets: [{ uri: 'file:///huge.pdf', size: 61 * 1024 * 1024 }] });
+    await press('study-source-attach');
+    expect(mockUpload).not.toHaveBeenCalled();
+    expect(notify.error).toHaveBeenCalledWith(expect.stringContaining('60 MB'));
+
+    mockPickDocument.mockResolvedValueOnce({ canceled: false, assets: [{ uri: 'file:///cache/9c.pdf', name: 'ostep.pdf', size: 50 * 1024 * 1024 }] });
+    await press('study-source-attach');
+    expect(mockUpload).toHaveBeenCalledWith('/notebook/sources/old/file', 'file:///cache/9c.pdf', 'application/pdf', 'ostep.pdf');
+    expect(notify.success).toHaveBeenCalled();
+
+    await press('study-source-retry');
+    expect(calls).toContainEqual({ method: 'POST', url: '/notebook/sources/failed/complete', body: {} });
+  });
+
+  /**
+   * "Ask" in the reader: the room opens on the chat with the passage above the input, and the
+   * next question carries it. The chip can be removed.
+   */
+  it('attaches a passage handed over by the reader and sends it with the next question', async () => {
+    await renderRoom();
+    await press('study-tab-sources');
+
+    await act(async () => {
+      handOffPassage('ds', passage);
+    });
+    expect(screen.getByTestId('study-chat')).toBeTruthy();
+    expect(screen.getByTestId('study-passage-chip')).toBeTruthy();
+    expect(screen.getByText('About p. 214')).toBeTruthy();
+
+    await type('study-input', 'Why the smallest?');
+    await press('study-send');
+    expect(calls[0]).toEqual({
+      method: 'POST',
+      url: '/notebook/ai/pages/ds/chat',
+      body: { message: 'Why the smallest?', passage: { sourceId: 'book', pageNumber: 214, text: passage.text } },
+    });
+    // Sent once: the chip is gone and the question shows the quote it was about.
+    expect(screen.queryByTestId('study-passage-chip')).toBeNull();
+    expect(screen.getByTestId('study-question-passage')).toBeTruthy();
+
+    await act(async () => {
+      handOffPassage('ds', passage);
+    });
+    await press('study-passage-remove');
+    expect(screen.queryByTestId('study-passage-chip')).toBeNull();
+  });
+
+  it('sends a quick action at once with its passage, and ignores a hand-off for another page', async () => {
+    await act(async () => {
+      handOffPassage('other-page', passage);
+    });
+    await renderRoom();
+    expect(calls).toHaveLength(0);
+    expect(screen.queryByTestId('study-passage-chip')).toBeNull();
+
+    await act(async () => {
+      handOffPassage('ds', passage, 'Explain this passage so I understand it.');
+    });
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].body).toEqual({
+      message: 'Explain this passage so I understand it.',
+      passage: { sourceId: 'book', pageNumber: 214, text: passage.text },
+    });
+    expect(screen.queryByTestId('study-passage-chip')).toBeNull();
+  });
+
+  /** A cited page of a book the server keeps opens the reader there; other citations stay text. */
+  it('opens the reader from a citation of a stored book', async () => {
+    sources = [pdf('book', true), pdf('old', false)];
+    answerCitations = [
+      { n: 1, kind: 'SOURCE', sourceId: 'book', chunkId: 'c1', pageId: null, title: 'OSTEP', pageNumber: 214, excerpt: 'smallest key on top' },
+      { n: 2, kind: 'SOURCE', sourceId: 'old', chunkId: 'c2', pageId: null, title: 'Old notes', pageNumber: 3, excerpt: 'x' },
+      citation,
+    ];
+    await renderRoom();
+
+    await type('study-input', 'What does a heap keep on top?');
+    await press('study-send');
+    expect(screen.getAllByTestId('study-citation-open')).toHaveLength(1);
+
+    await press('study-citation-open');
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/notebook-book',
+      params: { pageId: 'ds', sourceId: 'book', page: '214', flash: 'smallest key on top', from: 'study' },
+    });
   });
 });

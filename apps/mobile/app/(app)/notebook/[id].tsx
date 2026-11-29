@@ -16,6 +16,7 @@ import IconTile from '../../../src/ui/IconTile';
 import BeyouIcon from '../../../src/ui/BeyouIcon';
 import SegmentedControl from '../../../src/ui/SegmentedControl';
 import BlockRenderer from '../../../src/notebook/BlockRenderer';
+import { bookRoute } from '../../../src/notebook/book/bookRoute';
 import PathView from '../../../src/notebook/PathView';
 import PageActions from '../../../src/notebook/PageActions';
 import NodeSheet from '../../../src/notebook/trail/NodeSheet';
@@ -300,7 +301,11 @@ export default function NotebookPageScreen() {
             />
             <Pressable onPress={openEditor} accessibilityRole="button" accessibilityLabel={t('NotebookMobileEditNotes')}>
               <Card testID="notebook-page-notes">
-                <BlockRenderer content={page.content} cardsTotal={page.cardsTotal} />
+                <BlockRenderer
+                  content={page.content}
+                  cardsTotal={page.cardsTotal}
+                  onOpenBook={(sourceId, at, flash) => router.push(bookRoute({ pageId: page.id, sourceId, page: at, flash }))}
+                />
               </Card>
             </Pressable>
           </View>
