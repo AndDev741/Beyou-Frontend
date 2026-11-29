@@ -1,3 +1,4 @@
+import type { PassageRef } from './book';
 import type { DiagramSpec } from './diagram';
 
 /**
@@ -223,6 +224,13 @@ export type NotebookSource = {
     pageCount: number | null;
     charCount: number | null;
     createdAt: string;
+    /** The server keeps the PDF, so it can be opened in the reader. Absent on older servers. */
+    hasFile?: boolean;
+    fileSize?: number | null;
+    /** Identifies the stored bytes; the web reader caches the file under it. */
+    fileSha256?: string | null;
+    /** Last page the person was on, 1-based physical page. */
+    readingPage?: number | null;
 };
 
 export type Passage = {
@@ -263,6 +271,8 @@ export type ChatMessage = {
     createdAt: string;
     /** A diagram the tutor drew with this answer. Absent on older servers and on questions. */
     diagram?: DiagramSpec | null;
+    /** The book selection a question was asked about. Only on USER turns, absent on older servers. */
+    passage?: PassageRef | null;
 };
 
 export type ChatTurn = { question: ChatMessage; answer: ChatMessage };

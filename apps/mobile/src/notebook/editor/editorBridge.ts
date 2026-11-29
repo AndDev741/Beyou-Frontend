@@ -90,6 +90,10 @@ export type EditorStrings = {
   diagram: string;
   /** In place of a diagram block whose spec does not draw. */
   diagramInvalid: string;
+  /** A book quote's caption, with `{{title}}` and `{{page}}` the web view fills in. */
+  bookQuoteFrom: string;
+  /** The caption's title when the quote names no book. */
+  bookUntitled: string;
 };
 
 /**

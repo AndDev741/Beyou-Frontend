@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { X } from "lucide-react";
 import type { Citation, Passage } from "@beyou/types/notebook/notebook";
 import { getPassage } from "@beyou/api/notebook";
+import { useBookOpener } from "./study/book/BookOpenerContext";
 
 /**
  * What a citation points at. A page citation links to the page; a source citation shows the
@@ -12,11 +13,18 @@ import { getPassage } from "@beyou/api/notebook";
  * An inline panel, not a dialog: nothing behind it is blocked, so it is a labelled region. It is
  * still the innermost layer while open, so Escape closes it first. `data-escape-layer` tells the
  * study room, which leaves on Escape, that this press belongs to the panel.
+ *
+ * Inside the study room a citation of a book the server keeps also opens the book at that page
+ * (BookOpenerContext), with the cited text flashed on it.
  */
 export default function CitationPanel({ citation, onClose }: { citation: Citation; onClose: () => void }) {
     const { t } = useTranslation();
     const [passage, setPassage] = useState<Passage | null>(null);
     const [loading, setLoading] = useState(false);
+    const opener = useBookOpener();
+    const bookPage = citation.kind === "SOURCE" && citation.sourceId && citation.pageNumber && opener?.canOpen(citation.sourceId)
+        ? citation.pageNumber
+        : null;
 
     useEffect(() => setPassage(null), [citation]);
 
@@ -62,7 +70,14 @@ export default function CitationPanel({ citation, onClose }: { citation: Citatio
             ) : (
                 <p className="mt-3 text-sm leading-6 text-text-2">{citation.excerpt}</p>
             )}
-            <div className="mt-3">
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+                {bookPage && opener && citation.sourceId && (
+                    <button type="button" data-testid="citation-open-book"
+                        onClick={() => opener.open({ sourceId: citation.sourceId!, page: bookPage, flashText: passage?.text ?? citation.excerpt })}
+                        className="text-sm font-semibold text-accent">
+                        {t("NotebookBookOpenAtPage", { page: bookPage })}
+                    </button>
+                )}
                 {citation.kind === "PAGE" && citation.pageId ? (
                     <Link to={`/notebook/${citation.pageId}`} className="text-sm font-semibold text-accent">
                         {t("NotebookCitationOpenPage")}

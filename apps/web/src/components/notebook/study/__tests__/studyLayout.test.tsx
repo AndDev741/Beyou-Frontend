@@ -55,6 +55,7 @@ describe("study room layout", () => {
     test("the stored view falls back to the room", () => {
         expect(parsedView("split")).toBe("split");
         expect(parsedView("notes")).toBe("notes");
+        expect(parsedView("book")).toBe("book");
         expect(parsedView(null)).toBe("room");
         expect(parsedView("sidebar")).toBe("room");
     });

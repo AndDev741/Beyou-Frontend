@@ -17,6 +17,7 @@ import { BlockNoteView, type Theme as EditorTheme } from '@blocknote/mantine';
 import { useDOMImperativeHandle, type DOMProps } from 'expo/dom';
 import { BOARD_BLOCK_TYPE } from '@beyou/types/notebook/notebook';
 import { DIAGRAM_BLOCK_TYPE } from '@beyou/types/notebook/diagram';
+import { BOOK_QUOTE_BLOCK } from '@beyou/types/notebook/book';
 import type { Tokens } from '@beyou/theme';
 import { CODE_LANGUAGES, hasUnknownLanguage, normalizeCodeLanguage } from '@beyou/state/notebook/codeLanguages';
 import { documentPatch, hasBlockWithoutId, initialBlocks } from '@beyou/state/notebook/editorDocument';
@@ -31,6 +32,7 @@ import type {
   NotebookEditorHandle,
 } from './editorBridge';
 import { diagramMarkup } from './diagramMarkup';
+import { HIGHLIGHT_SOLID, highlightColorOf } from '../book/bookColors';
 
 /** Debounce for the autosave, the web editor's: long enough to batch a sentence, short enough to lose nothing. */
 const SAVE_DELAY_MS = 900;
@@ -55,11 +57,20 @@ type Props = {
   openBoard: () => Promise<void>;
   openCards: () => Promise<void>;
   openLink: (url: string) => Promise<void>;
+  /** A book quote's caption: the reader at that page, with the quote to light up. */
+  openBook: (sourceId: string, page: number, flash: string) => Promise<void>;
   ref?: Ref<NotebookEditorHandle>;
   dom?: DOMProps;
 };
 
-type Embeds = { strings: EditorStrings; tokens: Tokens; cardsTotal: number; openBoard: () => void; openCards: () => void };
+type Embeds = {
+  strings: EditorStrings;
+  tokens: Tokens;
+  cardsTotal: number;
+  openBoard: () => void;
+  openCards: () => void;
+  openBook: (sourceId: string, page: number, flash: string) => void;
+};
 const EmbedContext = createContext<Embeds | null>(null);
 
 /**
@@ -154,9 +165,60 @@ const DiagramSpecBlock = createReactBlockSpec(
   { render: function DiagramEmbed({ block }) { return <DiagramFigure spec={block.props.spec} />; } },
 );
 
+/** The caption under a book quote: "{book} · p. N", which opens the reader there. */
+function BookQuoteCite({ sourceId, pageNumber, bookTitle, text }: { sourceId: string; pageNumber: number; bookTitle: string; text: string }) {
+  const embeds = useContext(EmbedContext);
+  if (!embeds || !sourceId || !(pageNumber > 0)) return null;
+  const { strings } = embeds;
+  const label = strings.bookQuoteFrom
+    .replace('{{title}}', bookTitle || strings.bookUntitled)
+    .replace('{{page}}', String(pageNumber));
+  return (
+    <figcaption contentEditable={false} className="nb-book-quote-cite">
+      <button type="button" data-testid="editor-book-quote-link" onClick={() => embeds.openBook(sourceId, pageNumber, text)}>
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 7v14" /><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
+        </svg>
+        {label}
+      </button>
+    </figcaption>
+  );
+}
+
+// The web editor's book quote, prop for prop (apps/web .../editor/schema.tsx, the server's
+// MarkdownBlocks): the quote is the block's inline content, so it stays editable and searchable.
+const BookQuoteSpec = createReactBlockSpec(
+  {
+    type: BOOK_QUOTE_BLOCK,
+    propSchema: {
+      sourceId: { default: '' },
+      pageNumber: { default: 0 },
+      color: { default: 'YELLOW' },
+      bookTitle: { default: '' },
+    },
+    content: 'inline',
+  },
+  {
+    render: function BookQuoteRender({ block, contentRef }) {
+      const { sourceId, pageNumber, bookTitle } = block.props;
+      const color = highlightColorOf(block.props.color);
+      const text = Array.isArray(block.content)
+        ? block.content.map((part) => ('text' in part ? part.text : '')).join('')
+        : '';
+      return (
+        <figure className="nb-book-quote" style={{ borderLeftColor: HIGHLIGHT_SOLID[color] }} data-testid="editor-book-quote">
+          <blockquote ref={contentRef} className="nb-book-quote-text" />
+          <BookQuoteCite sourceId={sourceId} pageNumber={pageNumber} bookTitle={bookTitle} text={text} />
+        </figure>
+      );
+    },
+  },
+);
+
 // The web editor's schema, block for block, so a page written on either opens on the other:
-// audio, video and file left out, a language picker on code blocks, the board, the cards and the
-// diagram. A block missing here would make BlockNote drop it, or refuse the whole document.
+// audio, video and file left out, a language picker on code blocks, the board, the cards, the
+// diagram and the book quote. A block missing here would make BlockNote drop it, or refuse the
+// whole document.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const { audio, video, file, ...kept } = defaultBlockSpecs;
 const schema = BlockNoteSchema.create({
@@ -166,6 +228,7 @@ const schema = BlockNoteSchema.create({
     [BOARD_BLOCK_TYPE]: BoardSpec(),
     flashcards: CardsSpec(),
     [DIAGRAM_BLOCK_TYPE]: DiagramSpecBlock(),
+    [BOOK_QUOTE_BLOCK]: BookQuoteSpec(),
   },
 });
 type Editor = typeof schema.BlockNoteEditor;
@@ -292,6 +355,7 @@ export default function NotebookEditorDom(props: Props) {
       cardsTotal,
       openBoard: () => void callbacks.current.openBoard(),
       openCards: () => void callbacks.current.openCards(),
+      openBook: (sourceId, page, flash) => void callbacks.current.openBook(sourceId, page, flash),
     }),
     [strings, tokens, cardsTotal],
   );

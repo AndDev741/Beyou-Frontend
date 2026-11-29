@@ -1,14 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { useTranslation } from "react-i18next";
-import { ArrowLeft, Columns2, MessagesSquare, NotebookPen, Sparkles } from "lucide-react";
+import { toast } from "react-toastify";
+import { ArrowLeft, BookOpen, Columns2, MessagesSquare, NotebookPen, Sparkles } from "lucide-react";
 import type { NotebookPage, NotebookSource, StudyRoom, StudySetup as Setup } from "@beyou/types/notebook/notebook";
 import type { DiagramSpec } from "@beyou/types/notebook/diagram";
+import type { BookHighlight, BookQuickAction, PassageRef } from "@beyou/types/notebook/book";
 import { enterNotebookPage } from "@beyou/state";
+import { canReadSource, QUICK_ACTION_MESSAGE_KEY } from "@beyou/state/notebook/bookReader";
 import type { ApiErrorPayload } from "@beyou/api/apiError";
-import { getStudyRoom } from "@beyou/api/notebook";
+import { getFriendlyErrorMessage } from "@beyou/api/apiError";
+import { appendBookQuote, generateCards, getStudyRoom, saveReadingPage } from "@beyou/api/notebook";
 import ErrorNotice from "../../components/ErrorNotice";
 import SourcesPanel from "../../components/notebook/study/SourcesPanel";
 import ChatPanel from "../../components/notebook/study/ChatPanel";
@@ -18,13 +22,26 @@ import { PanelRail, ResizeHandle } from "../../components/notebook/study/StudyCo
 import StudyNotes from "../../components/notebook/study/StudyNotes";
 import type { NotebookEditorHandle } from "../../components/notebook/editor/NotebookEditor";
 import { RAIL_WIDTH, STUDY_VIEWS, useStudyLayout, useStudyView, type StudyView } from "../../components/notebook/study/studyLayout";
+import { BookOpenerContext, type BookOpener } from "../../components/notebook/study/book/BookOpenerContext";
+import { BookSideTabs, HighlightsList, type BookTab } from "../../components/notebook/study/book/BookSidePanels";
+import { useBookHighlights } from "../../components/notebook/study/book/useBookHighlights";
+import { nextNonce, readBookParams } from "../../components/notebook/study/book/bookLinks";
+import type { BookQuote } from "../../components/notebook/study/book/BookView";
+import type { ReaderGoTo } from "@beyou/book-reader";
 
-const VIEW_ICONS: Record<StudyView, typeof Columns2> = { room: MessagesSquare, split: Columns2, notes: NotebookPen };
+// The reader and pdf.js load only when a book opens.
+const BookView = lazy(() => import("../../components/notebook/study/book/BookView"));
+
+const VIEW_ICONS: Record<StudyView, typeof Columns2> = { room: MessagesSquare, split: Columns2, notes: NotebookPen, book: BookOpen };
 const VIEW_LABELS: Record<StudyView, string> = {
     room: "NotebookStudyViewRoom",
     split: "NotebookStudyViewSplit",
     notes: "NotebookStudyViewNotes",
+    book: "NotebookBookView",
 };
+
+/** Debounce before the reading position goes to the server and the URL. */
+const READING_SAVE_MS = 3000;
 
 /**
  * The study room for one page: its sources on the left, a conversation grounded in them in the
@@ -51,6 +68,12 @@ const VIEW_LABELS: Record<StudyView, string> = {
  * It covers the app shell like the focus screen does (`fixed inset-0`), because a study session
  * is one thing at a time and the sidebar is a way out of it. Escape leaves for the page, unless a
  * dialog is open: the shared `Modal` closes on Escape too, and one keypress must not do both.
+ *
+ * The book view opens a PDF from the sources (one the server kept the file of) in the wide column,
+ * with the chat, the notes or the book's highlights beside it. Its state lives in the URL
+ * (`?view=book&book=<sourceId>&p=<page>`), so a citation or a quote in the notes links straight to
+ * a page. The chat column is the same element in every view, moved to the right and given tabs in
+ * this one, so the conversation is never remounted by a switch.
  */
 export default function NotebookStudyRoom() {
     const { pageId } = useParams<{ pageId: string }>();
@@ -65,6 +88,106 @@ export default function NotebookStudyRoom() {
     const { layout, resize, toggle, reset } = useStudyLayout();
     const { view, setView } = useStudyView();
     const dispatch = useDispatch();
+    const [searchParams, setSearchParams] = useSearchParams();
+
+    // --- The book view -------------------------------------------------------------------------
+    const urlBook = readBookParams(searchParams);
+    const [bookId, setBookId] = useState<string | null>(urlBook.book);
+    const [bookGoTo, setBookGoTo] = useState<(ReaderGoTo & { sourceId: string }) | undefined>(
+        urlBook.book && urlBook.page ? { sourceId: urlBook.book, page: urlBook.page, nonce: nextNonce() } : undefined
+    );
+    const [bookTab, setBookTab] = useState<BookTab>("chat");
+    const [passage, setPassage] = useState<PassageRef | null>(null);
+    const [autoAsk, setAutoAsk] = useState<{ message: string; passage: PassageRef | null; nonce: number } | null>(null);
+    // Asking from the book skips the room's first-time setup screen: the question is already there.
+    const [askedFromBook, setAskedFromBook] = useState(false);
+    const readable = useMemo(() => sources.filter(canReadSource), [sources]);
+    const book = readable.find((s) => s.id === bookId) ?? readable[0] ?? null;
+    // A book view chosen before (or linked) with nothing readable shows the room instead.
+    const shown: StudyView = view === "book" && !book ? "room" : view;
+    const bookView = shown === "book" && book !== null;
+    const { highlights, create: createHighlight, update: updateHighlight, remove: removeHighlight } = useBookHighlights(bookView ? book.id : null);
+
+    // The URL is read on arrival and whenever a link inside the room changes it (a quote block).
+    // Changes this room wrote itself are skipped, or the reader would jump to the page top.
+    const wroteSearch = useRef<string | null>(null);
+    useEffect(() => {
+        const current = searchParams.toString();
+        if (current === wroteSearch.current) return;
+        const { view: v, book: b, page } = readBookParams(searchParams);
+        if (v === "book") setView("book");
+        if (b) setBookId(b);
+        if (b && page) setBookGoTo({ sourceId: b, page, nonce: nextNonce() });
+    }, [searchParams, setView]);
+
+    const writeSearch = useCallback((next: URLSearchParams) => {
+        wroteSearch.current = next.toString();
+        setSearchParams(next, { replace: true });
+    }, [setSearchParams]);
+
+    // Keep the URL in step with the view: book and page while reading, nothing otherwise.
+    const readingPage = useRef<number | null>(null);
+    const roomLoaded = room !== null;
+    useEffect(() => {
+        // Before the room loads there are no sources yet, and a linked book would look unreadable.
+        if (!roomLoaded) return;
+        const next = new URLSearchParams(searchParams);
+        if (bookView && book) {
+            next.set("view", "book");
+            next.set("book", book.id);
+            const page = readingPage.current ?? urlBook.page ?? book.readingPage ?? null;
+            if (page) next.set("p", String(page));
+        } else {
+            next.delete("view");
+            next.delete("book");
+            next.delete("p");
+        }
+        if (next.toString() !== searchParams.toString()) writeSearch(next);
+        // Only a change of view or book rewrites the URL here; the page has its own debounce below.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [bookView, book?.id, roomLoaded]);
+
+    // Where the person is in the book: to the server and the URL a few seconds after they stop.
+    const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const pendingSave = useRef<{ sourceId: string; page: number } | null>(null);
+    const flushReading = useCallback(() => {
+        if (saveTimer.current) clearTimeout(saveTimer.current);
+        saveTimer.current = null;
+        const pending = pendingSave.current;
+        pendingSave.current = null;
+        if (!pending) return;
+        void saveReadingPage(pending.sourceId, pending.page, t);
+        setSources((current) => current.map((s) => (s.id === pending.sourceId ? { ...s, readingPage: pending.page } : s)));
+    }, [t]);
+    useEffect(() => () => flushReading(), [flushReading]);
+
+    const onReaderPage = useCallback((page: number) => {
+        if (!book) return;
+        readingPage.current = page;
+        pendingSave.current = { sourceId: book.id, page };
+        if (saveTimer.current) clearTimeout(saveTimer.current);
+        saveTimer.current = setTimeout(() => {
+            flushReading();
+            const next = new URLSearchParams(window.location.search);
+            if (next.get("book") === book.id && next.get("p") !== String(page)) {
+                next.set("p", String(page));
+                writeSearch(next);
+            }
+        }, READING_SAVE_MS);
+    }, [book, flushReading, writeSearch]);
+
+    const openBook = useCallback((sourceId: string, page?: number, flashText?: string) => {
+        if (bookId && bookId !== sourceId) flushReading();
+        readingPage.current = null;
+        setBookId(sourceId);
+        setView("book");
+        setBookGoTo(page ? { sourceId, page, flashText, nonce: nextNonce() } : undefined);
+    }, [bookId, flushReading, setView]);
+
+    const bookOpener = useMemo<BookOpener>(() => ({
+        canOpen: (sourceId) => !!sourceId && readable.some((s) => s.id === sourceId),
+        open: ({ sourceId, page, flashText }) => openBook(sourceId, page, flashText),
+    }), [readable, openBook]);
 
     const pagePath = `/notebook/${pageId ?? ""}`;
     const leave = useCallback(() => navigate(pagePath), [navigate, pagePath]);
@@ -117,6 +240,57 @@ export default function NotebookStudyRoom() {
 
     const onSourceAdded = useCallback((source: NotebookSource) => setSources((current) => [...current, source]), []);
 
+    // --- From the book to the chat, the notes and the cards ------------------------------------
+    const askAbout = useCallback((about: PassageRef) => {
+        setAskedFromBook(true);
+        setPassage(about);
+        setBookTab("chat");
+    }, []);
+
+    const quickAction = useCallback((action: BookQuickAction, about: PassageRef) => {
+        setAskedFromBook(true);
+        setBookTab("chat");
+        setAutoAsk({ message: t(QUICK_ACTION_MESSAGE_KEY[action]), passage: about, nonce: nextNonce() });
+    }, [t]);
+
+    // Into the open notes when the Notes tab shows them (an append on the server would be saved
+    // over by their next autosave); otherwise appended on the server and merged through the store.
+    const toNotes = useCallback(async (quote: BookQuote) => {
+        const editor = liveNotes.current;
+        if (editor) {
+            editor.appendBookQuote(quote);
+            toast.success(t("NotebookBookQuoteAdded"));
+            return;
+        }
+        if (!pageId) return;
+        const response = await appendBookQuote(pageId, { sourceId: quote.sourceId, pageNumber: quote.pageNumber, text: quote.text, color: quote.color }, t);
+        if (response.success) {
+            dispatch(enterNotebookPage(response.success));
+            toast.success(t("NotebookBookQuoteAdded"));
+        } else {
+            toast.error(getFriendlyErrorMessage(t, response.error));
+        }
+    }, [dispatch, pageId, t]);
+
+    const cardsFromBook = useCallback(async (text: string) => {
+        if (!pageId) return;
+        const response = await generateCards(pageId, { text, count: 3 }, t);
+        if (response.success) {
+            toast.success(t("NotebookStudyCardsMade", { count: response.success.length }));
+            setCards((current) => ({ total: current.total + response.success!.length, due: current.due + response.success!.length }));
+        } else {
+            toast.error(getFriendlyErrorMessage(t, response.error));
+        }
+    }, [pageId, t]);
+
+    const openHighlight = useCallback((highlight: BookHighlight) => {
+        setBookGoTo({ sourceId: highlight.sourceId, page: highlight.pageNumber, flashText: highlight.quote, nonce: nextNonce() });
+    }, []);
+
+    const openPassage = useCallback((about: PassageRef) => {
+        if (bookOpener.canOpen(about.sourceId)) openBook(about.sourceId, about.pageNumber, about.text);
+    }, [bookOpener, openBook]);
+
     // Cards made in the chat or the studio are new, so they are due today.
     const onCardsMade = useCallback(
         (count: number) => setCards((current) => ({ total: current.total + count, due: current.due + count })),
@@ -124,6 +298,7 @@ export default function NotebookStudyRoom() {
     );
 
     return (
+        <BookOpenerContext.Provider value={bookOpener}>
         <div
             className="fixed inset-0 z-[70] overflow-y-auto bg-bg text-text"
             role="region"
@@ -160,12 +335,16 @@ export default function NotebookStudyRoom() {
                         className="flex gap-0.5 rounded-control bg-surface-2 p-[3px]">
                         {STUDY_VIEWS.map((option) => {
                             const Icon = VIEW_ICONS[option];
-                            const active = view === option;
+                            const active = shown === option;
+                            // The book view needs a source the reader can open.
+                            const unavailable = option === "book" && readable.length === 0;
                             return (
                                 <button key={option} type="button" aria-pressed={active} onClick={() => setView(option)}
-                                    aria-label={t(VIEW_LABELS[option])} title={t(VIEW_LABELS[option])}
+                                    disabled={unavailable}
+                                    aria-label={t(VIEW_LABELS[option])}
+                                    title={unavailable ? t("NotebookBookViewUnavailable") : t(VIEW_LABELS[option])}
                                     data-testid={`study-view-${option}`}
-                                    className={`inline-flex h-[30px] items-center gap-1.5 rounded-[8px] px-2.5 text-[13px] font-semibold ${
+                                    className={`inline-flex h-[30px] items-center gap-1.5 rounded-[8px] px-2.5 text-[13px] font-semibold disabled:cursor-not-allowed disabled:opacity-40 ${
                                         active ? "bg-surface text-text shadow-surface" : "text-text-2 hover:text-text"}`}>
                                     <Icon size={14} aria-hidden="true" />
                                     <span className="hidden sm:inline">{t(VIEW_LABELS[option])}</span>
@@ -197,43 +376,78 @@ export default function NotebookStudyRoom() {
 
                 {room && pageId && setup && (
                     <div
-                        className={`flex flex-1 flex-wrap items-stretch gap-4 p-4 lg:min-h-0 lg:flex-nowrap ${view === "room" ? "lg:gap-0" : ""}`}
+                        className={`flex flex-1 flex-wrap items-stretch gap-4 p-4 lg:min-h-0 lg:flex-nowrap ${shown === "room" || shown === "book" ? "lg:gap-0" : ""}`}
                         style={{
                             "--study-left": `${layout.leftCollapsed ? RAIL_WIDTH : layout.left}px`,
                             "--study-right": `${layout.rightCollapsed ? RAIL_WIDTH : layout.right}px`,
                         } as CSSProperties}
-                        data-view={view}
+                        data-view={shown}
                     >
-                        {view !== "room" && (
+                        {bookView && book && (
+                            <div data-testid="study-col-book" className="flex h-[78vh] min-w-0 flex-[999_1_460px] flex-col lg:h-auto lg:min-h-0 lg:flex-1">
+                                <Suspense fallback={<p className="p-6 text-sm text-text-2" role="status">{t("NotebookBookLoading")}</p>}>
+                                    <BookView
+                                        key={book.id}
+                                        pageId={pageId}
+                                        pageTitle={room.page.title}
+                                        books={readable}
+                                        book={book}
+                                        onPickBook={(id) => openBook(id)}
+                                        initialPage={(urlBook.book === book.id ? urlBook.page : null) ?? book.readingPage ?? 1}
+                                        goTo={bookGoTo?.sourceId === book.id ? bookGoTo : undefined}
+                                        highlights={highlights}
+                                        onCreateHighlight={createHighlight}
+                                        onUpdateHighlight={updateHighlight}
+                                        onDeleteHighlight={removeHighlight}
+                                        onPageChange={onReaderPage}
+                                        onAsk={askAbout}
+                                        onQuickAction={quickAction}
+                                        onToNotes={(quote) => void toNotes(quote)}
+                                        onCards={cardsFromBook}
+                                    />
+                                </Suspense>
+                            </div>
+                        )}
+                        {(shown === "split" || shown === "notes") && (
                             <div data-testid="study-col-notes"
-                                className={view === "split"
+                                className={shown === "split"
                                     ? "flex min-w-0 flex-[999_1_460px] flex-col lg:min-h-0 lg:flex-[1.25_1_0%] lg:overflow-y-auto"
                                     : "flex w-full min-w-0 flex-1 flex-col lg:min-h-0 lg:overflow-y-auto"}>
-                                <div className={view === "notes" ? "mx-auto flex w-full max-w-[920px] flex-col" : "flex flex-col"}>
+                                <div className={shown === "notes" ? "mx-auto flex w-full max-w-[920px] flex-col" : "flex flex-col"}>
                                     <StudyNotes pageId={pageId} liveRef={liveNotes} />
                                 </div>
                             </div>
                         )}
-                        <div className={`flex min-w-0 flex-[1_1_280px] flex-col lg:min-h-0 lg:w-[var(--study-left)] lg:flex-none lg:overflow-y-auto ${view === "room" ? "" : "hidden"}`}
+                        <div className={`flex min-w-0 flex-[1_1_280px] flex-col lg:min-h-0 lg:w-[var(--study-left)] lg:flex-none lg:overflow-y-auto ${shown === "room" ? "" : "hidden"}`}
                             data-testid="study-col-left">
                             <div className={`flex min-w-0 flex-col ${layout.leftCollapsed ? "lg:hidden" : ""}`}>
                                 <SourcesPanel pageId={pageId} initialSources={sources} onChange={setSources} discovery={room.discovery}
-                                    onCollapse={() => toggle("left")} />
+                                    onCollapse={() => toggle("left")} onRead={(source) => openBook(source.id)} />
                             </div>
                             {layout.leftCollapsed && (
                                 <PanelRail side="left" label={t("NotebookStudySources")} expandLabel={t("NotebookStudyExpandSources")}
                                     count={sources.length} onExpand={() => toggle("left")} />
                             )}
                         </div>
-                        {view === "room" && (
+                        {shown === "room" && (
                             <ResizeHandle side="left" width={layout.left} label={t("NotebookStudyResizeSources")}
                                 onResize={(from, delta) => resize("left", from, delta)} onReset={() => reset("left")} onToggle={() => toggle("left")} />
                         )}
+                        {bookView && (
+                            <ResizeHandle side="right" width={layout.right} label={t("NotebookBookResizeSide")}
+                                onResize={(from, delta) => resize("right", from, delta)} onReset={() => reset("right")} onToggle={() => toggle("right")} />
+                        )}
+                        {/* The same element in every view, so the conversation survives a switch. In the
+                            book view it becomes the column beside the book, with tabs over it. */}
                         <div data-testid="study-col-chat"
-                            className={view === "notes" ? "hidden"
-                                : view === "split" ? "flex min-w-0 flex-[999_1_460px] flex-col lg:min-h-0 lg:flex-[1_1_0%] lg:overflow-y-auto"
+                            className={shown === "notes" ? "hidden"
+                                : shown === "book" ? "flex min-w-0 flex-[1_1_320px] flex-col gap-3 lg:min-h-0 lg:w-[var(--study-right)] lg:flex-none"
+                                : shown === "split" ? "flex min-w-0 flex-[999_1_460px] flex-col lg:min-h-0 lg:flex-[1_1_0%] lg:overflow-y-auto"
                                 : "flex min-w-0 flex-[999_1_460px] flex-col lg:min-h-0 lg:flex-1 lg:overflow-y-auto"}>
-                            {editingSetup || (!setup.configuredAt && room.messages.length === 0) ? (
+                            {bookView && <BookSideTabs tab={bookTab} onTab={setBookTab} highlightCount={highlights.length} />}
+                            <div className={bookView ? "flex min-h-0 flex-1 flex-col lg:overflow-y-auto" : "contents"}>
+                            <div className={bookView && bookTab !== "chat" ? "hidden" : "contents"}>
+                            {editingSetup || (!setup.configuredAt && room.messages.length === 0 && !askedFromBook) ? (
                                 <StudySetup
                                     pageId={pageId}
                                     setup={setup}
@@ -258,15 +472,23 @@ export default function NotebookStudyRoom() {
                                         onSavedToPage={onSavedToPage}
                                         pageTitle={room.page.title}
                                         insertIntoNotes={insertIntoNotes}
+                                        passage={passage}
+                                        onClearPassage={() => setPassage(null)}
+                                        autoAsk={autoAsk}
+                                        onOpenPassage={openPassage}
                                     />
                                 </>
                             )}
+                            </div>
+                            {bookView && bookTab === "notes" && <StudyNotes pageId={pageId} liveRef={liveNotes} />}
+                            {bookView && bookTab === "highlights" && <HighlightsList highlights={highlights} onOpen={openHighlight} />}
+                            </div>
                         </div>
-                        {view === "room" && (
+                        {shown === "room" && (
                             <ResizeHandle side="right" width={layout.right} label={t("NotebookStudyResizeStudio")}
                                 onResize={(from, delta) => resize("right", from, delta)} onReset={() => reset("right")} onToggle={() => toggle("right")} />
                         )}
-                        <div className={`flex min-w-0 flex-[1_1_300px] flex-col lg:min-h-0 lg:w-[var(--study-right)] lg:flex-none lg:overflow-y-auto ${view === "room" ? "" : "hidden"}`}
+                        <div className={`flex min-w-0 flex-[1_1_300px] flex-col lg:min-h-0 lg:w-[var(--study-right)] lg:flex-none lg:overflow-y-auto ${shown === "room" ? "" : "hidden"}`}
                             data-testid="study-col-right">
                             <div className={`flex min-w-0 flex-col ${layout.rightCollapsed ? "lg:hidden" : ""}`}>
                                 <StudioPanel
@@ -288,5 +510,6 @@ export default function NotebookStudyRoom() {
                 )}
             </div>
         </div>
+        </BookOpenerContext.Provider>
     );
 }

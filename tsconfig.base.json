@@ -23,7 +23,8 @@
       "@beyou/validation": ["packages/validation/src/index.ts"],
       "@beyou/validation/*": ["packages/validation/src/*"],
       "@beyou/icons": ["packages/icons/src/index.ts"],
-      "@beyou/icons/*": ["packages/icons/src/*"]
+      "@beyou/icons/*": ["packages/icons/src/*"],
+      "@beyou/book-reader": ["packages/book-reader/src/index.ts"]
     }
   }
 }

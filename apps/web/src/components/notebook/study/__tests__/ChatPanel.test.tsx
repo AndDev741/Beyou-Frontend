@@ -233,4 +233,59 @@ describe("ChatPanel", () => {
             expect(screen.getByTestId("study-diagram-card")).toHaveTextContent("Parent");
         });
     });
+
+    describe("asking about a passage of a book", () => {
+        const passage = { sourceId: "s1", sourceTitle: "CLRS", pageNumber: 296, text: "The successor has no left child." };
+
+        test("sends the attached passage with the question and drops the chip once asked", async () => {
+            vi.mocked(askStudyQuestion).mockResolvedValue({ success: { ...turn, question: { ...turn.question, passage } } });
+            const onClearPassage = vi.fn();
+            renderWithProviders(
+                <ChatPanel pageId="p1" initialMessages={[]} initialOverview={null} passage={passage} onClearPassage={onClearPassage} />
+            );
+            expect(screen.getByTestId("book-passage-chip")).toHaveTextContent("The successor has no left child.");
+
+            fireEvent.change(screen.getByTestId("study-chat-input"), { target: { value: "Why?" } });
+            fireEvent.click(screen.getByTestId("study-chat-send"));
+
+            await waitFor(() => expect(onClearPassage).toHaveBeenCalled());
+            expect(askStudyQuestion).toHaveBeenCalledWith("p1", "Why?", expect.any(Function),
+                { sourceId: "s1", pageNumber: 296, text: "The successor has no left child." });
+            // The question in the history shows what it was about.
+            expect(screen.getByTestId("study-message-passage")).toHaveTextContent("NotebookBookQuoteFrom");
+        });
+
+        test("the chip can be removed before asking", () => {
+            const onClearPassage = vi.fn();
+            renderWithProviders(
+                <ChatPanel pageId="p1" initialMessages={[]} initialOverview={null} passage={passage} onClearPassage={onClearPassage} />
+            );
+            fireEvent.click(screen.getByTestId("book-passage-chip-remove"));
+            expect(onClearPassage).toHaveBeenCalledTimes(1);
+        });
+
+        test("a quick action is sent at once with its passage, leaving the box alone", async () => {
+            vi.mocked(askStudyQuestion).mockResolvedValue({ success: turn });
+            renderWithProviders(
+                <ChatPanel pageId="p1" initialMessages={[]} initialOverview={null}
+                    autoAsk={{ message: "Explain this passage so I understand it.", passage, nonce: 1 }} />
+            );
+            fireEvent.change(screen.getByTestId("study-chat-input"), { target: { value: "half typed" } });
+
+            await waitFor(() => expect(askStudyQuestion).toHaveBeenCalledWith(
+                "p1", "Explain this passage so I understand it.", expect.any(Function),
+                { sourceId: "s1", pageNumber: 296, text: "The successor has no left child." }));
+            expect(screen.getByTestId("study-chat-input")).toHaveValue("half typed");
+        });
+
+        test("an old question about a passage opens the book there", () => {
+            const onOpenPassage = vi.fn();
+            renderWithProviders(
+                <ChatPanel pageId="p1" initialMessages={[{ ...turn.question, passage }, turn.answer]} initialOverview={null}
+                    onOpenPassage={onOpenPassage} />
+            );
+            fireEvent.click(screen.getByTestId("study-message-passage"));
+            expect(onOpenPassage).toHaveBeenCalledWith(passage);
+        });
+    });
 });

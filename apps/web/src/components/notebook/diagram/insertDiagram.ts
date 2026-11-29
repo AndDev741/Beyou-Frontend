@@ -22,3 +22,22 @@ export function insertDiagramAt(editor: NotebookEditor, anchorId: string | null,
     if (isBlankText(target as NotebookBlock)) editor.updateBlock(target, block);
     else editor.insertBlocks([block], target, "after");
 }
+
+/**
+ * Puts a book quote at the end of the document, taking the editor's empty trailing line when
+ * there is one. Through the editor, so autosave writes it with the page.
+ */
+export function insertBookQuote(
+    editor: NotebookEditor,
+    quote: { sourceId: string; pageNumber: number; text: string; color?: string; bookTitle: string },
+): void {
+    const block = {
+        type: "bookQuote" as const,
+        props: { sourceId: quote.sourceId, pageNumber: quote.pageNumber, color: quote.color ?? "YELLOW", bookTitle: quote.bookTitle },
+        content: quote.text,
+    };
+    const blocks = editor.document;
+    const last = blocks[blocks.length - 1];
+    if (last && isBlankText(last as NotebookBlock)) editor.updateBlock(last, block);
+    else editor.insertBlocks([block], last, "after");
+}

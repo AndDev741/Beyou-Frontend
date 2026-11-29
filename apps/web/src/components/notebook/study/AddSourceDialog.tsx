@@ -2,9 +2,10 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { FileText, Link2, AlignLeft } from "lucide-react";
 import type { NotebookSource } from "@beyou/types/notebook/notebook";
-import { MAX_SOURCE_PDF_BYTES } from "@beyou/types/notebook/notebook";
+import { MAX_BOOK_BYTES } from "@beyou/types/notebook/book";
 import type { ApiErrorPayload } from "@beyou/api/apiError";
-import { addLinkSource, addPdfSource, addTextSource } from "@beyou/api/notebook";
+import { addLinkSource, addTextSource } from "@beyou/api/notebook";
+import { uploadBookFile } from "./book/uploadBook";
 import Modal from "../../modals/Modal";
 import AiPrivacyNotice from "../../agent/AiPrivacyNotice";
 import ErrorNotice from "../../ErrorNotice";
@@ -22,8 +23,10 @@ type Props = {
  * Adds a source to the page: a PDF, a link, or pasted text. Each is read in the background, so
  * the dialog closes as soon as the server has the row and the list shows the reading progress.
  *
- * The 15 MB limit is checked here too, before the upload starts, so a large book is refused in
- * a second instead of after a long upload the server then turns away.
+ * The server keeps uploaded PDFs so they can be read in the room, up to 60 MB each. The limit is
+ * checked here too, before the upload starts, so a book too large is refused in a second instead
+ * of after a long upload the server then turns away. A big book takes a while to send, so the
+ * upload shows its progress.
  */
 export default function AddSourceDialog({ pageId, isOpen, onClose, onAdded }: Props) {
     const { t } = useTranslation();
@@ -36,6 +39,7 @@ export default function AddSourceDialog({ pageId, isOpen, onClose, onAdded }: Pr
     const [localError, setLocalError] = useState<string | null>(null);
     const [error, setError] = useState<ApiErrorPayload | null>(null);
     const [busy, setBusy] = useState(false);
+    const [sent, setSent] = useState<number | null>(null);
 
     const reset = () => {
         setFile(null);
@@ -53,9 +57,9 @@ export default function AddSourceDialog({ pageId, isOpen, onClose, onAdded }: Pr
 
     const pickFile = (picked: File | null) => {
         setError(null);
-        if (picked && picked.size > MAX_SOURCE_PDF_BYTES) {
+        if (picked && picked.size > MAX_BOOK_BYTES) {
             setFile(null);
-            setLocalError(t("NotebookStudyPdfTooLarge"));
+            setLocalError(t("NotebookBookPdfTooLarge"));
             return;
         }
         setLocalError(null);
@@ -75,11 +79,12 @@ export default function AddSourceDialog({ pageId, isOpen, onClose, onAdded }: Pr
         setError(null);
         const response =
             tab === "pdf" && file
-                ? await addPdfSource(pageId, file, file.name, t)
+                ? await uploadBookFile(`/notebook/pages/${pageId}/sources/pdf`, file, setSent, t)
                 : tab === "link"
                   ? await addLinkSource(pageId, url.trim(), t)
                   : await addTextSource(pageId, textTitle.trim(), text, t);
         setBusy(false);
+        setSent(null);
         if (response.success) {
             onAdded(response.success);
             close();
@@ -133,7 +138,16 @@ export default function AddSourceDialog({ pageId, isOpen, onClose, onAdded }: Pr
                             onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
                             className="rounded-control border border-dashed border-border bg-bg p-3 text-sm text-text file:mr-3 file:rounded-control file:border-0 file:bg-accent-soft file:px-3 file:py-1.5 file:font-semibold file:text-accent"
                         />
-                        <span>{t("NotebookStudyPdfHint")}</span>
+                        <span>{t("NotebookBookPdfHint")}</span>
+                        {busy && sent !== null && (
+                            <span className="flex items-center gap-2 text-xs" data-testid="study-pdf-progress">
+                                <span className="h-1 flex-1 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuemin={0} aria-valuemax={100}
+                                    aria-valuenow={Math.round(sent * 100)} aria-label={t("NotebookBookUploading", { percent: Math.round(sent * 100) })}>
+                                    <span className="block h-full bg-accent transition-all" style={{ width: `${Math.max(4, Math.round(sent * 100))}%` }} />
+                                </span>
+                                {t("NotebookBookUploading", { percent: Math.round(sent * 100) })}
+                            </span>
+                        )}
                     </label>
                 )}
 

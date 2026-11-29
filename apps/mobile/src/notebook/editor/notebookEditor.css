@@ -155,3 +155,32 @@ body {
   font-size: 13px;
   text-align: center;
 }
+
+/* A passage quoted from a book: a border in its highlight colour (set inline), the quote, then the
+   book and page, which open the reader there. */
+.nb-book-quote {
+  margin: 2px 0;
+  padding: 2px 0 2px 14px;
+  border-left: 3px solid;
+  width: 100%;
+  box-sizing: border-box;
+}
+.nb-book-quote-text {
+  margin: 0;
+  font-style: italic;
+}
+.nb-book-quote-cite {
+  margin-top: 4px;
+}
+.nb-book-quote-cite button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--nb-accent);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}

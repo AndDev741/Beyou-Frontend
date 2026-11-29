@@ -5906,6 +5906,329 @@
           }
         }
       }
+    },
+    "/notebook/sources/{sourceId}/file": {
+      "post": {
+        "tags": [
+          "notebook-source-controller"
+        ],
+        "operationId": "attachBookFile",
+        "parameters": [
+          {
+            "name": "sourceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notebook/sources/{sourceId}/complete": {
+      "post": {
+        "tags": [
+          "notebook-source-controller"
+        ],
+        "operationId": "completeBook",
+        "parameters": [
+          {
+            "name": "sourceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notebook/sources/{sourceId}/file-url": {
+      "get": {
+        "tags": [
+          "notebook-source-controller"
+        ],
+        "operationId": "bookFileUrl",
+        "parameters": [
+          {
+            "name": "sourceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookFileUrlDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notebook/sources/{sourceId}/reading": {
+      "put": {
+        "tags": [
+          "notebook-source-controller"
+        ],
+        "operationId": "saveReading",
+        "parameters": [
+          {
+            "name": "sourceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadingRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/notebook/sources/{sourceId}/search": {
+      "get": {
+        "tags": [
+          "notebook-source-controller"
+        ],
+        "operationId": "searchBook",
+        "parameters": [
+          {
+            "name": "sourceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BookSearchHitDTO"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notebook/sources/{sourceId}/highlights": {
+      "get": {
+        "tags": [
+          "notebook-highlight-controller"
+        ],
+        "operationId": "listHighlights",
+        "parameters": [
+          {
+            "name": "sourceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HighlightDTO"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "notebook-highlight-controller"
+        ],
+        "operationId": "createHighlight",
+        "parameters": [
+          {
+            "name": "sourceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateHighlightRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/HighlightDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/notebook/highlights/{highlightId}": {
+      "patch": {
+        "tags": [
+          "notebook-highlight-controller"
+        ],
+        "operationId": "updateHighlight",
+        "parameters": [
+          {
+            "name": "highlightId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateHighlightRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/HighlightDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "notebook-highlight-controller"
+        ],
+        "operationId": "deleteHighlight",
+        "parameters": [
+          {
+            "name": "highlightId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -9219,6 +9542,9 @@
           },
           "diagram": {
             "$ref": "#/components/schemas/DiagramSpec"
+          },
+          "bookQuote": {
+            "$ref": "#/components/schemas/BookQuoteRequestDTO"
           }
         }
       },
@@ -9402,6 +9728,9 @@
           },
           "diagram": {
             "$ref": "#/components/schemas/DiagramSpec"
+          },
+          "passage": {
+            "$ref": "#/components/schemas/PassageRefDTO"
           }
         }
       },
@@ -9412,6 +9741,9 @@
             "type": "string",
             "maxLength": 2000,
             "minLength": 0
+          },
+          "passage": {
+            "$ref": "#/components/schemas/PassageRequestDTO"
           }
         },
         "required": [
@@ -10537,6 +10869,20 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "hasFile": {
+            "type": "boolean"
+          },
+          "fileSize": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "fileSha256": {
+            "type": "string"
+          },
+          "readingPage": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -12138,6 +12484,264 @@
           }
         },
         "required": [
+          "text"
+        ]
+      },
+      "PassageRefDTO": {
+        "type": "object",
+        "properties": {
+          "sourceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceTitle": {
+            "type": "string"
+          },
+          "pageNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "PassageRequestDTO": {
+        "type": "object",
+        "properties": {
+          "sourceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pageNumber": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "sourceId",
+          "pageNumber",
+          "text"
+        ]
+      },
+      "RectDTO": {
+        "type": "object",
+        "properties": {
+          "x": {
+            "type": "number",
+            "format": "double"
+          },
+          "y": {
+            "type": "number",
+            "format": "double"
+          },
+          "w": {
+            "type": "number",
+            "format": "double"
+          },
+          "h": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "HighlightDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sourceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pageNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RectDTO"
+            }
+          },
+          "quote": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "string"
+          },
+          "suffix": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "YELLOW",
+              "GREEN",
+              "BLUE",
+              "PINK"
+            ]
+          },
+          "note": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CreateHighlightRequestDTO": {
+        "type": "object",
+        "properties": {
+          "pageNumber": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1
+          },
+          "rects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RectDTO"
+            },
+            "maxItems": 64,
+            "minItems": 1
+          },
+          "quote": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1
+          },
+          "prefix": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "suffix": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "YELLOW",
+              "GREEN",
+              "BLUE",
+              "PINK"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 4000
+          }
+        },
+        "required": [
+          "pageNumber",
+          "rects",
+          "quote",
+          "color"
+        ]
+      },
+      "UpdateHighlightRequestDTO": {
+        "type": "object",
+        "properties": {
+          "color": {
+            "type": "string",
+            "enum": [
+              "YELLOW",
+              "GREEN",
+              "BLUE",
+              "PINK"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 4000
+          }
+        }
+      },
+      "BookSearchHitDTO": {
+        "type": "object",
+        "properties": {
+          "chunkId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pageNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "excerpt": {
+            "type": "string"
+          }
+        }
+      },
+      "BookFileUrlDTO": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ReadingRequestDTO": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "page"
+        ]
+      },
+      "BookQuoteRequestDTO": {
+        "type": "object",
+        "properties": {
+          "sourceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pageNumber": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1
+          },
+          "color": {
+            "type": "string",
+            "enum": [
+              "YELLOW",
+              "GREEN",
+              "BLUE",
+              "PINK"
+            ]
+          }
+        },
+        "required": [
+          "sourceId",
+          "pageNumber",
           "text"
         ]
       }

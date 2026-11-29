@@ -64,11 +64,12 @@ function read(): StudyLayout {
 
 /**
  * What the room shows: the room itself (sources, chat, studio), the page's notes beside the chat,
- * or the notes alone. A per-browser preference like the layout, under its own key, so a stored
- * layout from before this existed still parses.
+ * the notes alone, or a book from the sources with the chat beside it. A per-browser preference
+ * like the layout, under its own key, so a stored layout from before this existed still parses.
+ * "book" only applies while a source in the room can be read; the room falls back to "room".
  */
-export type StudyView = "room" | "split" | "notes";
-export const STUDY_VIEWS: StudyView[] = ["room", "split", "notes"];
+export type StudyView = "room" | "split" | "notes" | "book";
+export const STUDY_VIEWS: StudyView[] = ["room", "split", "notes", "book"];
 const VIEW_KEY = "beyou.notebook.studyView";
 
 export function parsedView(raw: string | null): StudyView {

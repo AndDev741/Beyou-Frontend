@@ -1,4 +1,4 @@
-import { act, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { NotebookSource } from "@beyou/types/notebook/notebook";
 import { renderWithProviders } from "../../../../test/test-utils";
@@ -10,9 +10,10 @@ vi.mock("@beyou/api/notebook", () => ({
     addPdfSource: vi.fn(),
     addLinkSource: vi.fn(),
     addTextSource: vi.fn(),
+    completeBook: vi.fn(),
 }));
 
-import { getSources } from "@beyou/api/notebook";
+import { completeBook, getSources } from "@beyou/api/notebook";
 import SourcesPanel, { SOURCE_POLL_MS } from "../SourcesPanel";
 
 const source = (over: Partial<NotebookSource>): NotebookSource => ({
@@ -71,5 +72,44 @@ describe("SourcesPanel", () => {
             />
         );
         expect(screen.getByText("NOTEBOOK_SOURCE_UNREADABLE")).toBeInTheDocument();
+    });
+
+    describe("books", () => {
+        test("a PDF the server kept can be read", () => {
+            const onRead = vi.fn();
+            renderWithProviders(<SourcesPanel pageId="p1" initialSources={[source({ hasFile: true })]} onRead={onRead} />);
+
+            fireEvent.click(screen.getByTestId("study-source-read"));
+
+            expect(onRead).toHaveBeenCalledWith(expect.objectContaining({ id: "s1" }));
+            expect(screen.queryByTestId("study-source-attach")).toBeNull();
+        });
+
+        test("an own PDF from before files were kept asks for its file; an inherited one does not", () => {
+            renderWithProviders(
+                <SourcesPanel pageId="p1" onRead={vi.fn()} initialSources={[
+                    source({ id: "own", hasFile: false }),
+                    source({ id: "inherited", hasFile: false, inherited: true }),
+                    source({ id: "link", kind: "LINK", hasFile: false }),
+                ]} />
+            );
+
+            expect(screen.getAllByTestId("study-source-attach")).toHaveLength(1);
+            expect(screen.queryByTestId("study-source-read")).toBeNull();
+        });
+
+        test("a stored book that failed offers to try again", async () => {
+            vi.mocked(completeBook).mockResolvedValue({ success: source({ hasFile: true, status: "READING", progress: 10 }) });
+            renderWithProviders(
+                <SourcesPanel pageId="p1" onRead={vi.fn()} initialSources={[source({ hasFile: true, status: "FAILED", errorKey: "AI_UNAVAILABLE" })]} />
+            );
+
+            await act(async () => {
+                fireEvent.click(screen.getByTestId("study-source-retry"));
+            });
+
+            expect(completeBook).toHaveBeenCalledWith("s1", expect.any(Function));
+            expect(screen.getByTestId("study-source-reading")).toBeInTheDocument();
+        });
     });
 });

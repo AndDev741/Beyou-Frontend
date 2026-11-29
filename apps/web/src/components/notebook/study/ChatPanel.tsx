@@ -2,10 +2,12 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "re
 import type { KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
-import { Copy, FilePlus, FileText, Layers, Lightbulb, Maximize2, Send, Sparkles, Trash2 } from "lucide-react";
+import { BookOpen, Copy, FilePlus, FileText, Layers, Lightbulb, Maximize2, Quote, Send, Sparkles, Trash2, X } from "lucide-react";
 import type { ChatMessage, Citation, NotebookPage, Overview } from "@beyou/types/notebook/notebook";
 import type { DiagramSpec } from "@beyou/types/notebook/diagram";
+import type { PassageRef } from "@beyou/types/notebook/book";
 import { sanitizeDiagram } from "@beyou/state";
+import { shortQuote } from "@beyou/state/notebook/bookReader";
 import type { ApiErrorPayload } from "@beyou/api/apiError";
 import { getFriendlyErrorMessage } from "@beyou/api/apiError";
 import {
@@ -47,6 +49,16 @@ type Props = {
      * the diagram is appended on the server instead.
      */
     insertIntoNotes?: (spec: DiagramSpec) => boolean;
+    /**
+     * A book passage the next question is about, picked in the reader. Shown as a chip above the
+     * input that can be removed; sent with the question, then cleared through `onClearPassage`.
+     */
+    passage?: PassageRef | null;
+    onClearPassage?: () => void;
+    /** A question to send at once with its passage (the reader's quick actions). A new `nonce` sends again. */
+    autoAsk?: { message: string; passage: PassageRef | null; nonce: number } | null;
+    /** Opens the book at a passage a question was asked about. Without it the quote is plain text. */
+    onOpenPassage?: (passage: PassageRef) => void;
 };
 
 /** The question box grows with what is typed, up to this height, then scrolls. */
@@ -61,6 +73,7 @@ const INPUT_MAX_HEIGHT = 200;
  */
 export default function ChatPanel({
     pageId, initialMessages, initialOverview, onCardsMade, onSavedToPage, pageTitle = "", insertIntoNotes,
+    passage = null, onClearPassage, autoAsk = null, onOpenPassage,
 }: Props) {
     const { t } = useTranslation();
     const inputId = useId();
@@ -68,6 +81,7 @@ export default function ChatPanel({
     const [overview, setOverview] = useState<Overview | null>(initialOverview);
     const [input, setInput] = useState("");
     const [pending, setPending] = useState<string | null>(null);
+    const [pendingPassage, setPendingPassage] = useState<PassageRef | null>(null);
     const [error, setError] = useState<ApiErrorPayload | null>(null);
     const [overviewBusy, setOverviewBusy] = useState(false);
     const [overviewError, setOverviewError] = useState<ApiErrorPayload | null>(null);
@@ -95,21 +109,43 @@ export default function ChatPanel({
         box.style.height = `${Math.min(box.scrollHeight, INPUT_MAX_HEIGHT)}px`;
     }, [input]);
 
-    const ask = async (question: string) => {
+    // `about` is the passage this question is about: the chip's, or a quick action's own.
+    const ask = async (question: string, about: PassageRef | null = passage, fromInput = true) => {
         const text = question.trim();
         if (!text || pending) return;
         setPending(text);
+        setPendingPassage(about);
         setError(null);
-        setInput("");
-        const response = await askStudyQuestion(pageId, text, t);
+        if (fromInput) setInput("");
+        const response = about
+            ? await askStudyQuestion(pageId, text, t, { sourceId: about.sourceId, pageNumber: about.pageNumber, text: about.text })
+            : await askStudyQuestion(pageId, text, t);
         setPending(null);
+        setPendingPassage(null);
         if (response.success) {
-            setMessages((current) => [...current, response.success!.question, response.success!.answer]);
+            // An older server does not echo the passage back; the question still showed it.
+            const asked = about && !response.success.question.passage ? { ...response.success.question, passage: about } : response.success.question;
+            setMessages((current) => [...current, asked, response.success!.answer]);
+            if (about && about === passage) onClearPassage?.();
         } else {
             setError(response.error ?? null);
-            setInput(text);
+            if (fromInput) setInput(text);
         }
     };
+
+    // A quick action from the reader: sent as it comes, with its own passage, leaving the box alone.
+    const lastAutoAsk = useRef<number | null>(null);
+    useEffect(() => {
+        if (!autoAsk || autoAsk.nonce === lastAutoAsk.current) return;
+        lastAutoAsk.current = autoAsk.nonce;
+        void ask(autoAsk.message, autoAsk.passage, false);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [autoAsk]);
+
+    // A passage attached from the reader: the next thing to do is type the question.
+    useEffect(() => {
+        if (passage) inputRef.current?.focus();
+    }, [passage]);
 
     // Enter sends and Shift+Enter starts a new line, the way chat boxes work. A key that ends an
     // IME composition (accents on some layouts, CJK input) is the composition's, never a send.
@@ -229,7 +265,7 @@ export default function ChatPanel({
                                         <button
                                             key={question}
                                             type="button"
-                                            onClick={() => ask(question)}
+                                            onClick={() => ask(question, null)}
                                             disabled={pending !== null}
                                             className="rounded-full border border-border bg-surface px-3 py-1 text-left text-[13px] font-medium text-text hover:border-accent disabled:opacity-60"
                                         >
@@ -264,7 +300,14 @@ export default function ChatPanel({
                 )}
 
                 {messages.map((message) =>
-                    message.role === "USER" ? (
+                    message.role === "USER" && message.passage ? (
+                        <div key={message.id} className="flex max-w-[78%] flex-col items-end gap-1 self-end">
+                            <PassageQuote passage={message.passage} onOpen={onOpenPassage} />
+                            <div className="whitespace-pre-wrap rounded-[16px_16px_4px_16px] bg-accent px-3.5 py-2.5 text-sm leading-[21px] text-on-accent">
+                                {message.content}
+                            </div>
+                        </div>
+                    ) : message.role === "USER" ? (
                         <div
                             key={message.id}
                             className="max-w-[78%] self-end whitespace-pre-wrap rounded-[16px_16px_4px_16px] bg-accent px-3.5 py-2.5 text-sm leading-[21px] text-on-accent"
@@ -360,6 +403,11 @@ export default function ChatPanel({
 
                 {pending && (
                     <>
+                        {pendingPassage && (
+                            <div className="flex max-w-[78%] self-end">
+                                <PassageQuote passage={pendingPassage} />
+                            </div>
+                        )}
                         <div className="max-w-[78%] self-end whitespace-pre-wrap rounded-[16px_16px_4px_16px] bg-accent px-3.5 py-2.5 text-sm leading-[21px] text-on-accent">
                             {pending}
                         </div>
@@ -378,6 +426,21 @@ export default function ChatPanel({
 
             {/* Stays in view while a long conversation scrolls past it. */}
             <div className="sticky bottom-0 z-10 flex flex-col gap-2 rounded-b-card border-t border-border bg-surface px-4 pb-4 pt-3">
+                {passage && (
+                    <div data-testid="book-passage-chip" aria-label={t("NotebookBookPassageAbout", { page: passage.pageNumber })}
+                        className="flex items-start gap-2 rounded-[10px] border border-border bg-surface-2 py-2 pl-3 pr-1.5 text-xs leading-[18px] text-text-2">
+                        <Quote size={13} aria-hidden="true" className="mt-0.5 shrink-0 text-accent" />
+                        <span className="min-w-0 flex-1">
+                            <span className="font-semibold text-text">{t("NotebookBookPassageAbout", { page: passage.pageNumber })}</span>
+                            {" · "}{shortQuote(passage.text, 140)}
+                        </span>
+                        <button type="button" onClick={onClearPassage} aria-label={t("NotebookBookPassageRemove")} title={t("NotebookBookPassageRemove")}
+                            data-testid="book-passage-chip-remove"
+                            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] text-text-2 hover:bg-surface hover:text-text">
+                            <X size={13} aria-hidden="true" />
+                        </button>
+                    </div>
+                )}
                 <form
                     onSubmit={(event) => {
                         event.preventDefault();
@@ -464,5 +527,28 @@ export default function ChatPanel({
                 </div>
             </Modal>
         </section>
+    );
+}
+
+/** The book passage a question was about, above the question. Opens the book there when it can. */
+function PassageQuote({ passage, onOpen }: { passage: PassageRef; onOpen?: (passage: PassageRef) => void }) {
+    const { t } = useTranslation();
+    const body = (
+        <>
+            <span className="flex items-center gap-1 font-semibold text-text">
+                <BookOpen size={12} aria-hidden="true" className="shrink-0 text-accent" />
+                {t("NotebookBookQuoteFrom", { title: passage.sourceTitle, page: passage.pageNumber })}
+            </span>
+            <span className="line-clamp-3">{shortQuote(passage.text, 220)}</span>
+        </>
+    );
+    const className = "flex max-w-full flex-col gap-0.5 rounded-[12px] border border-border bg-surface-2 px-3 py-2 text-left text-xs leading-[18px] text-text-2";
+    return onOpen ? (
+        <button type="button" onClick={() => onOpen(passage)} data-testid="study-message-passage" title={t("NotebookBookOpenPassage")}
+            className={`${className} hover:border-accent`}>
+            {body}
+        </button>
+    ) : (
+        <div data-testid="study-message-passage" className={className}>{body}</div>
     );
 }

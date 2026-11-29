@@ -3,7 +3,7 @@
  * that every block the web editor writes shows up, the board block does not (the Path tab is
  * where a phone reads a board), and a broken document says so instead of crashing the screen.
  */
-import { render, screen, act } from '@testing-library/react-native';
+import { render, screen, act, fireEvent } from '@testing-library/react-native';
 import '../src/i18n';
 import { BeyouThemeProvider } from '../src/theme/ThemeProvider';
 import BlockRenderer, { inlineText, parseBlocks } from '../src/notebook/BlockRenderer';
@@ -23,11 +23,11 @@ const doc = JSON.stringify([
   { type: 'flashcards', props: {} },
 ]);
 
-async function renderBlocks(content: string | null, cardsTotal = 0) {
+async function renderBlocks(content: string | null, cardsTotal = 0, onOpenBook?: (sourceId: string, page: number, flash: string) => void) {
   await act(async () => {
     render(
       <BeyouThemeProvider>
-        <BlockRenderer content={content} cardsTotal={cardsTotal} />
+        <BlockRenderer content={content} cardsTotal={cardsTotal} onOpenBook={onOpenBook} />
       </BeyouThemeProvider>,
     );
   });
@@ -62,6 +62,38 @@ describe('BlockRenderer', () => {
     await renderBlocks('{not json');
 
     expect(screen.getByTestId('notebook-blocks-unreadable')).toBeTruthy();
+  });
+
+  /**
+   * A passage quoted from a book (the editor's bookQuote): the quote, then "{book} · p. N", which
+   * opens the reader at that page with the quote to light up.
+   */
+  it('draws a book quote whose caption opens the reader at its page', async () => {
+    const onOpenBook = jest.fn();
+    const quote = {
+      type: 'bookQuote',
+      props: { sourceId: 'ostep', pageNumber: 214, color: 'GREEN', bookTitle: 'OSTEP' },
+      content: [text('A heap keeps the smallest key on top.')],
+    };
+    await renderBlocks(JSON.stringify([quote]), 0, onOpenBook);
+
+    expect(screen.getByTestId('notebook-block-book-quote')).toBeTruthy();
+    expect(screen.getByText('A heap keeps the smallest key on top.')).toBeTruthy();
+    expect(screen.getByText('OSTEP · p. 214')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('notebook-block-book-quote-open'));
+    });
+    expect(onOpenBook).toHaveBeenCalledWith('ostep', 214, 'A heap keeps the smallest key on top.');
+  });
+
+  it('shows a book quote with no book or no handler as text with its caption', async () => {
+    await renderBlocks(JSON.stringify([
+      { type: 'bookQuote', props: { sourceId: 'ostep', pageNumber: 9, color: 'nonsense', bookTitle: '' }, content: [text('Quoted')] },
+    ]));
+
+    expect(screen.getByText('Quoted')).toBeTruthy();
+    expect(screen.getByText('Book · p. 9')).toBeTruthy();
+    expect(screen.queryByTestId('notebook-block-book-quote-open')).toBeNull();
   });
 
   it('shows the text of a block type it does not know', async () => {
