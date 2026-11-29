@@ -1,12 +1,14 @@
-import type { ReactNode } from 'react';
-import { Linking, ScrollView, Text, View } from 'react-native';
+import { createContext, useContext, type ReactNode } from 'react';
+import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Check } from 'lucide-react-native';
+import { BookOpen, Check } from 'lucide-react-native';
 import { BOARD_BLOCK_TYPE } from '@beyou/types/notebook/notebook';
 import { DIAGRAM_BLOCK_TYPE } from '@beyou/types/notebook/diagram';
+import { BOOK_QUOTE_BLOCK } from '@beyou/types/notebook/book';
 import { useBeyouTheme } from '../theme/ThemeProvider';
 import Chip from '../ui/Chip';
 import DiagramBlockCard from './diagram/DiagramBlockCard';
+import { HIGHLIGHT_SOLID, highlightColorOf } from './book/bookColors';
 
 /**
  * A page's BlockNote document, drawn with native views.
@@ -85,15 +87,22 @@ function cellContent(cell: TableCell): InlineNode[] {
 
 const SAFE_LINK = /^(https?:|mailto:)/i;
 
+/** Opens the reader at a quote's page; `flash` is the quote, lit up once the page shows. */
+export type OpenBook = (sourceId: string, page: number, flash: string) => void;
+
+const OpenBookContext = createContext<OpenBook | undefined>(undefined);
+
 type Props = {
   /** The page's document JSON. */
   content: string | null | undefined;
   /** Cards on the page, for the flashcards block's chip. */
   cardsTotal?: number;
+  /** Where a book quote's "{book} · p. N" goes. Without it the line is shown and does nothing. */
+  onOpenBook?: OpenBook;
   testID?: string;
 };
 
-export default function BlockRenderer({ content, cardsTotal = 0, testID = 'notebook-blocks' }: Props) {
+export default function BlockRenderer({ content, cardsTotal = 0, onOpenBook, testID = 'notebook-blocks' }: Props) {
   const { t } = useTranslation();
   const blocks = parseBlocks(content);
 
@@ -112,8 +121,58 @@ export default function BlockRenderer({ content, cardsTotal = 0, testID = 'noteb
     );
   }
   return (
-    <View testID={testID} className="gap-2.5">
-      <BlockList blocks={blocks} cardsTotal={cardsTotal} />
+    <OpenBookContext.Provider value={onOpenBook}>
+      <View testID={testID} className="gap-2.5">
+        <BlockList blocks={blocks} cardsTotal={cardsTotal} />
+      </View>
+    </OpenBookContext.Provider>
+  );
+}
+
+/**
+ * A passage quoted from a book (the web editor's `bookQuote`): the quote with a border in its
+ * highlight colour, then "{book} · p. N", which opens the reader at that page.
+ */
+function BookQuote({ block }: { block: Block }) {
+  const { t } = useTranslation();
+  const { theme } = useBeyouTheme();
+  const openBook = useContext(OpenBookContext);
+  const props = block.props ?? {};
+  const sourceId = typeof props.sourceId === 'string' ? props.sourceId : '';
+  const page = Number(props.pageNumber) || 0;
+  const title = typeof props.bookTitle === 'string' && props.bookTitle ? props.bookTitle : t('NotebookBookUntitled');
+  const color = highlightColorOf(props.color);
+  const text = inlineText(block.content);
+  const inline = Array.isArray(block.content) || typeof block.content === 'string' ? (block.content as InlineNode[] | string) : undefined;
+  const canOpen = !!openBook && !!sourceId && page > 0;
+  const cite = (
+    <View className="flex-row items-center gap-1">
+      <BookOpen size={12} color={canOpen ? theme.accent : theme.text3} />
+      <Text className={`text-[12.5px] font-semibold ${canOpen ? 'text-accent' : 'text-text-3'}`} numberOfLines={1}>
+        {t('NotebookBookQuoteFrom', { title, page })}
+      </Text>
+    </View>
+  );
+  return (
+    <View className="gap-1 border-l-[3px] py-0.5 pl-3.5" style={{ borderLeftColor: HIGHLIGHT_SOLID[color] }} testID="notebook-block-book-quote">
+      <Text className="text-[15px] italic leading-6 text-text">
+        <Inline content={inline} />
+      </Text>
+      {sourceId && page > 0 ? (
+        canOpen ? (
+          <Pressable
+            onPress={() => openBook(sourceId, page, text)}
+            accessibilityRole="link"
+            accessibilityLabel={t('NotebookBookOpenAtPage', { page })}
+            className="self-start py-1"
+            testID="notebook-block-book-quote-open"
+          >
+            {cite}
+          </Pressable>
+        ) : (
+          cite
+        )
+      ) : null}
     </View>
   );
 }
@@ -148,6 +207,8 @@ function BlockView({ block, number, cardsTotal }: { block: Block; number: number
       return null;
     case DIAGRAM_BLOCK_TYPE:
       return <DiagramBlockCard spec={block.props?.spec} />;
+    case BOOK_QUOTE_BLOCK:
+      return <BookQuote block={block} />;
     case 'flashcards':
       return (
         <View className="flex-row" testID="notebook-block-flashcards">

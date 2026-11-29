@@ -22,6 +22,7 @@ import {
   type EditorStrings,
   type NotebookEditorHandle,
 } from '../src/notebook/editor/editorBridge';
+import { bookRoute } from '../src/notebook/book/bookRoute';
 import { useKeyboardLift } from '../src/ui/keyboard';
 import { notify } from '../src/notify';
 import { useBeyouTheme } from '../src/theme/ThemeProvider';
@@ -167,6 +168,8 @@ export default function NotebookEditorScreen() {
         : t('NotebookMobileEditorCardsHint'),
       diagram: t('DiagramUntitled'),
       diagramInvalid: t('DiagramInvalid'),
+      bookQuoteFrom: t('NotebookBookQuoteFrom', { title: '{{title}}', page: '{{page}}' }),
+      bookUntitled: t('NotebookBookUntitled'),
     }),
     [t, page],
   );
@@ -251,6 +254,10 @@ export default function NotebookEditorScreen() {
           openCards={async () => router.dismissTo({ pathname: '/notebook/[id]', params: { id: page.id, tab: 'cards' } })}
           openLink={async (url) => {
             if (/^(https?:|mailto:)/i.test(url)) void Linking.openURL(url);
+          }}
+          openBook={async (sourceId, at, flash) => {
+            // Pushed on top: the editor stays mounted underneath and its autosave carries on.
+            router.push(bookRoute({ pageId: page.id, sourceId, page: at, flash }));
           }}
           dom={{ style: { flex: 1, backgroundColor: theme.bg }, containerStyle: { flex: 1 } }}
         />
