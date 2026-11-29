@@ -1,5 +1,6 @@
 export { BookReader } from './BookReader';
 export type {
+    BookReaderHandle,
     BookReaderProps,
     DocumentInfo,
     FlatOutlineItem,

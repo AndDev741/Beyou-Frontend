@@ -38,6 +38,11 @@ type Props = {
 
 const FLASH_MS = 2500;
 
+const sizeLayer = (layer: HTMLElement, width: number, height: number) => {
+    layer.style.width = `${width}px`;
+    layer.style.height = `${height}px`;
+};
+
 const pct = (n: number) => `${(n * 100).toFixed(3)}%`;
 
 function PageViewImpl(props: Props) {
@@ -147,6 +152,9 @@ function PageViewImpl(props: Props) {
                 container: layer,
                 viewport: page.getViewport({ scale: cb.current.scale }),
             });
+            // pdf.js sizes the layer with CSS round(), which web views before Chrome 125 and
+            // Safari 15.4 drop. Plain pixels from the page box work everywhere.
+            sizeLayer(layer, cb.current.width, cb.current.height);
             return textLayer.render().then(() => {
                 if (!alive) return;
                 readyRef.current = true;
@@ -165,6 +173,11 @@ function PageViewImpl(props: Props) {
             layer.replaceChildren();
         };
     }, [page, pdfjs]);
+
+    // Zoom changes the page box; the layer follows in pixels (see above).
+    useEffect(() => {
+        if (layerRef.current && readyRef.current) sizeLayer(layerRef.current, width, height);
+    }, [width, height]);
 
     // Leaving the window: free the canvas memory now rather than at the next GC.
     useEffect(() => () => {

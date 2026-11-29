@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { mergeLineRects, normalizeClientRects, pointInRects, toViewportRects, unionRect } from './geometry';
@@ -12,9 +12,14 @@ import { loadPdfjs, resolveDestination, type PdfjsLib } from './pdfjs';
 import { SelectionFix } from './selectionFix';
 import { ensureStyles } from './styles';
 import { clientRectsForOffsets, contextAround, offsetOfPoint } from './text';
-import type { BookReaderProps, ReaderGoTo, ReaderHighlight, ReaderSelection } from './types';
+import type { BookReaderHandle, BookReaderProps, ReaderGoTo, ReaderHighlight, ReaderSelection } from './types';
 
 const DEFAULT_MAX_CANVAS_PIXELS = 4096 * 4096;
+const LOW_MEMORY_CANVAS_PIXELS = 2048 * 2048;
+/** Below this reader width the reader behaves as on a phone (see `lowMemory`). */
+const SMALL_SCREEN = 640;
+/** Range size when reading in ranges only: fewer requests than pdf.js's 64 KB for a big book. */
+const RANGE_CHUNK = 256 * 1024;
 /** Pages kept rendered above and below the viewport, in viewport heights. */
 const BAND_ABOVE = 1;
 const BAND_BELOW = 2;
@@ -38,9 +43,8 @@ const elementOf = (node: Node | null): Element | null =>
  * It knows nothing about the app: no router, store or translations. Data and words come in as props,
  * and everything the person does goes out through callbacks.
  */
-export function BookReader(props: BookReaderProps) {
-    const { fileUrl, workerSrc, zoom = 'fit-width', highlights, labels } = props;
-    const maxCanvasPixels = props.maxCanvasPixels ?? DEFAULT_MAX_CANVAS_PIXELS;
+export const BookReader = forwardRef<BookReaderHandle, BookReaderProps>(function BookReader(props, ref) {
+    const { fileUrl, workerSrc, zoom = 'fit-width', highlights, labels, rangeOnly = false } = props;
 
     const rootRef = useRef<HTMLDivElement>(null);
     const cb = useRef(props);
@@ -85,7 +89,11 @@ export function BookReader(props: BookReaderProps) {
 
         loadPdfjs(workerSrc).then(async (pdfjs) => {
             if (!alive) return;
-            task = pdfjs.getDocument({ url: fileUrl, disableWorkerRendering: true });
+            task = pdfjs.getDocument(rangeOnly
+                // pdf.js aborts its first request once the headers show Range support, then reads
+                // only the ranges pages need.
+                ? { url: fileUrl, disableWorkerRendering: true, disableStream: true, disableAutoFetch: true, rangeChunkSize: RANGE_CHUNK }
+                : { url: fileUrl, disableWorkerRendering: true });
             task.onProgress = ({ loaded, total }: { loaded: number; total: number }) => {
                 if (alive) cb.current.onLoadProgress?.(loaded, total);
             };
@@ -130,7 +138,7 @@ export function BookReader(props: BookReaderProps) {
             alive = false;
             void task?.destroy();
         };
-    }, [fileUrl, workerSrc]);
+    }, [fileUrl, workerSrc, rangeOnly]);
 
     // --- Size of the scroll area ----------------------------------------------------------------
     useLayoutEffect(() => {
@@ -157,6 +165,8 @@ export function BookReader(props: BookReaderProps) {
     const scale = zoom === 'fit-width'
         ? (sizes.length ? fitWidthScale(fitBasis, sizes[0].w) : 1)
         : clampScale(zoom);
+    const lowMemory = props.lowMemory ?? (box.width > 0 && box.width < SMALL_SCREEN);
+    const maxCanvasPixels = props.maxCanvasPixels ?? (lowMemory ? LOW_MEMORY_CANVAS_PIXELS : DEFAULT_MAX_CANVAS_PIXELS);
 
     useEffect(() => {
         if (doc) cb.current.onScaleChange?.(scale);
@@ -270,11 +280,21 @@ export function BookReader(props: BookReaderProps) {
         cb.current.onPageChange?.(page);
     }, [currentPage, doc]);
 
-    const [firstRendered, lastRendered] = doc && layout.tops.length
-        ? pagesInBand(layout, scrollTop - box.height * BAND_ABOVE, scrollTop + box.height * (1 + BAND_BELOW))
-        : [1, 0];
-    const renderFrom = Math.max(firstRendered, currentPage - MAX_RENDERED_PAGES / 2);
-    const renderTo = Math.min(lastRendered, renderFrom + MAX_RENDERED_PAGES - 1);
+    // Rendered: a band of viewports around the visible pages, or on a phone just the visible
+    // pages and one on each side, since every canvas costs memory the web view does not have.
+    let renderFrom = 1;
+    let renderTo = 0;
+    if (doc && layout.tops.length) {
+        if (lowMemory) {
+            const [first, last] = pagesInBand(layout, scrollTop, scrollTop + Math.max(1, box.height));
+            renderFrom = Math.max(1, first - 1);
+            renderTo = Math.min(layout.tops.length, last + 1);
+        } else {
+            const [first, last] = pagesInBand(layout, scrollTop - box.height * BAND_ABOVE, scrollTop + box.height * (1 + BAND_BELOW));
+            renderFrom = Math.max(first, currentPage - MAX_RENDERED_PAGES / 2);
+            renderTo = Math.min(last, renderFrom + MAX_RENDERED_PAGES - 1);
+        }
+    }
 
     // --- Highlights per page, stable arrays so pages that did not change skip rendering ---------
     const groups = useRef(new Map<number, ReaderHighlight[]>());
@@ -386,7 +406,12 @@ export function BookReader(props: BookReaderProps) {
             timer = setTimeout(emitSelection, 180);
         };
         const onPointerDown = (e: PointerEvent) => {
-            if (e.pointerType !== 'touch' && root.contains(e.target as Node)) pointerDown.current = true;
+            const target = e.target as Element | null;
+            if (!target || !root.contains(target)) return;
+            // Only text runs are selectable, so a press in a gap or a margin would leave the old
+            // selection (and the host's toolbar) standing. It clears it, as a click elsewhere does.
+            if (!target.closest?.('.textLayer span')) d.getSelection()?.removeAllRanges();
+            if (e.pointerType !== 'touch') pointerDown.current = true;
         };
         const onPointerUp = () => {
             if (!pointerDown.current) return;
@@ -404,6 +429,28 @@ export function BookReader(props: BookReaderProps) {
             d.removeEventListener('pointerup', onPointerUp);
         };
     }, [emitSelection]);
+
+    // --- Clearing the selection from the host ----------------------------------------------------
+    const clearSelection = useCallback(() => {
+        rootRef.current?.ownerDocument.getSelection()?.removeAllRanges();
+        emitSelection();
+    }, [emitSelection]);
+
+    const clearNonce = props.clearSelectionNonce;
+    const lastClear = useRef(clearNonce);
+    useEffect(() => {
+        if (clearNonce === lastClear.current) return;
+        lastClear.current = clearNonce;
+        clearSelection();
+    }, [clearNonce, clearSelection]);
+
+    useImperativeHandle(ref, () => ({
+        clearSelection,
+        goTo: (page: number, flashText?: string) => {
+            if (positioned.current) navigate(page, flashText);
+            else pendingGoTo.current = { page, flashText, nonce: Date.now() };
+        },
+    }), [clearSelection, navigate]);
 
     // --- Pressing a highlight ------------------------------------------------------------------
     // Highlights sit under the text layer so text stays selectable through them; a click is hit-tested here.
@@ -436,6 +483,9 @@ export function BookReader(props: BookReaderProps) {
         <div
             ref={rootRef}
             className="bkr-root"
+            // Inline too: a flex host (the phone's DOM shell) shrank the reader when only the
+            // injected stylesheet said so, before it loaded.
+            style={{ width: '100%', height: '100%' }}
             data-testid="book-reader"
             data-page={currentPage || undefined}
             data-page-count={doc?.numPages}
@@ -469,4 +519,4 @@ export function BookReader(props: BookReaderProps) {
             {loading && <div className="bkr-status" role="status">{labels?.loading ?? 'Loading…'}</div>}
         </div>
     );
-}
+});

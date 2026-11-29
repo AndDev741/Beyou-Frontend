@@ -23,7 +23,13 @@ export class SelectionFix {
             end.className = 'endOfContent';
             layer.append(end);
         }
-        layer.addEventListener('mousedown', () => layer.classList.add('selecting'));
+        // pdf.js listens for mousedown only. A long-press on a phone sends no mousedown before the
+        // selection starts, so a press in a gap between spans used to select from the top of the
+        // page down. pointerdown covers touch too: the end-of-content element is over the gaps by
+        // the time the long-press turns into a selection.
+        const start = () => layer.classList.add('selecting');
+        layer.addEventListener('mousedown', start);
+        layer.addEventListener('pointerdown', start);
         this.layers.set(layer, end);
         this.listen();
     }

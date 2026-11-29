@@ -3,12 +3,13 @@
  * (the phone runs this inside a DOM component, where CSS imports are their own adventure).
  *
  * The text layer rules follow pdf.js's own `pdf_viewer.css` for the TextLayer of this version,
- * written flat (no nesting) for older web views. Colours are CSS variables the host may set:
+ * written flat (no nesting) for older web views. Nothing in the reader is selectable except the
+ * text runs themselves: a press in the gaps, the margins or between pages selects nothing. Colours are CSS variables the host may set:
  * `--book-hl-yellow|green|blue|pink`, `--book-flash`, `--book-selection`, `--book-page-bg`,
  * `--book-reader-muted`. The fallbacks are only there so the package renders on its own.
  */
 const CSS = `
-.bkr-root { position: relative; isolation: isolate; overflow: auto; width: 100%; height: 100%; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; outline: none; }
+.bkr-root { position: relative; isolation: isolate; overflow: auto; box-sizing: border-box; width: 100%; height: 100%; flex: 1 1 auto; align-self: stretch; min-width: 0; min-height: 0; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; outline: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 .bkr-inner { position: relative; margin: 0 auto; }
 .bkr-page { position: absolute; background: var(--book-page-bg, white); box-shadow: var(--book-page-shadow, 0 1px 3px rgba(0, 0, 0, 0.18)); direction: ltr; }
 .bkr-page canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: block; }
@@ -25,7 +26,7 @@ const CSS = `
 @media (prefers-reduced-motion: reduce) { .bkr-flash, .bkr-flash-page { animation-timing-function: steps(1, end); } }
 .bkr-status { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--book-reader-muted, gray); font-size: 14px; pointer-events: none; }
 
-.bkr-root .textLayer { color-scheme: only light; position: absolute; text-align: initial; inset: 0; overflow: clip; opacity: 1; line-height: 1; letter-spacing: normal; word-spacing: normal; -webkit-text-size-adjust: none; text-size-adjust: none; forced-color-adjust: none; transform-origin: 0 0; caret-color: CanvasText; z-index: 2; --min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size)); }
+.bkr-root .textLayer { -webkit-user-select: none; user-select: none; color-scheme: only light; position: absolute; text-align: initial; inset: 0; overflow: clip; opacity: 1; line-height: 1; letter-spacing: normal; word-spacing: normal; -webkit-text-size-adjust: none; text-size-adjust: none; forced-color-adjust: none; transform-origin: 0 0; caret-color: CanvasText; z-index: 2; --min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size)); }
 .bkr-root .textLayer span, .bkr-root .textLayer br { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; -webkit-user-select: text; user-select: text; }
 .bkr-root .textLayer > :not(.markedContent), .bkr-root .textLayer .markedContent span:not(.markedContent) { z-index: 1; --font-height: 0; font-size: calc(var(--text-scale-factor) * var(--font-height)); --scale-x: 1; --rotate: 0deg; transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv)); }
 .bkr-root .textLayer .markedContent { display: contents; }

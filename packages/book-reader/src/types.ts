@@ -50,6 +50,12 @@ export type ReaderLabels = {
     page?: (page: number) => string;
 };
 
+/** What a host can do to the reader through a ref, for hosts where a prop change is awkward. */
+export type BookReaderHandle = {
+    clearSelection(): void;
+    goTo(page: number, flashText?: string): void;
+};
+
 export type BookReaderProps = {
     /** Absolute URL of the PDF. A signed, Range-capable URL, or a blob: URL of cached bytes. */
     fileUrl: string;
@@ -59,8 +65,23 @@ export type BookReaderProps = {
     zoom?: ReaderZoom;
     /** URL of `pdf.worker(.min).mjs`. Without it pdf.js runs in the page's own thread (the "fake worker"). */
     workerSrc?: string;
-    /** Largest canvas, in pixels, a page renders into. Lower it on phones. Default 16 777 216 (4096²). */
+    /**
+     * Largest canvas, in pixels, a page renders into. Default 16 777 216 (4096²), or 4 194 304
+     * (2048²) when the reader is in low-memory mode.
+     */
     maxCanvasPixels?: number;
+    /**
+     * Keep only the visible pages and one on each side rendered, and smaller canvases. On by
+     * itself when the reader is narrower than 640 px (a phone); pass true or false to decide.
+     */
+    lowMemory?: boolean;
+    /**
+     * Read the PDF only in ranges: no full download running behind the pages. Less data on a
+     * phone; the whole file never arrives, so `onFileLoaded` does not fire.
+     */
+    rangeOnly?: boolean;
+    /** Change it to clear the selection (a host's own toolbar acted on it). */
+    clearSelectionNonce?: number;
     labels?: ReaderLabels;
     onDocumentLoaded?(info: DocumentInfo): void;
     /** The page most visible. Called on every change; debounce on the host side. */
