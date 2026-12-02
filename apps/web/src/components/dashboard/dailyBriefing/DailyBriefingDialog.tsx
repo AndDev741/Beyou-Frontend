@@ -5,6 +5,7 @@ import Modal from "../../modals/Modal";
 import Button from "../../Button";
 import YesterdayPanel from "./YesterdayPanel";
 import BriefingCarousel from "./BriefingCarousel";
+import BriefingSecondBrain from "./BriefingSecondBrain";
 
 type Props = {
     briefing: DailyBriefing;
@@ -84,6 +85,11 @@ export default function DailyBriefingDialog({
                         <BriefingCarousel briefing={briefing} locale={locale} />
                     </div>
                 </div>
+
+                {/* Under both halves and across them: it is neither yesterday's loose ends nor
+                    today's plan, and it should not hide behind whichever page of the carousel
+                    is showing. */}
+                <BriefingSecondBrain briefing={briefing} onClose={onClose} />
 
                 <div className="mt-6 flex justify-end border-t border-border pt-4">
                     <Button

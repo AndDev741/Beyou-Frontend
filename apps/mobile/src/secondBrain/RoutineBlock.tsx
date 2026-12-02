@@ -14,7 +14,8 @@ type RoutineBlockProps = {
 /** How many names each list shows. The week's point is the pattern, and five make one. */
 const LIST_MAX = 5;
 
-function PatternList({
+/** A titled list of routine items with their counts. The weekly review draws its own two with it. */
+export function PatternList({
   title,
   tone,
   items,

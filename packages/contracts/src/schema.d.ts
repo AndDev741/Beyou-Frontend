@@ -2420,6 +2420,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/second-brain/insight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["turnAiOff"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/second-brain/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["reviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/second-brain/reviews/write": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["writeReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/second-brain/reviews/{id}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["markReviewSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/second-brain/reviews/{id}/intention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setReviewIntention"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notebook/sources/{sourceId}/file": {
         parameters: {
             query?: never;
@@ -3460,13 +3540,17 @@ export interface components {
             engagementEmail?: boolean;
             reminderEmail?: boolean;
             reminderWeb?: boolean;
+            /** Format: time-local */
             reminderDefaultTime?: string;
+            secondBrainEmail?: boolean;
         };
         UpdateNotificationPreferencesDTO: {
             engagementEmail?: boolean;
             reminderEmail?: boolean;
             reminderWeb?: boolean;
+            /** Format: time-local */
             reminderDefaultTime?: string;
+            secondBrainEmail?: boolean;
         };
         UnsubscribeRequestDTO: {
             token: string;
@@ -3585,7 +3669,7 @@ export interface components {
             mood: number;
             note?: string;
         };
-        BriefingOpenItemDTO: {
+        OpenItem: {
             /** Format: uuid */
             snapshotId?: string;
             /** Format: uuid */
@@ -3603,7 +3687,7 @@ export interface components {
             /** Format: double */
             xpIfCheckedNow?: number;
         };
-        BriefingYesterdayRecapDTO: {
+        YesterdayRecap: {
             /** Format: date */
             date?: string;
             hadRoutine?: boolean;
@@ -3614,7 +3698,7 @@ export interface components {
             skippedCount?: number;
             /** Format: double */
             xpEarned?: number;
-            openItems?: components["schemas"]["BriefingOpenItemDTO"][];
+            openItems?: components["schemas"]["OpenItem"][];
             /** Format: int32 */
             focusCycles?: number;
             /** Format: int32 */
@@ -3624,7 +3708,7 @@ export interface components {
             /** Format: int32 */
             conceptsUnderstood?: number;
         };
-        BriefingGoalAheadDTO: {
+        GoalAhead: {
             /** Format: uuid */
             id?: string;
             name?: string;
@@ -3649,16 +3733,16 @@ export interface components {
             /** @enum {string} */
             pace?: "ON_TRACK" | "BEHIND" | "OVERDUE" | "REACHED" | "ONE_TIME";
         };
-        BriefingRecoveryWindowDTO: {
+        RecoveryWindow: {
             /** Format: date */
             oldestOpenDay?: string;
             /** Format: int64 */
             daysUntilExpiry?: number;
             /** Format: int32 */
             remainingXpPercent?: number;
-            openItems?: components["schemas"]["BriefingOpenItemDTO"][];
+            openItems?: components["schemas"]["OpenItem"][];
         };
-        BriefingTodayAheadDTO: {
+        TodayAhead: {
             /** Format: int32 */
             scheduledItemCount?: number;
             scheduledToday?: boolean;
@@ -3666,25 +3750,31 @@ export interface components {
             currentStreak?: number;
             /** Format: int32 */
             bestStreak?: number;
-            goalsApproaching?: components["schemas"]["BriefingGoalAheadDTO"][];
-            recovery?: components["schemas"]["BriefingRecoveryWindowDTO"];
-            goalsAhead?: components["schemas"]["BriefingGoalAheadDTO"][];
-            study?: components["schemas"]["BriefingStudyAheadDTO"][];
+            goalsApproaching?: components["schemas"]["GoalAhead"][];
+            recovery?: components["schemas"]["RecoveryWindow"];
+            goalsAhead?: components["schemas"]["GoalAhead"][];
+            study?: components["schemas"]["StudyAhead"][];
         };
-        BriefingNarrativeDTO: {
+        BriefingNarrative: {
             /** @enum {string} */
             status?: "PENDING" | "READY" | "UNAVAILABLE";
             todayLines?: string[];
             yesterdayLines?: string[];
         };
+        BriefingSecondBrain: {
+            /** Format: date */
+            reviewWeekStart?: string;
+            drift?: components["schemas"]["SecondBrainDriftItemDTO"][];
+        };
         DailyBriefingResponseDTO: {
             /** Format: date */
             date?: string;
-            yesterday?: components["schemas"]["BriefingYesterdayRecapDTO"];
-            today?: components["schemas"]["BriefingTodayAheadDTO"];
-            narrative?: components["schemas"]["BriefingNarrativeDTO"];
+            yesterday?: components["schemas"]["YesterdayRecap"];
+            today?: components["schemas"]["TodayAhead"];
+            narrative?: components["schemas"]["BriefingNarrative"];
             /** Format: date-time */
             seenAt?: string;
+            secondBrain?: components["schemas"]["BriefingSecondBrain"];
         };
         AddLinkRequestDTO: {
             url: string;
@@ -4384,14 +4474,14 @@ export interface components {
             /** Format: int32 */
             words?: number;
         };
-        BriefingStudyAheadDTO: {
+        StudyAhead: {
             cycleName?: string;
             startTime?: string;
             /** Format: int32 */
             minutes?: number;
-            entries?: components["schemas"]["BriefingStudyEntryDTO"][];
+            entries?: components["schemas"]["Entry"][];
         };
-        BriefingStudyEntryDTO: {
+        Entry: {
             title?: string;
             /** @enum {string} */
             mode?: "TIME" | "GOAL";
@@ -4559,7 +4649,7 @@ export interface components {
         };
         SecondBrainOverviewDTO: {
             insight?: components["schemas"]["SecondBrainInsightDTO"];
-            goalsAhead?: components["schemas"]["BriefingGoalAheadDTO"][];
+            goalsAhead?: components["schemas"]["GoalAhead"][];
             routine?: components["schemas"]["SecondBrainRoutineDTO"];
             areas?: components["schemas"]["SecondBrainAreaDTO"][];
             questions?: components["schemas"]["SecondBrainQuestionDTO"][];
@@ -4568,6 +4658,12 @@ export interface components {
             aiAvailable?: boolean;
             memory?: components["schemas"]["SecondBrainMemoryGroupDTO"][];
             oldNote?: string[];
+            review?: components["schemas"]["SecondBrainWeeklyReviewDTO"];
+            reviewDue?: boolean;
+            weeks?: components["schemas"]["SecondBrainWeekPointDTO"][];
+            patterns?: components["schemas"]["SecondBrainPatternDTO"][];
+            drift?: components["schemas"]["SecondBrainDriftItemDTO"][];
+            emailAlerts?: boolean;
         };
         SecondBrainInsightDTO: {
             text?: string;
@@ -4581,10 +4677,10 @@ export interface components {
             /** Format: uuid */
             id?: string;
             /** @enum {string} */
-            kind?: "PROFILE_OBJECTIVES" | "PROFILE_LIKES" | "PROFILE_ABOUT" | "CHECK_IN" | "FOLLOW_UP" | "NEW_THING";
+            kind?: "PROFILE_OBJECTIVES" | "PROFILE_LIKES" | "PROFILE_ABOUT" | "CHECK_IN" | "FOLLOW_UP" | "NEW_THING" | "DRIFT";
             text?: string;
             /** @enum {string} */
-            status?: "OPEN" | "ANSWERED" | "SKIPPED";
+            status?: "OPEN" | "ANSWERED" | "SKIPPED" | "WAITING";
             answer?: string;
             /** Format: date-time */
             createdAt?: string;
@@ -4693,6 +4789,151 @@ export interface components {
         };
         SecondBrainOldNoteRequestDTO: {
             text: string;
+        };
+        SecondBrainIntentionRequestDTO: {
+            text?: string;
+        };
+        Area: {
+            /** Format: uuid */
+            categoryId?: string;
+            name?: string;
+            iconId?: string;
+            /** Format: int32 */
+            percent?: number;
+            /** Format: int32 */
+            previousPercent?: number;
+        };
+        Day: {
+            /** Format: date */
+            date?: string;
+            /** Format: int32 */
+            asked?: number;
+            /** Format: int32 */
+            checked?: number;
+            /** Format: int32 */
+            skipped?: number;
+        };
+        GoalBehind: {
+            name?: string;
+            /** Format: int64 */
+            daysRemaining?: number;
+        };
+        GoalDone: {
+            name?: string;
+        };
+        GoalMoved: {
+            name?: string;
+            unit?: string;
+            /** Format: double */
+            from?: number;
+            /** Format: double */
+            to?: number;
+            /** Format: double */
+            target?: number;
+        };
+        Goals: {
+            completed?: components["schemas"]["GoalDone"][];
+            moved?: components["schemas"]["GoalMoved"][];
+            behind?: components["schemas"]["GoalBehind"][];
+        };
+        Item: {
+            name?: string;
+            /** Format: int32 */
+            asked?: number;
+            /** Format: int32 */
+            checked?: number;
+            /** Format: int32 */
+            skipped?: number;
+        };
+        Mood: {
+            /** Format: double */
+            average?: number;
+            /** Format: double */
+            previousAverage?: number;
+            /** Format: int32 */
+            daysLogged?: number;
+        };
+        Routine: {
+            /** Format: int32 */
+            asked?: number;
+            /** Format: int32 */
+            checked?: number;
+            /** Format: int32 */
+            skipped?: number;
+            /** Format: int32 */
+            percent?: number;
+            /** Format: int32 */
+            previousPercent?: number;
+            days?: components["schemas"]["Day"][];
+            slipping?: components["schemas"]["Item"][];
+            steady?: components["schemas"]["Item"][];
+            recovered?: string[];
+            newlySlipping?: string[];
+        };
+        SecondBrainWeeklyReviewDTO: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: date */
+            weekStart?: string;
+            /** Format: date */
+            weekEnd?: string;
+            routine?: components["schemas"]["Routine"];
+            goals?: components["schemas"]["Goals"];
+            areas?: components["schemas"]["Area"][];
+            mood?: components["schemas"]["Mood"];
+            text?: string;
+            intention?: string;
+            previousIntention?: string;
+            /** Format: date-time */
+            seenAt?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        SecondBrainDriftItemDTO: {
+            /** @enum {string} */
+            kind?: "GONE_QUIET" | "HABIT_SLIPPING" | "GOAL_BEHIND";
+            /** @enum {string} */
+            subjectType?: "HABIT" | "GOAL" | "ROUTINE" | "CATEGORY" | "LOOSE";
+            /** Format: uuid */
+            subjectId?: string;
+            name?: string;
+            /** Format: int32 */
+            asked?: number;
+            /** Format: int32 */
+            checked?: number;
+            /** Format: int64 */
+            daysRemaining?: number;
+            /** Format: int32 */
+            days?: number;
+        };
+        SecondBrainPatternDTO: {
+            /** @enum {string} */
+            kind?: "WEEKDAY_MISS" | "FALLING" | "OFTEN_SKIPPED" | "AREA_FALLING" | "MOOD_LINK" | "RISING" | "AREA_RISING" | "LONG_STEADY";
+            /** @enum {string} */
+            subjectType?: "HABIT" | "TASK" | "CATEGORY";
+            /** Format: uuid */
+            subjectId?: string;
+            name?: string;
+            /** Format: int32 */
+            weekday?: number;
+            /** Format: int32 */
+            asked?: number;
+            /** Format: int32 */
+            missed?: number;
+            /** Format: int32 */
+            skipped?: number;
+            /** Format: int32 */
+            fromPercent?: number;
+            /** Format: int32 */
+            toPercent?: number;
+            /** Format: int32 */
+            weeks?: number;
+        };
+        SecondBrainWeekPointDTO: {
+            /** Format: date */
+            weekStart?: string;
+            /** Format: int32 */
+            percent?: number;
         };
         PassageRefDTO: {
             /** Format: uuid */
@@ -7128,7 +7369,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["BriefingNarrativeDTO"];
+                    "*/*": components["schemas"]["BriefingNarrative"];
                 };
             };
         };
@@ -9135,6 +9376,112 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    turnAiOff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reviews: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SecondBrainWeeklyReviewDTO"][];
+                };
+            };
+        };
+    };
+    writeReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SecondBrainWeeklyReviewDTO"];
+                };
+            };
+        };
+    };
+    markReviewSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setReviewIntention: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecondBrainIntentionRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SecondBrainWeeklyReviewDTO"];
+                };
             };
         };
     };

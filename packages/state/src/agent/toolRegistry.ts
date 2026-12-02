@@ -38,6 +38,9 @@ export const READ_TOOLS: ReadonlySet<string> = new Set([
   // Reads the notes Beyou keeps about a habit, goal, routine or category, when the
   // conversation comes to it. Nothing changes.
   'readItemNotes',
+  // Reads the newest weekly review, the patterns and the drift list from Second Brain. The page
+  // they live on did not change, so there is nothing to link to.
+  'readSecondBrainWeek',
   // Shows a diagram in the chat and saves nothing. The segment carries the diagram, and both
   // apps draw it as a card (see DIAGRAM_TOOLS) before this set is ever asked.
   'showDiagram',

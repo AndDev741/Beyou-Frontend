@@ -1,5 +1,5 @@
 import { StrictMode } from "react";
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { configureStore } from "@reduxjs/toolkit";
 import rootReducer from "@beyou/state/rootReducer";
@@ -13,18 +13,28 @@ import {
     editSecondBrainFact,
     editSecondBrainNote,
     getSecondBrain,
+    getSecondBrainReviews,
     keepSecondBrainOldNoteLine,
+    markSecondBrainReviewSeen,
     refillSecondBrainQuestions,
     refreshSecondBrainInsight,
+    setSecondBrainReviewIntention,
     setSecondBrainSource,
     skipSecondBrainQuestion,
+    turnOffSecondBrainAi,
+    writeSecondBrainReview,
 } from "@beyou/api/secondBrain/secondBrainApi";
+import { updateNotificationPreferences } from "@beyou/api/notification/notificationPreferences";
+import { SECOND_BRAIN_REVIEW_WRITE_EVERY_MS, refreshSecondBrain } from "@beyou/state";
 import type {
+    SecondBrainDriftItem,
     SecondBrainFact,
     SecondBrainMemoryGroup,
     SecondBrainNote,
     SecondBrainOverview,
+    SecondBrainPattern,
     SecondBrainQuestion,
+    SecondBrainWeeklyReview,
 } from "@beyou/types/secondBrain/secondBrain";
 import { openAgentPanelWithDraft } from "../../components/agent/agentPanelBus";
 import { renderWithProviders } from "../../test/test-utils";
@@ -45,6 +55,16 @@ vi.mock("@beyou/api/secondBrain/secondBrainApi", () => ({
     keepSecondBrainOldNoteLine: vi.fn(),
     discardSecondBrainOldNoteLine: vi.fn(),
     deleteSecondBrainOldNote: vi.fn(),
+    writeSecondBrainReview: vi.fn(),
+    getSecondBrainReviews: vi.fn(),
+    markSecondBrainReviewSeen: vi.fn(),
+    setSecondBrainReviewIntention: vi.fn(),
+    turnOffSecondBrainAi: vi.fn(),
+}));
+
+// The email switch is a notification preference, saved through that module's call.
+vi.mock("@beyou/api/notification/notificationPreferences", () => ({
+    updateNotificationPreferences: vi.fn(),
 }));
 
 vi.mock("../../components/useAuthGuard", () => ({ default: () => {} }));
@@ -214,6 +234,8 @@ const mockLoad = (value: SecondBrainOverview) => {
 beforeEach(() => {
     vi.clearAllMocks();
     sessionStorage.clear();
+    // Fire-and-forget on the page, so every case that shows a review needs it to answer.
+    vi.mocked(markSecondBrainReviewSeen).mockResolvedValue({ success: true });
 });
 
 describe("SecondBrain", () => {
@@ -233,7 +255,8 @@ describe("SecondBrain", () => {
         expect(within(screen.getByTestId("second-brain-steady")).queryByTestId("second-brain-item-skipped")).not.toBeInTheDocument();
         expect(screen.getByText("What do you want out of this year?")).toBeInTheDocument();
         expect(screen.getByText("Cooking on Sundays")).toBeInTheDocument();
-        expect(screen.getAllByRole("switch")).toHaveLength(6);
+        // The six sources, and the email switch under them.
+        expect(screen.getAllByRole("switch")).toHaveLength(7);
     });
 
     it("names only the two ends of the ranking", async () => {
@@ -715,5 +738,743 @@ describe("the assistant's old note", () => {
 
         await waitFor(() => expect(screen.queryByTestId("second-brain-old-note")).not.toBeInTheDocument());
         expect(deleteSecondBrainOldNote).toHaveBeenCalledTimes(1);
+    });
+});
+
+/** A full week as the wire contract writes it: 23 to 29 November 2026, a Monday to a Sunday. */
+const review = (patch: Partial<SecondBrainWeeklyReview> = {}): SecondBrainWeeklyReview => ({
+    id: "r2",
+    weekStart: "2026-11-23",
+    weekEnd: "2026-11-29",
+    routine: {
+        asked: 41,
+        checked: 30,
+        skipped: 4,
+        percent: 81,
+        previousPercent: 74,
+        days: [
+            { date: "2026-11-23", asked: 6, checked: 5, skipped: 0 },
+            { date: "2026-11-24", asked: 6, checked: 6, skipped: 0 },
+            { date: "2026-11-25", asked: 6, checked: 4, skipped: 1 },
+            { date: "2026-11-26", asked: 6, checked: 5, skipped: 1 },
+            { date: "2026-11-27", asked: 6, checked: 4, skipped: 2 },
+            { date: "2026-11-28", asked: 6, checked: 6, skipped: 0 },
+            { date: "2026-11-29", asked: 0, checked: 0, skipped: 0 },
+        ],
+        slipping: [{ name: "Gym", asked: 5, checked: 1, skipped: 2 }],
+        steady: [{ name: "Read", asked: 7, checked: 7, skipped: 0 }],
+        recovered: ["Meditate"],
+        newlySlipping: ["Gym"],
+    },
+    goals: {
+        completed: [{ name: "Run 5k" }],
+        moved: [{ name: "Read 12 books", unit: "books", from: 3, to: 5, target: 12 }],
+        behind: [{ name: "Save 5000", daysRemaining: 12 }],
+    },
+    areas: [
+        { categoryId: "c1", name: "Health", iconId: null, percent: 60, previousPercent: 80 },
+        { categoryId: "c2", name: "Study", iconId: null, percent: 70, previousPercent: 70 },
+    ],
+    mood: { average: 3.8, previousAverage: 3.2, daysLogged: 5 },
+    text: "A steady week with one soft spot.",
+    intention: null,
+    previousIntention: "Train on Tuesday instead",
+    seenAt: null,
+    createdAt: "2026-11-30T11:00:04Z",
+    ...patch,
+});
+
+const olderReview = (patch: Partial<SecondBrainWeeklyReview> = {}): SecondBrainWeeklyReview =>
+    review({
+        id: "r1",
+        weekStart: "2026-11-16",
+        weekEnd: "2026-11-22",
+        text: "The week before.",
+        intention: "Train on Tuesday instead",
+        previousIntention: null,
+        ...patch,
+    });
+
+const driftItem = (patch: Partial<SecondBrainDriftItem> = {}): SecondBrainDriftItem => ({
+    kind: "HABIT_SLIPPING",
+    subjectType: "HABIT",
+    subjectId: "h1",
+    name: "Gym",
+    asked: 5,
+    checked: 1,
+    daysRemaining: null,
+    days: null,
+    ...patch,
+});
+
+const patternItem = (patch: Partial<SecondBrainPattern> = {}): SecondBrainPattern => ({
+    kind: "WEEKDAY_MISS",
+    subjectType: "HABIT",
+    subjectId: "h1",
+    name: "Gym",
+    weekday: 1,
+    asked: 6,
+    missed: 5,
+    skipped: null,
+    fromPercent: null,
+    toPercent: null,
+    weeks: null,
+    ...patch,
+});
+
+/** Eight closed weeks ending with the reviewed one, the second with nothing asked. */
+const eightWeeks = () =>
+    ["2026-10-05", "2026-10-12", "2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23"].map(
+        (weekStart, index) => ({ weekStart, percent: index === 1 ? null : 60 + index * 3 }),
+    );
+
+describe("the week that closed", () => {
+    it("draws the review: the week against the one before, day by day, and what moved", async () => {
+        mockLoad(overview({ review: review() }));
+        renderPage();
+
+        const block = await screen.findByTestId("second-brain-review");
+        expect(within(block).getByText("A steady week with one soft spot.")).toBeInTheDocument();
+        expect(within(block).getByText("SecondBrainReviewWeekRange")).toBeInTheDocument();
+        expect(within(block).getByTestId("second-brain-review-percent")).toHaveTextContent("SecondBrainReviewPercent");
+        expect(within(block).getByTestId("second-brain-review-delta")).toHaveTextContent("SecondBrainRoutineUp");
+
+        // Seven days in words for whoever cannot see the bars, and a bar only where there was
+        // something to do: Sunday had nothing on.
+        const days = within(block).getByTestId("second-brain-review-days");
+        expect(within(days).getAllByRole("listitem")).toHaveLength(7);
+        expect(within(days).getAllByTestId("second-brain-bar-fill")).toHaveLength(6);
+        expect(within(days).getAllByText("SecondBrainReviewDay")).toHaveLength(6);
+        expect(within(days).getByText("SecondBrainReviewDayEmpty")).toBeInTheDocument();
+
+        expect(within(within(block).getByTestId("second-brain-review-slipping")).getByText("Gym")).toBeInTheDocument();
+        expect(within(within(block).getByTestId("second-brain-review-steady")).getByText("Read")).toBeInTheDocument();
+        expect(within(block).getByTestId("second-brain-review-recovered")).toHaveTextContent("Meditate");
+        expect(within(block).getByTestId("second-brain-review-newly-slipping")).toHaveTextContent("Gym");
+
+        const goals = within(block).getByTestId("second-brain-review-goals");
+        expect(within(goals).getByText("SecondBrainReviewGoalCompleted")).toBeInTheDocument();
+        expect(within(goals).getByText("SecondBrainReviewGoalMoved")).toBeInTheDocument();
+        expect(within(goals).getByText("SecondBrainReviewGoalBehind")).toBeInTheDocument();
+
+        // Health moved. Study held level, which is not news.
+        const areas = within(block).getByTestId("second-brain-review-areas");
+        expect(within(areas).getByText("Health")).toBeInTheDocument();
+        expect(within(areas).queryByText("Study")).not.toBeInTheDocument();
+
+        expect(within(block).getByTestId("second-brain-review-mood")).toHaveTextContent("SecondBrainReviewMoodAgainst");
+        expect(within(block).getByTestId("second-brain-review-previous-intention")).toHaveTextContent(
+            "SecondBrainReviewPreviousIntention",
+        );
+        expect(within(block).getByTestId("second-brain-review-intention-input")).toHaveValue("");
+    });
+
+    /** A review with no paragraph is a whole review: the AI side was off, or the call failed. */
+    it("draws a review without its paragraph, and one whose sources were off", async () => {
+        mockLoad(overview({ review: review({ text: null, routine: null, goals: null, areas: [], mood: null, previousIntention: null }) }));
+        renderPage();
+
+        const block = await screen.findByTestId("second-brain-review");
+        expect(within(block).getByText("SecondBrainReviewNoRoutine")).toBeInTheDocument();
+        expect(within(block).queryByTestId("second-brain-review-text")).not.toBeInTheDocument();
+        expect(within(block).queryByTestId("second-brain-review-days")).not.toBeInTheDocument();
+        expect(within(block).queryByTestId("second-brain-review-goals")).not.toBeInTheDocument();
+        expect(within(block).getByTestId("second-brain-review-intention-input")).toBeInTheDocument();
+    });
+
+    /** Also what a server from before the weekly review looks like: none of the six fields. */
+    it("says when the first review and the first patterns come, while there are none", async () => {
+        mockLoad(overview());
+        renderPage();
+
+        expect(await screen.findByTestId("second-brain-review-empty")).toHaveTextContent("SecondBrainReviewEmpty");
+        expect(screen.getByTestId("second-brain-patterns-empty")).toHaveTextContent("SecondBrainPatternsEmpty");
+        expect(screen.queryByTestId("second-brain-drift")).not.toBeInTheDocument();
+        expect(screen.queryByTestId("second-brain-review-earlier")).not.toBeInTheDocument();
+        expect(writeSecondBrainReview).not.toHaveBeenCalled();
+        expect(markSecondBrainReviewSeen).not.toHaveBeenCalled();
+    });
+
+    /**
+     * The request may end in a model call. StrictMode runs the load twice and a source toggle
+     * reads the page again, and the server goes on saying "due" for a week whose paragraph
+     * keeps failing, so each of those would be another request without the once.
+     */
+    it("asks for the review once a visit when one is due, and puts it on the page", async () => {
+        mockLoad(overview({ review: null, reviewDue: true }));
+        vi.mocked(writeSecondBrainReview).mockResolvedValue({ success: review({ text: null }) });
+        vi.mocked(setSecondBrainSource).mockResolvedValue({ success: overview().sources });
+        renderPage();
+
+        expect(await screen.findByTestId("second-brain-review-percent")).toBeInTheDocument();
+        expect(screen.queryByTestId("second-brain-review-empty")).not.toBeInTheDocument();
+        expect(writeSecondBrainReview).toHaveBeenCalledTimes(1);
+
+        // A quiet read that still says "due" (the paragraph is still missing) does not ask again.
+        mockLoad(overview({ review: review({ text: null }), reviewDue: true }));
+        const readsBefore = vi.mocked(getSecondBrain).mock.calls.length;
+        userEvent.click(screen.getByTestId("second-brain-source-CALENDAR"));
+        await waitFor(() => expect(vi.mocked(getSecondBrain).mock.calls.length).toBe(readsBefore + 1));
+        expect(writeSecondBrainReview).toHaveBeenCalledTimes(1);
+    });
+
+    /**
+     * The server goes on saying "due" for a week whose paragraph keeps failing, and each ask
+     * spends a request of the hourly budget. The page remembers when it last asked, for the
+     * browser session, the way it does for the question refill.
+     */
+    it("does not ask for the review again when the person walks out and back in within the hour", async () => {
+        mockLoad(overview({ review: null, reviewDue: true }));
+        vi.mocked(writeSecondBrainReview).mockResolvedValue({ error: { message: "The model is not answering." } });
+        const first = renderPage();
+        await waitFor(() => expect(writeSecondBrainReview).toHaveBeenCalledTimes(1));
+        first.unmount();
+
+        const readsBefore = vi.mocked(getSecondBrain).mock.calls.length;
+        renderPage();
+
+        expect(await screen.findByTestId("second-brain-review-empty")).toBeInTheDocument();
+        expect(vi.mocked(getSecondBrain).mock.calls.length).toBeGreaterThan(readsBefore);
+        expect(writeSecondBrainReview).toHaveBeenCalledTimes(1);
+    });
+
+    it("asks for the review again on a visit more than an hour after the last ask", async () => {
+        const start = Date.now();
+        const clock = vi.spyOn(Date, "now").mockReturnValue(start);
+        try {
+            mockLoad(overview({ review: null, reviewDue: true }));
+            vi.mocked(writeSecondBrainReview).mockResolvedValue({ error: { message: "The model is not answering." } });
+            const first = renderPage();
+            await waitFor(() => expect(writeSecondBrainReview).toHaveBeenCalledTimes(1));
+            first.unmount();
+
+            // Exactly an hour on is still inside the pause. A millisecond more is past it.
+            clock.mockReturnValue(start + SECOND_BRAIN_REVIEW_WRITE_EVERY_MS);
+            const second = renderPage();
+            await screen.findByTestId("second-brain-review-empty");
+            expect(writeSecondBrainReview).toHaveBeenCalledTimes(1);
+            second.unmount();
+
+            clock.mockReturnValue(start + SECOND_BRAIN_REVIEW_WRITE_EVERY_MS + 1);
+            vi.mocked(writeSecondBrainReview).mockResolvedValue({ success: review() });
+            renderPage();
+
+            expect(await screen.findByTestId("second-brain-review-text")).toHaveTextContent("A steady week with one soft spot.");
+            expect(writeSecondBrainReview).toHaveBeenCalledTimes(2);
+        } finally {
+            clock.mockRestore();
+        }
+    });
+
+    it("leaves a week alone when the server does not say a review is due", async () => {
+        mockLoad(overview({ review: review(), reviewDue: false }));
+        renderPage();
+
+        await screen.findByTestId("second-brain-review-percent");
+        expect(writeSecondBrainReview).not.toHaveBeenCalled();
+    });
+
+    /** 204: the week has nothing to say. Not an error, and nothing to draw. */
+    it("keeps the empty state when the week that closed had nothing in it", async () => {
+        mockLoad(overview({ review: null, reviewDue: true }));
+        vi.mocked(writeSecondBrainReview).mockResolvedValue({ success: null });
+        renderPage();
+
+        await waitFor(() => expect(writeSecondBrainReview).toHaveBeenCalledTimes(1));
+        expect(await screen.findByTestId("second-brain-review-empty")).toBeInTheDocument();
+    });
+
+    /** Nobody asked for this write, so its failure is not put in front of them. */
+    it("says nothing when the automatic review write fails", async () => {
+        mockLoad(overview({ review: review({ id: "r1", text: "The week before." }), reviewDue: true }));
+        vi.mocked(writeSecondBrainReview).mockResolvedValue({ error: { message: "boom" } });
+        renderPage();
+
+        await waitFor(() => expect(writeSecondBrainReview).toHaveBeenCalledTimes(1));
+        expect(await screen.findByText("The week before.")).toBeInTheDocument();
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("reports an unread review as seen once, and a read one never", async () => {
+        mockLoad(overview({ review: review() }));
+        const first = renderPage();
+
+        await screen.findByTestId("second-brain-review-percent");
+        await waitFor(() => expect(markSecondBrainReviewSeen).toHaveBeenCalledTimes(1));
+        expect(markSecondBrainReviewSeen).toHaveBeenCalledWith("r2", expect.anything());
+        first.unmount();
+
+        vi.mocked(markSecondBrainReviewSeen).mockClear();
+        mockLoad(overview({ review: review({ seenAt: "2026-11-30T12:00:00Z" }) }));
+        renderPage();
+
+        await screen.findByTestId("second-brain-review-percent");
+        expect(markSecondBrainReviewSeen).not.toHaveBeenCalled();
+    });
+
+    it("saves what the person wants from the week ahead, trimmed", async () => {
+        mockLoad(overview({ review: review() }));
+        vi.mocked(setSecondBrainReviewIntention).mockResolvedValue({
+            success: review({ intention: "Gym before work" }),
+        });
+        renderPage();
+
+        const input = await screen.findByTestId("second-brain-review-intention-input");
+        expect(screen.getByTestId("second-brain-review-intention-save")).toBeDisabled();
+        userEvent.type(input, "  Gym before work ");
+        userEvent.click(screen.getByTestId("second-brain-review-intention-save"));
+
+        expect(await screen.findByTestId("second-brain-review-intention-saved")).toBeInTheDocument();
+        expect(setSecondBrainReviewIntention).toHaveBeenCalledWith("r2", "Gym before work", expect.anything());
+        // The field ends on what the server kept, which is the trimmed text.
+        await waitFor(() =>
+            expect(screen.getByTestId("second-brain-review-intention-input")).toHaveValue("Gym before work"),
+        );
+        // Nothing left to save until it changes again.
+        expect(screen.getByTestId("second-brain-review-intention-save")).toBeDisabled();
+    });
+
+    /** A newer review was written on another device: this one's week ahead is over. */
+    it("reads the page again when the review no longer takes an intention", async () => {
+        mockLoad(overview({ review: review() }));
+        vi.mocked(setSecondBrainReviewIntention).mockResolvedValue({
+            error: { errorKey: "SECOND_BRAIN_REVIEW_CLOSED" },
+        });
+        renderPage();
+
+        userEvent.type(await screen.findByTestId("second-brain-review-intention-input"), "Too late");
+        const readsBefore = vi.mocked(getSecondBrain).mock.calls.length;
+        userEvent.click(screen.getByTestId("second-brain-review-intention-save"));
+
+        await waitFor(() => expect(vi.mocked(getSecondBrain).mock.calls.length).toBe(readsBefore + 1));
+        expect(screen.queryByTestId("second-brain-review-intention-saved")).not.toBeInTheDocument();
+    });
+
+    /**
+     * The first visit after a week closes, before its review exists (or in a week that will get
+     * none): the newest review on record is a week old, and its week ahead is over.
+     */
+    it("takes no intention on a review whose week ahead is over, even when it is the newest", async () => {
+        const aWeekOn = [...eightWeeks().slice(1), { weekStart: "2026-11-30", percent: 58 }];
+        mockLoad(
+            overview({
+                review: review({ intention: "Train on Tuesday instead", seenAt: "2026-11-30T12:00:00Z" }),
+                weeks: aWeekOn,
+            }),
+        );
+        renderPage();
+
+        const block = await screen.findByTestId("second-brain-review");
+        expect(within(block).getByTestId("second-brain-review-intention-kept")).toBeInTheDocument();
+        expect(within(block).queryByTestId("second-brain-review-intention-input")).not.toBeInTheDocument();
+    });
+
+    it("keeps taking an intention on the review of the last closed week", async () => {
+        mockLoad(overview({ review: review({ seenAt: "2026-11-30T12:00:00Z" }), weeks: eightWeeks() }));
+        renderPage();
+
+        expect(await screen.findByTestId("second-brain-review-intention-input")).toBeInTheDocument();
+    });
+
+    /**
+     * A quiet read (here the one the assistant's refresh sets off) was in flight when a write
+     * came back. Its answer is older than the write, so the page reads once more.
+     */
+    it("reads again when a write lands while a read is in flight, so the older answer does not win", async () => {
+        mockLoad(overview({ review: review({ seenAt: "2026-11-30T12:00:00Z" }) }));
+        renderPage();
+        const input = await screen.findByTestId("second-brain-review-intention-input");
+
+        // The read that will be overtaken: it answers with the review as it was before the save.
+        let answerOldRead: (value: { success: SecondBrainOverview }) => void = () => {};
+        vi.mocked(getSecondBrain).mockReturnValueOnce(new Promise((resolve) => (answerOldRead = resolve)));
+        const readsBefore = vi.mocked(getSecondBrain).mock.calls.length;
+        act(() => refreshSecondBrain());
+        await waitFor(() => expect(vi.mocked(getSecondBrain).mock.calls.length).toBe(readsBefore + 1));
+
+        vi.mocked(setSecondBrainReviewIntention).mockResolvedValue({
+            success: review({ intention: "Gym before work", seenAt: "2026-11-30T12:00:00Z" }),
+        });
+        userEvent.type(input, "Gym before work");
+        userEvent.click(screen.getByTestId("second-brain-review-intention-save"));
+        expect(await screen.findByTestId("second-brain-review-intention-saved")).toBeInTheDocument();
+
+        // Every read from here on knows the saved intention.
+        mockLoad(overview({ review: review({ intention: "Gym before work", seenAt: "2026-11-30T12:00:00Z" }) }));
+        await act(async () => {
+            answerOldRead({ success: overview({ review: review({ seenAt: "2026-11-30T12:00:00Z" }) }) });
+        });
+
+        await waitFor(() => expect(vi.mocked(getSecondBrain).mock.calls.length).toBe(readsBefore + 2));
+        expect(screen.getByTestId("second-brain-review-intention-input")).toHaveValue("Gym before work");
+    });
+
+    it("fetches the earlier weeks the first time somebody pages back, and only then", async () => {
+        mockLoad(overview({ review: review({ seenAt: "2026-11-30T12:00:00Z" }) }));
+        // The newest comes in the list too, in an older copy. The page's own copy wins.
+        vi.mocked(getSecondBrainReviews).mockResolvedValue({ success: [review({ text: "Stale copy." }), olderReview()] });
+        renderPage();
+
+        await screen.findByText("A steady week with one soft spot.");
+        expect(getSecondBrainReviews).not.toHaveBeenCalled();
+        expect(screen.getByTestId("second-brain-review-later")).toBeDisabled();
+
+        userEvent.click(screen.getByTestId("second-brain-review-earlier"));
+        expect(await screen.findByText("The week before.")).toBeInTheDocument();
+        expect(getSecondBrainReviews).toHaveBeenCalledWith(12, expect.anything());
+        expect(screen.getByTestId("second-brain-review-week")).toHaveAttribute("data-week", "2026-11-16");
+        // An older week's "week ahead" is over: what was wanted is read, and there is no field.
+        expect(screen.getByTestId("second-brain-review-intention-kept")).toHaveTextContent("SecondBrainReviewIntentionKept");
+        expect(screen.queryByTestId("second-brain-review-intention-input")).not.toBeInTheDocument();
+        // It was unread too, and paging to it is seeing it.
+        await waitFor(() => expect(markSecondBrainReviewSeen).toHaveBeenCalledWith("r1", expect.anything()));
+        expect(markSecondBrainReviewSeen).toHaveBeenCalledTimes(1);
+        // That was the oldest.
+        expect(screen.getByTestId("second-brain-review-earlier")).toBeDisabled();
+
+        userEvent.click(screen.getByTestId("second-brain-review-later"));
+        expect(await screen.findByText("A steady week with one soft spot.")).toBeInTheDocument();
+        expect(screen.queryByText("Stale copy.")).not.toBeInTheDocument();
+        expect(screen.getByTestId("second-brain-review-intention-input")).toBeInTheDocument();
+
+        userEvent.click(screen.getByTestId("second-brain-review-earlier"));
+        expect(await screen.findByText("The week before.")).toBeInTheDocument();
+        expect(getSecondBrainReviews).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("drift and patterns", () => {
+    it("names what the person is drifting from, and hands each to the assistant in their own voice", async () => {
+        mockLoad(
+            overview({
+                drift: [
+                    driftItem({ kind: "GONE_QUIET", subjectType: null, subjectId: null, name: null, asked: null, checked: null, days: 4 }),
+                    driftItem(),
+                    driftItem({ kind: "GOAL_BEHIND", subjectType: "GOAL", subjectId: "g1", name: "Save 5000", asked: null, checked: null, daysRemaining: -2 }),
+                ],
+            }),
+        );
+        renderPage();
+
+        const block = await screen.findByTestId("second-brain-drift");
+        const items = within(block).getAllByTestId("second-brain-drift-item");
+        expect(items.map((item) => item.textContent)).toEqual([
+            expect.stringContaining("SecondBrainDriftGoneQuiet"),
+            expect.stringContaining("SecondBrainDriftHabit"),
+            expect.stringContaining("SecondBrainDriftGoalOverdue"),
+        ]);
+
+        userEvent.click(within(items[1]).getByTestId("second-brain-drift-talk"));
+        expect(openAgentPanelWithDraft).toHaveBeenCalledWith("SecondBrainDriftHabitDraft");
+    });
+
+    /** A kind from a newer server has no sentence here, and a block of nothing is not drawn. */
+    it("leaves out what it cannot word, and the block with it", async () => {
+        mockLoad(overview({ drift: [driftItem({ kind: "TASK_PILE" as never })] }));
+        renderPage();
+
+        await screen.findByTestId("second-brain-overview");
+        expect(screen.queryByTestId("second-brain-drift")).not.toBeInTheDocument();
+    });
+
+    it("does not offer the assistant from drift or patterns while onboarding still hides it", async () => {
+        mockLoad(overview({ drift: [driftItem()], patterns: [patternItem()], weeks: eightWeeks() }));
+        renderPage({ onboarded: false });
+
+        await screen.findByTestId("second-brain-drift");
+        expect(screen.getByTestId("second-brain-pattern")).toBeInTheDocument();
+        expect(screen.queryByTestId("second-brain-drift-talk")).not.toBeInTheDocument();
+        expect(screen.queryByTestId("second-brain-pattern-talk")).not.toBeInTheDocument();
+    });
+
+    it("draws the eight weeks and says each pattern in words, with its label and the assistant", async () => {
+        mockLoad(
+            overview({
+                weeks: eightWeeks(),
+                patterns: [
+                    patternItem(),
+                    patternItem({ kind: "LONG_STEADY", subjectId: "h2", name: "Read", weekday: null, asked: null, missed: null, weeks: 6 }),
+                    patternItem({ kind: "MOOD_LINK", subjectType: null, subjectId: null, name: null, weekday: null, asked: null, missed: null, fromPercent: 40, toPercent: 85 }),
+                    patternItem({ kind: "SEASONAL" as never }),
+                ],
+            }),
+        );
+        renderPage();
+
+        const block = await screen.findByTestId("second-brain-patterns");
+        // Eight weeks in words, and a bar for each week that had something asked.
+        const weeks = within(block).getByTestId("second-brain-patterns-weeks");
+        expect(within(weeks).getAllByRole("listitem")).toHaveLength(8);
+        expect(within(weeks).getAllByTestId("second-brain-bar-fill")).toHaveLength(7);
+        expect(within(weeks).getByText("SecondBrainPatternWeekEmpty")).toBeInTheDocument();
+
+        // The kind this build does not know is left out.
+        const patterns = within(block).getAllByTestId("second-brain-pattern");
+        expect(patterns).toHaveLength(3);
+        expect(patterns[0]).toHaveTextContent("SecondBrainPatternKindWeekdayMiss");
+        expect(patterns[0]).toHaveTextContent("SecondBrainPatternWeekdayMiss1");
+        expect(patterns[1]).toHaveTextContent("SecondBrainPatternLongSteady");
+        expect(patterns[2]).toHaveTextContent("SecondBrainPatternMoodLink");
+        expect(within(block).queryByTestId("second-brain-patterns-empty")).not.toBeInTheDocument();
+
+        userEvent.click(within(patterns[0]).getByTestId("second-brain-pattern-talk"));
+        expect(openAgentPanelWithDraft).toHaveBeenCalledWith("SecondBrainPatternWeekdayMissDraft1");
+    });
+
+    it("tells weeks with history and no pattern apart from no history at all", async () => {
+        mockLoad(overview({ weeks: eightWeeks(), patterns: [] }));
+        const first = renderPage();
+
+        expect(await screen.findByTestId("second-brain-patterns-empty")).toHaveTextContent("SecondBrainPatternsNothing");
+        expect(screen.getByTestId("second-brain-patterns-weeks")).toBeInTheDocument();
+        first.unmount();
+
+        // A new account: eight weeks, none with anything asked. No bars, and the other sentence.
+        mockLoad(overview({ weeks: eightWeeks().map((week) => ({ ...week, percent: null })), patterns: [] }));
+        renderPage();
+
+        expect(await screen.findByTestId("second-brain-patterns-empty")).toHaveTextContent("SecondBrainPatternsEmpty");
+        expect(screen.queryByTestId("second-brain-patterns-weeks")).not.toBeInTheDocument();
+    });
+
+    /** Unlike a new-thing answer: "I stopped because the gym closed" usually ends in something to change. */
+    it("offers a drift answer to the assistant", async () => {
+        const drifting = question("q8", "DRIFT", 'You did "Gym" 1 of the last 5 times it came up. Did you stop, or is something else going on?');
+        mockLoad(overview({ questions: [drifting] }));
+        vi.mocked(answerSecondBrainQuestion).mockResolvedValue({
+            success: {
+                question: { ...drifting, status: "ANSWERED", answer: "The gym closed." },
+                learned: [],
+                notes: [note("n9", "The gym closed.")],
+            },
+        });
+        renderPage();
+
+        expect(await screen.findByText(drifting.text)).toBeInTheDocument();
+        expect(within(screen.getByTestId("second-brain-question")).getByText("SecondBrainQuestionKindDrift")).toBeInTheDocument();
+        userEvent.type(screen.getByTestId("second-brain-answer-input"), "The gym closed.");
+        userEvent.click(screen.getByTestId("second-brain-answer-send"));
+
+        expect(await screen.findByTestId("second-brain-answer-notes")).toHaveTextContent("Gym");
+        userEvent.click(screen.getByTestId("second-brain-act"));
+        expect(openAgentPanelWithDraft).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("the email switch and turning the AI off", () => {
+    it("saves the email switch as a notification preference and shows what the server kept", async () => {
+        mockLoad(overview({ emailAlerts: false }));
+        vi.mocked(updateNotificationPreferences).mockResolvedValue({ data: { secondBrainEmail: true } });
+        renderPage();
+
+        // The test id is on the control itself, a switch, because the end-to-end suite reads
+        // it with `toBeChecked()`.
+        const alerts = await screen.findByTestId("second-brain-email-alerts");
+        expect(alerts).toHaveAttribute("role", "switch");
+        expect(alerts).not.toBeChecked();
+        expect(alerts).toHaveAccessibleName("SecondBrainAlertsTitle");
+        expect(alerts).toHaveAccessibleDescription("SecondBrainAlertsDetail");
+        userEvent.click(alerts);
+
+        // One press saves it. Unlike turning the AI off, nothing is asked first.
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        await waitFor(() => expect(screen.getByTestId("second-brain-email-alerts")).toBeChecked());
+        expect(updateNotificationPreferences).toHaveBeenCalledTimes(1);
+        expect(updateNotificationPreferences).toHaveBeenCalledWith({ secondBrainEmail: true });
+    });
+
+    it("leaves the email switch where it was when the save fails", async () => {
+        mockLoad(overview({ emailAlerts: true }));
+        vi.mocked(updateNotificationPreferences).mockResolvedValue({ error: { errorKey: "UnexpectedError" } });
+        renderPage();
+
+        userEvent.click(await screen.findByTestId("second-brain-email-alerts"));
+
+        await waitFor(() => expect(updateNotificationPreferences).toHaveBeenCalledWith({ secondBrainEmail: false }));
+        expect(screen.getByTestId("second-brain-email-alerts")).toHaveAttribute("aria-checked", "true");
+    });
+
+    it("asks before turning the AI off, then brings the first-overview button back", async () => {
+        mockLoad(overview());
+        vi.mocked(turnOffSecondBrainAi).mockResolvedValue({ success: true });
+        renderPage();
+
+        userEvent.click(await screen.findByTestId("second-brain-ai-off"));
+        const dialog = await screen.findByRole("dialog");
+        expect(dialog).toHaveTextContent("SecondBrainAiOffConfirmBody");
+        expect(turnOffSecondBrainAi).not.toHaveBeenCalled();
+
+        // What the server answers once the overview is gone.
+        mockLoad(overview({ insight: { text: null, verdict: null, generatedAt: null, stale: true } }));
+        userEvent.click(within(dialog).getByTestId("second-brain-ai-off-confirm"));
+
+        expect(await screen.findByTestId("second-brain-overview-write")).toBeInTheDocument();
+        expect(turnOffSecondBrainAi).toHaveBeenCalledTimes(1);
+        expect(screen.getByTestId("second-brain-privacy-notice")).toBeInTheDocument();
+        expect(screen.queryByText("You kept most of the week.")).not.toBeInTheDocument();
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        // Nothing left to turn off.
+        expect(screen.queryByTestId("second-brain-ai-off")).not.toBeInTheDocument();
+        // Turning it off must not be answered by writing a new overview.
+        expect(refreshSecondBrainInsight).not.toHaveBeenCalled();
+    });
+
+    it("offers nothing to turn off while no overview exists", async () => {
+        mockLoad(overview({ insight: { text: null, verdict: null, generatedAt: null, stale: true } }));
+        renderPage();
+
+        await screen.findByTestId("second-brain-email-alerts");
+        expect(screen.queryByTestId("second-brain-ai-off")).not.toBeInTheDocument();
+    });
+});
+
+describe("an overview the client gave up on", () => {
+    const noOverview = { text: null, verdict: null, generatedAt: null, stale: true } as const;
+
+    /**
+     * The phone bug, seen from the web: the request dies before the server answers, the server
+     * writes the overview anyway, and the page used to show an error until the next visit.
+     */
+    it("reads the page again after a failed write and shows the overview that was written anyway", async () => {
+        mockLoad(overview({ insight: noOverview }));
+        vi.mocked(refreshSecondBrainInsight).mockResolvedValue({ error: { message: "Request timed out after 100000ms" } });
+        renderPage();
+
+        const write = await screen.findByTestId("second-brain-overview-write");
+        mockLoad(
+            overview({
+                insight: { text: "Written while nobody waited.", verdict: "ON_COURSE", generatedAt: "2026-12-01T09:00:00Z", stale: false },
+            }),
+        );
+        const readsBefore = vi.mocked(getSecondBrain).mock.calls.length;
+        userEvent.click(write);
+
+        expect(await screen.findByText("Written while nobody waited.")).toBeInTheDocument();
+        expect(vi.mocked(getSecondBrain).mock.calls.length).toBe(readsBefore + 1);
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+        expect(screen.getByTestId("second-brain-verdict")).toHaveTextContent("SecondBrainVerdictOnCourse");
+    });
+
+    it("keeps the error when the page read finds no fresh overview", async () => {
+        mockLoad(overview({ insight: noOverview }));
+        vi.mocked(refreshSecondBrainInsight).mockResolvedValue({ error: { message: "The model is not answering." } });
+        renderPage();
+
+        userEvent.click(await screen.findByTestId("second-brain-overview-write"));
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("The model is not answering.");
+        expect(screen.getByTestId("second-brain-overview-write")).toBeInTheDocument();
+    });
+
+    const today = { text: "Today.", verdict: "ON_COURSE", generatedAt: "2026-12-01T08:00:00Z", stale: false } as const;
+
+    /**
+     * What "fresh" alone gets wrong. Today's overview is on screen, the person asks for a new
+     * one, the write fails, and the read brings the same overview back. It is fresh, and it
+     * is not what was asked for, so the error stays.
+     */
+    it("keeps the error when a rewrite of today's overview fails and the read finds the same one", async () => {
+        mockLoad(overview({ insight: today }));
+        vi.mocked(refreshSecondBrainInsight).mockResolvedValue({ error: { message: "The model is not answering." } });
+        renderPage();
+
+        const rewrite = await screen.findByTestId("second-brain-overview-refresh");
+        const readsBefore = vi.mocked(getSecondBrain).mock.calls.length;
+        userEvent.click(rewrite);
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("The model is not answering.");
+        expect(vi.mocked(getSecondBrain).mock.calls.length).toBe(readsBefore + 1);
+        expect(screen.getByText("Today.")).toBeInTheDocument();
+    });
+
+    /** The same press, and this time the server did write: another moment, so it landed. */
+    it("shows a rewrite of today's overview that was written anyway, told apart by when it was written", async () => {
+        mockLoad(overview({ insight: today }));
+        vi.mocked(refreshSecondBrainInsight).mockResolvedValue({ error: { message: "Request timed out after 100000ms" } });
+        renderPage();
+
+        const rewrite = await screen.findByTestId("second-brain-overview-refresh");
+        mockLoad(overview({ insight: { ...today, text: "Today, again.", generatedAt: "2026-12-01T15:30:00Z" } }));
+        userEvent.click(rewrite);
+
+        expect(await screen.findByText("Today, again.")).toBeInTheDocument();
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    /**
+     * The read right after the failure came too early and the error went up. The server
+     * finished later. The next read of the page, whoever causes it, finds the overview and
+     * takes the error down.
+     */
+    it("drops the error when a later read finds the overview the write was asked for", async () => {
+        mockLoad(overview({ insight: today }));
+        vi.mocked(refreshSecondBrainInsight).mockResolvedValue({ error: { message: "Request timed out after 100000ms" } });
+        renderPage();
+
+        userEvent.click(await screen.findByTestId("second-brain-overview-refresh"));
+        expect(await screen.findByRole("alert")).toBeInTheDocument();
+
+        // A read that still finds the old overview leaves the error where it is.
+        const readsBefore = vi.mocked(getSecondBrain).mock.calls.length;
+        act(() => refreshSecondBrain());
+        await waitFor(() => expect(vi.mocked(getSecondBrain).mock.calls.length).toBe(readsBefore + 1));
+        expect(await screen.findByRole("alert")).toBeInTheDocument();
+        expect(screen.getByText("Today.")).toBeInTheDocument();
+
+        mockLoad(overview({ insight: { ...today, text: "Today, again.", generatedAt: "2026-12-01T15:30:00Z" } }));
+        act(() => refreshSecondBrain());
+
+        expect(await screen.findByText("Today, again.")).toBeInTheDocument();
+        await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+    });
+
+    /** Yesterday's overview is still there after a failed rewrite. It is not what was asked for. */
+    it("does not pass a stale overview off as the new one", async () => {
+        const stale = { text: "Old read.", verdict: "ON_COURSE", generatedAt: "2026-11-01T09:00:00Z", stale: true } as const;
+        mockLoad(overview({ insight: stale }));
+        vi.mocked(refreshSecondBrainInsight).mockResolvedValue({ error: { message: "The model is not answering." } });
+        renderPage();
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("The model is not answering.");
+        expect(screen.getByText("Old read.")).toBeInTheDocument();
+        expect(refreshSecondBrainInsight).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("the assistant writing to memory", () => {
+    /** `rememberAboutItem` ran in the chat while the page was open under it. */
+    it("reads the page again, quietly, when the assistant reports the secondBrain domain", async () => {
+        mockLoad(overview());
+        const page = renderPage();
+
+        await screen.findByTestId("second-brain-memory-empty");
+        mockLoad(overview({ memory: memory() }));
+        const readsBefore = vi.mocked(getSecondBrain).mock.calls.length;
+        act(() => refreshSecondBrain());
+
+        expect(await screen.findAllByTestId("second-brain-memory-group")).toHaveLength(2);
+        expect(vi.mocked(getSecondBrain).mock.calls.length).toBe(readsBefore + 1);
+        // No skeleton in between: what was on screen stays until the new read lands.
+        expect(screen.queryByTestId("second-brain-skeleton")).not.toBeInTheDocument();
+
+        // A closed page stops listening.
+        page.unmount();
+        const readsAfter = vi.mocked(getSecondBrain).mock.calls.length;
+        refreshSecondBrain();
+        expect(vi.mocked(getSecondBrain).mock.calls.length).toBe(readsAfter);
+    });
+
+    /** Nobody on the page asked for that read, so its failure is not their problem. */
+    it("keeps what is on screen when that read fails", async () => {
+        mockLoad(overview());
+        renderPage();
+
+        await screen.findByText("You kept most of the week.");
+        vi.mocked(getSecondBrain).mockResolvedValue({ error: { message: "boom" } });
+        act(() => refreshSecondBrain());
+
+        await waitFor(() => expect(getSecondBrain).toHaveBeenCalled());
+        expect(screen.getByText("You kept most of the week.")).toBeInTheDocument();
+        expect(screen.queryByTestId("second-brain-error")).not.toBeInTheDocument();
     });
 });

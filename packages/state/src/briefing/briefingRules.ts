@@ -15,6 +15,7 @@ import type {
     BriefingGoal,
     BriefingNarrative,
     BriefingOpenItem,
+    BriefingSecondBrain,
     BriefingStudyAhead,
 } from '@beyou/types/briefing/briefing';
 import { briefingWorthShowing } from '@beyou/types/briefing/briefing';
@@ -241,6 +242,19 @@ export function briefingStudyRecap(briefing: DailyBriefing): { minutes: number; 
     const minutes = briefing.yesterday?.studyMinutes ?? 0;
     const understood = briefing.yesterday?.conceptsUnderstood ?? 0;
     return minutes > 0 || understood > 0 ? { minutes, understood } : null;
+}
+
+/**
+ * What Second Brain has for the morning, or null when the section should not render: a server
+ * that predates the weekly review, an account that does not use Second Brain, or nothing to
+ * say (no unread review and nothing drifting).
+ */
+export function briefingSecondBrain(briefing: DailyBriefing): BriefingSecondBrain | null {
+    const secondBrain = briefing.secondBrain ?? null;
+    if (!secondBrain) return null;
+    const reviewWeekStart = secondBrain.reviewWeekStart ?? null;
+    const drift = secondBrain.drift ?? [];
+    return reviewWeekStart !== null || drift.length > 0 ? { reviewWeekStart, drift } : null;
 }
 
 /**

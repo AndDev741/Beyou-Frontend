@@ -142,6 +142,12 @@ export default function AppHome() {
           onResolve={resolveBriefingItem}
           pendingId={briefingPendingId}
           locale={i18n.language === 'pt' ? 'pt-BR' : 'en-US'}
+          // Close first: that is what records the briefing as seen, and the sheet is a
+          // window of its own that would otherwise stay up over the screen pushed under it.
+          onOpenSecondBrain={() => {
+            closeBriefing();
+            router.push('/second-brain');
+          }}
         />
       ) : null}
     </View>

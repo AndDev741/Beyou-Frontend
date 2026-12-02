@@ -32,6 +32,7 @@ import BriefingOpenItemRow from './BriefingOpenItemRow';
 import BriefingMoodCheckIn from './BriefingMoodCheckIn';
 import BriefingYesterdayMood from './BriefingYesterdayMood';
 import BriefingStudy from './BriefingStudy';
+import BriefingSecondBrain from './BriefingSecondBrain';
 import AiPrivacyNotice from '../agent/AiPrivacyNotice';
 
 interface Props {
@@ -41,6 +42,11 @@ interface Props {
   onResolve: (item: BriefingOpenItem, outcome: 'checked' | 'skipped') => void;
   pendingId: string | null;
   locale: string;
+  /**
+   * Closes the sheet and goes to the Second Brain screen. Asked for by the section that says
+   * a week closed or something is drifting, and done by the screen that owns the sheet.
+   */
+  onOpenSecondBrain: () => void;
 }
 
 const PAGE_LABEL: Record<BriefingPage, string> = {
@@ -84,6 +90,7 @@ export default function DailyBriefingSheet({
   onResolve,
   pendingId,
   locale,
+  onOpenSecondBrain,
 }: Props) {
   const { t } = useTranslation();
   const { theme } = useBeyouTheme();
@@ -267,6 +274,10 @@ export default function DailyBriefingSheet({
               })}
             </View>
           </View>
+
+          {/* Under both halves: it is neither yesterday's loose ends nor today's plan, and it
+              should not hide behind whichever page of the carousel is showing. */}
+          <BriefingSecondBrain briefing={briefing} onOpen={onOpenSecondBrain} />
         </ScrollView>
 
         <View className="mt-4 border-t border-border pt-4">

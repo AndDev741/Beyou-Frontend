@@ -24,6 +24,7 @@ import {
   enterMoodEntries,
   refreshNotebook,
   refreshQuickNotes,
+  refreshSecondBrain,
   refreshStudyCycles,
   selectedFocusGroupId,
   todayInZone,
@@ -103,6 +104,13 @@ export function useAgentRefresh() {
           // along only when it was already opened.
           const state = store.getState() as RootState;
           await refreshQuickNotes(dispatch, state.quickNotes, t);
+        },
+        secondBrain: async () => {
+          // No slice here either: the Second Brain screen keeps what it read in local state.
+          // When the chat writes a profile line or a note about a habit, a screen open under
+          // it is told to read itself again. With the screen closed nobody is listening and
+          // nothing is fetched.
+          refreshSecondBrain();
         },
         calendar: async () => {
           // No slice to refetch: the calendar screen and the today widget each hold the range

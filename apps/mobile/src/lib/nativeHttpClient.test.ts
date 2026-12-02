@@ -1,4 +1,17 @@
-import { ApiError } from '@beyou/api';
+import {
+  ApiError,
+  SECOND_BRAIN_ANSWER_TIMEOUT_MS,
+  SECOND_BRAIN_INSIGHT_TIMEOUT_MS,
+  SECOND_BRAIN_REFILL_TIMEOUT_MS,
+  SECOND_BRAIN_REVIEW_TIMEOUT_MS,
+  answerSecondBrainQuestion,
+  refillSecondBrainQuestions,
+  refreshSecondBrainInsight,
+  setHttpClient,
+  setLogger,
+  writeSecondBrainReview,
+} from '@beyou/api';
+import type { TFunction } from 'i18next';
 import { nativeHttpClient, setAccessToken, __setBaseUrl, setOnUnauthenticated, setRefreshHandler } from './nativeHttpClient';
 
 describe('nativeHttpClient (base)', () => {
@@ -98,5 +111,130 @@ describe('nativeHttpClient (timeout + transport errors)', () => {
   it('wraps a transport failure (unreachable host) as ApiError(0)', async () => {
     global.fetch = jest.fn().mockRejectedValueOnce(new TypeError('Network request failed')) as unknown as typeof fetch;
     await expect(nativeHttpClient.get('/x')).rejects.toBeInstanceOf(ApiError);
+  });
+});
+
+/**
+ * The report these pin. On the phone "Sua vida agora" answered with an error and no overview,
+ * and the overview was there on the next visit. The client gave up on every request after its
+ * 20 second default, the server takes up to 90 to write an overview, so the request died and
+ * the server wrote it anyway.
+ *
+ * The rule since: a call that waits on a model passes its own timeout, and this client waits
+ * that long. The first half is the client's, the second half is each call's, and both are
+ * tested here because the bug needed only one of them to be missing.
+ */
+describe('nativeHttpClient (a call that waits on a model)', () => {
+  /** A fetch that stays out until the test answers it, and rejects when the client aborts. */
+  type Pending = { url: string; method: string; aborted: boolean; answer: (data: unknown) => void };
+  let pending: Pending[];
+
+  const DEFAULT_MS = 20_000;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    setAccessToken(null);
+    __setBaseUrl('http://test.local/api/v1');
+    setLogger({ error: () => {} });
+    pending = [];
+    global.fetch = jest.fn((url: string, init: { method: string; signal: AbortSignal }) =>
+      new Promise((resolve, reject) => {
+        const request: Pending = {
+          url,
+          method: init.method,
+          aborted: false,
+          answer: (data) => resolve({ ok: true, status: 200, headers: new Headers(), json: async () => data }),
+        };
+        init.signal.addEventListener('abort', () => {
+          request.aborted = true;
+          reject(Object.assign(new Error('Aborted'), { name: 'AbortError' }));
+        });
+        pending.push(request);
+      }),
+    ) as unknown as typeof fetch;
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('honours a per-call timeout longer than its default', async () => {
+    const call = nativeHttpClient.post('/second-brain/insight/refresh', undefined, { timeout: 100_000 });
+
+    // Where every request used to die.
+    await jest.advanceTimersByTimeAsync(DEFAULT_MS);
+    expect(pending[0].aborted).toBe(false);
+
+    // Still waiting a second before its own limit, which is when the server answers.
+    await jest.advanceTimersByTimeAsync(100_000 - DEFAULT_MS - 1_000);
+    expect(pending[0].aborted).toBe(false);
+    pending[0].answer({ text: 'You kept most of the week.' });
+
+    await expect(call).resolves.toMatchObject({ data: { text: 'You kept most of the week.' } });
+  });
+
+  it('gives up when the longer timeout itself runs out, and says how long it waited', async () => {
+    const call = nativeHttpClient.post('/second-brain/insight/refresh', undefined, { timeout: 100_000 });
+    const failure = expect(call).rejects.toMatchObject({ status: 0, message: 'Request timed out after 100000ms' });
+
+    await jest.advanceTimersByTimeAsync(100_000);
+
+    await failure;
+    expect(pending[0].aborted).toBe(true);
+  });
+
+  it('keeps its 20 second default for a call that names no timeout', async () => {
+    const call = nativeHttpClient.get('/second-brain');
+    const failure = expect(call).rejects.toMatchObject({ status: 0, message: 'Request timed out after 20000ms' });
+
+    await jest.advanceTimersByTimeAsync(DEFAULT_MS - 1);
+    expect(pending[0].aborted).toBe(false);
+    await jest.advanceTimersByTimeAsync(1);
+
+    await failure;
+  });
+
+  /**
+   * The four Second Brain calls that can end in a model call, sent through this client as
+   * the app sends them. Each has to outlive the default and stop at its own constant
+   * (`packages/api/src/secondBrain/secondBrainApi.ts`). A new call of this kind belongs in
+   * this table.
+   */
+  describe('through the shared API', () => {
+    const t = ((key: string) => key) as unknown as TFunction;
+
+    beforeEach(() => {
+      setHttpClient(nativeHttpClient);
+    });
+
+    const calls: [string, number, string, () => Promise<{ success?: unknown; error?: unknown }>][] = [
+      ['the overview', SECOND_BRAIN_INSIGHT_TIMEOUT_MS, '/second-brain/insight/refresh', () => refreshSecondBrainInsight(t)],
+      ['the weekly review', SECOND_BRAIN_REVIEW_TIMEOUT_MS, '/second-brain/reviews/write', () => writeSecondBrainReview(t)],
+      ['the question refill', SECOND_BRAIN_REFILL_TIMEOUT_MS, '/second-brain/questions/refill', () => refillSecondBrainQuestions(t)],
+      ['an answer', SECOND_BRAIN_ANSWER_TIMEOUT_MS, '/second-brain/questions/q1/answer', () => answerSecondBrainQuestion('q1', 'Fine', t)],
+    ];
+
+    it.each(calls)('%s is still out after the default and answers when the server does', async (_name, limit, path, send) => {
+      expect(limit).toBeGreaterThan(DEFAULT_MS);
+      const call = send();
+
+      await jest.advanceTimersByTimeAsync(limit - 1);
+      expect(pending).toHaveLength(1);
+      expect(pending[0]).toMatchObject({ url: `http://test.local/api/v1${path}`, method: 'POST', aborted: false });
+      pending[0].answer({ id: 'from-the-server' });
+
+      await expect(call).resolves.toEqual({ success: { id: 'from-the-server' } });
+    });
+
+    it.each(calls)('%s stops at its own limit and comes back as an error, never a throw', async (_name, limit, _path, send) => {
+      const call = send();
+
+      await jest.advanceTimersByTimeAsync(limit);
+
+      const result = await call;
+      expect(pending[0].aborted).toBe(true);
+      expect(result.success).toBeUndefined();
+      expect(result.error).toBeTruthy();
+    });
   });
 });

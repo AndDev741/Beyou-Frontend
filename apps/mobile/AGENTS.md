@@ -362,10 +362,28 @@ small muted prefix inside the title's `<Text>` (`RootPrefix`).
 ## Second Brain
 
 The screen is `app/(app)/second-brain.tsx`, the phone twin of the web's `/second-brain`. Its
-blocks live in `src/secondBrain/` (Overview, Questions, Goals, Routine, Areas, Profile,
-OldNote, Memory, Sources), each wrapped in the local `Block`. One column, in the order the web
-page takes below its two-column width.
+blocks live in `src/secondBrain/` (Overview, Drift, WeeklyReview, Patterns, Questions, Goals,
+Routine, Areas, Profile, OldNote, Memory, Sources), each wrapped in the local `Block`. One
+column, in that order, which is the order the web page takes below its two-column width.
 
+- **A call that waits on a model passes a timeout.** `nativeHttpClient` gives up on any request
+  after 20 seconds (`DEFAULT_TIMEOUT_MS` in `src/lib/nativeHttpClient.ts`) unless the call
+  passes `{ timeout }`. The server takes up to 90 seconds over an overview, so with the default
+  the phone showed an error for an overview that was written anyway. The limits are constants
+  in `packages/api/src/secondBrain/secondBrainApi.ts`: `SECOND_BRAIN_INSIGHT_TIMEOUT_MS`
+  (100 s) and `SECOND_BRAIN_ANSWER_TIMEOUT_MS`, `SECOND_BRAIN_REFILL_TIMEOUT_MS`,
+  `SECOND_BRAIN_REVIEW_TIMEOUT_MS` (60 s each). A new call that can end in a model call gets a
+  constant there, passes it (a POST with no body spells the body out as `undefined` so the
+  config still rides along) and joins the table in `src/lib/nativeHttpClient.test.ts`, which
+  sends each one through the real client and holds it past the default.
+- **A failed overview write is checked before it is believed.** The request can die while the
+  server finishes: the connection drops, the app goes to the background. `writeInsight` reads
+  the page again with the placeholder still up and shows no error when the overview landed
+  (`overviewLanded` in `useSecondBrain.ts`). Landed means fresh AND written at another moment
+  than the overview that was on screen, because after a failed rewrite of today's overview the
+  old one is fresh too. While an error is showing, `failedWrite` lets any later read (coming
+  back to the screen, the timer) drop it once the overview turns up.
+  `__tests__/second-brain-overview-recovery.test.tsx` runs the report through the real client.
 - **One read for the page.** `useSecondBrain` (screen-local state, not a slice) loads
   everything with `GET /second-brain` and applies each write's answer in place. A write that
   moves other blocks (a source switch, an answer that left notes on things) reads the page
@@ -380,6 +398,39 @@ page takes below its two-column width.
   at once, like a profile line. The old hidden note (`overview.oldNote`) shows only while it
   has lines; "delete all" asks first with `Alert.alert`, as clearing every conversation does.
   Each line goes back to the server exactly as it came, since the server finds it by its text.
+- **The weekly review.** The page read carries the newest review and `reviewDue`. When one is
+  due the hook asks the server to write it (`POST /second-brain/reviews/write`), once per
+  visit: the server keeps saying "due" for a week whose paragraph keeps failing, and every
+  quiet read hears it. It does not wait on the AI, since the numbers come with or without a
+  model. A failure is not shown. A review on screen is reported as seen once
+  (`markReviewSeen`, also for an earlier week paged to), and the id is forgotten again when
+  that call fails. Earlier weeks are fetched on the first press of "earlier week" and never
+  before. Only the newest review takes an intention; an older one shows what was kept.
+- **Three automatic calls per visit at most**: the question refill, the rewrite of a stale
+  overview and the review write, each behind its own ref in `useSecondBrain`. A visit is the
+  mount, coming back to the screen or to the app, and the day turning over. The refresh timer
+  is not one, and neither is the assistant's nudge below.
+- **Drift and patterns** are computed by the server on every read. `DriftBlock` is not drawn
+  at all with nothing drifting. Every sentence, and the draft each row hands to the assistant,
+  comes from `@beyou/state` (`secondBrainDriftMessage`, `secondBrainPatternDraft` and their
+  siblings) as a key and its params; a rule that returns null means "skip this row". A `DRIFT`
+  question is offered to the assistant after its answer through the shared `canActOnAnswer`.
+- **`Bars`** draws the seven days and the eight weeks with plain Views and theme classes, no
+  chart library and no hex. Each column is one accessible element whose label is the sentence
+  for that bar, since a height says nothing to a screen reader. A slot with nothing to measure
+  is a dashed outline, which is not the same as a bar at zero.
+- **Sources block.** Under the six source switches sits the email switch. It is the
+  notification preference `secondBrainEmail`, saved with `updateNotificationPreferences`, and
+  the settings screen (`src/ui/config/NotificationSection.tsx`) writes the same field. "Turn
+  the AI off" shows only while an overview exists and asks first in `AiOffDialog`, the app's
+  own modal (it hosts `ModalToastHost` like every modal here). The page is read again after.
+- **The assistant writing under the chat.** `useAgentRefresh` maps the `secondBrain` domain to
+  `refreshSecondBrain()` from `@beyou/state`, and an open screen reads itself again without a
+  spinner or a toast. It listens through `onSecondBrainRefresh` and stops when it unmounts.
+- **Daily briefing.** `src/ui/briefing/BriefingSecondBrain.tsx` shows an unread review and the
+  drift lines inside `DailyBriefingSheet`, and renders nothing when the briefing carries
+  neither. Its button calls the sheet's `onOpenSecondBrain`; the dashboard closes the sheet
+  first (that is what records the briefing as seen) and then pushes `/second-brain`.
 
 ## iOS (App Store build)
 

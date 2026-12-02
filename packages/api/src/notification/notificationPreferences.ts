@@ -4,7 +4,8 @@ import { ApiErrorPayload, parseApiError } from "../apiError";
 import { getLogger } from "../logger";
 
 /**
- * The engagement-mail switch and the calendar reminder settings, as the settings screen sees them.
+ * The engagement-mail switch, the calendar reminder settings and the Second Brain mail switch,
+ * as the settings screen sees them.
  *
  * Typed from the generated contract rather than a hand-written shape, so a backend field
  * rename fails the typecheck here instead of turning into an `undefined` toggle at
@@ -45,6 +46,11 @@ export type NotificationPreferencesPatch = {
     reminderWeb?: boolean;
     /** `HH:mm`, when a task with no time gets reminded. */
     reminderDefaultTime?: string;
+    /**
+     * Second Brain's mail: the week's closing on Monday and a question when the person drifts.
+     * Off until asked for. The Second Brain page and the settings screen both write it here.
+     */
+    secondBrainEmail?: boolean;
 };
 
 /**

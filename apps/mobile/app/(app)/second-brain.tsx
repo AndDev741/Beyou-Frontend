@@ -4,22 +4,25 @@ import { useRouter } from 'expo-router';
 import { useSelector } from 'react-redux';
 import { ChevronLeft } from 'lucide-react-native';
 import { getFriendlyErrorMessage } from '@beyou/api/apiError';
-import { secondBrainSourceEnabled } from '@beyou/state';
+import { secondBrainAiInUse, secondBrainLastClosedWeek, secondBrainSourceEnabled } from '@beyou/state';
 import type { SecondBrainSource } from '@beyou/types/secondBrain/secondBrain';
 import Button from '../../src/ui/Button';
 import Card from '../../src/ui/Card';
 import { useAutoRefresh } from '../../src/hooks/useAutoRefresh';
 import { useBeyouTheme } from '../../src/theme/ThemeProvider';
 import AreasBlock from '../../src/secondBrain/AreasBlock';
+import DriftBlock from '../../src/secondBrain/DriftBlock';
 import GoalsBlock from '../../src/secondBrain/GoalsBlock';
 import MemoryBlock from '../../src/secondBrain/MemoryBlock';
 import OldNoteBlock from '../../src/secondBrain/OldNoteBlock';
 import OverviewBlock from '../../src/secondBrain/OverviewBlock';
+import PatternsBlock from '../../src/secondBrain/PatternsBlock';
 import ProfileBlock from '../../src/secondBrain/ProfileBlock';
 import QuestionsBlock from '../../src/secondBrain/QuestionsBlock';
 import RoutineBlock from '../../src/secondBrain/RoutineBlock';
 import Skeleton from '../../src/secondBrain/Skeleton';
 import SourcesBlock from '../../src/secondBrain/SourcesBlock';
+import WeeklyReviewBlock from '../../src/secondBrain/WeeklyReviewBlock';
 import { useSecondBrain } from '../../src/secondBrain/useSecondBrain';
 import type { RootState } from '../../src/store';
 import { useScreenTopPadding } from '../../src/ui/useScreenTopPadding';
@@ -28,9 +31,11 @@ import { useScreenTopPadding } from '../../src/ui/useScreenTopPadding';
  * Second Brain: what Beyou understands about a person's life, what it still wants to ask,
  * and what it is allowed to read. Mirror of the web's `/second-brain`.
  *
- * One column, in the order the web page takes below its two-column width: the overview,
- * then the questions (the one block that needs the person), then the blocks to read, then
- * the profile, the old note while there is one, what Beyou remembers, and the sources.
+ * One column, in the order the web page takes below its two-column width. It runs from now
+ * outwards: where the person stands (the overview), what they are drifting from, the week
+ * that closed, what eight weeks show. Then the questions: by then the page has said what it
+ * sees, and the questions are what it wants to know about it. Then the blocks to read, the
+ * profile, the old note while there is one, what Beyou remembers, and the sources.
  */
 export default function SecondBrainScreen() {
   const topPadding = useScreenTopPadding();
@@ -102,6 +107,10 @@ export default function SecondBrainScreen() {
               error={brain.insightError}
               onWrite={() => void brain.writeInsight()}
             />
+            {/* Draws nothing with nothing drifting. */}
+            <DriftBlock drift={overview.drift} canHandOver={assistantReady} />
+            {/* Right under the overview and the drift list, ahead of the review and the patterns:
+                the block that needs the person must not sit under screens of reading. */}
             <QuestionsBlock
               questions={overview.questions}
               refilling={brain.refilling}
@@ -109,6 +118,23 @@ export default function SecondBrainScreen() {
               onAnswer={brain.answer}
               onSkip={brain.skip}
               onRefill={() => void brain.refill()}
+            />
+            <WeeklyReviewBlock
+              reviews={brain.reviews}
+              newestId={overview.review?.id ?? null}
+              lastClosedWeek={secondBrainLastClosedWeek(overview.weeks)}
+              writing={brain.reviewWriting}
+              earlierLoaded={brain.earlierReviewsLoaded}
+              loadingEarlier={brain.loadingReviews}
+              onLoadEarlier={brain.loadEarlierReviews}
+              onSeen={brain.markReviewSeen}
+              onSaveIntention={brain.saveIntention}
+            />
+            <PatternsBlock
+              weeks={overview.weeks}
+              patterns={overview.patterns}
+              enabled={enabled('ROUTINES')}
+              canHandOver={assistantReady}
             />
             <GoalsBlock goals={overview.goalsAhead} enabled={enabled('GOALS')} />
             <RoutineBlock routine={overview.routine} />
@@ -133,6 +159,11 @@ export default function SecondBrainScreen() {
               sources={overview.sources}
               pending={brain.pendingSource}
               onToggle={(source, value) => void brain.toggleSource(source, value)}
+              emailAlerts={overview.emailAlerts}
+              pendingEmailAlerts={brain.pendingEmailAlerts}
+              onToggleEmailAlerts={(value) => void brain.toggleEmailAlerts(value)}
+              aiInUse={secondBrainAiInUse(overview)}
+              onTurnAiOff={brain.turnAiOff}
             />
           </>
         ) : null}
