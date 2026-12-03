@@ -14,7 +14,8 @@ vi.mock("@beyou/api/habits/getHabits", () => ({ default: vi.fn() }));
 vi.mock("@beyou/api/routine/getRoutines", () => ({ default: vi.fn() }));
 vi.mock("@beyou/api/routine/getTodayRoutine", () => ({ default: vi.fn() }));
 // Keep the logger quiet + assertable for the unknown-domain path.
-vi.mock("@beyou/api", () => ({ getLogger: () => ({ error: vi.fn() }) }));
+const logError = vi.hoisted(() => vi.fn());
+vi.mock("@beyou/api", () => ({ getLogger: () => ({ error: logError }) }));
 vi.mock("@beyou/api/focus/focusApi", () => ({ listFocusMicroTasks: vi.fn() }));
 vi.mock("@beyou/api/quickNote/quickNoteApi", () => ({ getQuickNotes: vi.fn(), getArchivedQuickNotes: vi.fn() }));
 vi.mock("../components/calendar/reminderPreferenceBus", () => ({ requestReminderResync: vi.fn() }));
@@ -34,7 +35,7 @@ import getTodayRoutine from "@beyou/api/routine/getTodayRoutine";
 import { listFocusMicroTasks } from "@beyou/api/focus/focusApi";
 import { getNotebookHome, getPage, getStudyCycle, getStudyCycles, getStudyToday } from "@beyou/api/notebook";
 import { getArchivedQuickNotes, getQuickNotes } from "@beyou/api/quickNote/quickNoteApi";
-import { onCalendarChange } from "@beyou/state";
+import { onCalendarChange, onSecondBrainRefresh } from "@beyou/state";
 import { requestReminderResync } from "../components/calendar/reminderPreferenceBus";
 
 const dispatch = vi.fn();
@@ -176,6 +177,32 @@ describe("useAgentRefresh", () => {
   test("an unknown domain is ignored without throwing", async () => {
     run(["not-a-slice"]);
     await waitFor(() => expect(dispatch).not.toHaveBeenCalled());
+    expect(logError).toHaveBeenCalledWith(expect.stringContaining("not-a-slice"));
+  });
+
+  /**
+   * `rememberAboutUser` and `rememberAboutItem` report this domain. The Second Brain page keeps
+   * what it read in local state, so there is no slice to refetch: an open page is told to read
+   * itself again. Before the domain was mapped it landed in the unknown branch and was logged
+   * as an error on every turn that wrote to memory.
+   */
+  test("secondBrain tells an open Second Brain page to read itself again", async () => {
+    const pageOnScreen = vi.fn();
+    const stop = onSecondBrainRefresh(pageOnScreen);
+
+    run(["secondBrain"]);
+
+    await waitFor(() => expect(pageOnScreen).toHaveBeenCalledTimes(1));
+    expect(logError).not.toHaveBeenCalled();
+    expect(dispatch).not.toHaveBeenCalled();
+    stop();
+  });
+
+  test("secondBrain with no page open fetches nothing and fails nothing", async () => {
+    run(["secondBrain", "habits"]);
+
+    await waitFor(() => expect(getHabits).toHaveBeenCalled());
+    expect(logError).not.toHaveBeenCalled();
   });
 
     /**

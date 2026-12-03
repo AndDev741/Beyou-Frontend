@@ -1,5 +1,6 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useLocation } from "react-router-dom";
 import type { DailyBriefing, BriefingGoal, BriefingOpenItem } from "@beyou/types/briefing/briefing";
 import type { MoodEntry } from "@beyou/types/mood/mood";
 import { getMoodEntries, saveMoodEntry, setMoodLevel } from "@beyou/api/mood/moodApi";
@@ -87,6 +88,11 @@ const briefing = (over: Partial<DailyBriefing> = {}): DailyBriefing => ({
     seenAt: null,
     ...over,
 });
+
+/** Shows where the router is, for the one link that leads out of the dialog. */
+function LocationProbe() {
+    return <span data-testid="location">{useLocation().pathname}</span>;
+}
 
 const render = (value: DailyBriefing, onResolve = vi.fn()) =>
     renderWithProviders(
@@ -478,4 +484,92 @@ test("a server from before the study cycle shows no study section", () => {
     render(briefing());
 
     expect(screen.queryByTestId("briefing-study")).not.toBeInTheDocument();
+});
+
+/**
+ * Second Brain in the morning. The server sends the field only to an account that uses Second
+ * Brain and only when there is something in it, and a build from before it sends nothing.
+ */
+describe("the Second Brain section", () => {
+    const goneQuiet = {
+        kind: "GONE_QUIET" as const,
+        subjectType: null,
+        subjectId: null,
+        name: null,
+        asked: null,
+        checked: null,
+        daysRemaining: null,
+        days: 4,
+    };
+    const gymSlipping = {
+        kind: "HABIT_SLIPPING" as const,
+        subjectType: "HABIT" as const,
+        subjectId: "h1",
+        name: "Gym",
+        asked: 5,
+        checked: 1,
+        daysRemaining: null,
+        days: null,
+    };
+
+    test("is not drawn for an account with nothing from Second Brain, or a server from before it", () => {
+        render(briefing());
+        expect(screen.queryByTestId("briefing-second-brain")).not.toBeInTheDocument();
+
+        render(briefing({ secondBrain: null }));
+        expect(screen.queryByTestId("briefing-second-brain")).not.toBeInTheDocument();
+    });
+
+    test("says the week is closed when its review has not been read", () => {
+        render(briefing({ secondBrain: { reviewWeekStart: "2026-09-07", drift: [] } }));
+
+        expect(screen.getByTestId("briefing-second-brain-review")).toHaveTextContent("BriefingSecondBrainReview");
+        expect(screen.queryByTestId("briefing-second-brain-drift")).not.toBeInTheDocument();
+    });
+
+    test("names each thing the person is drifting from, in the Second Brain page's own sentences", () => {
+        render(briefing({ secondBrain: { reviewWeekStart: null, drift: [goneQuiet, gymSlipping] } }));
+
+        const drift = screen.getByTestId("briefing-second-brain-drift");
+        const lines = within(drift).getAllByRole("listitem");
+        expect(lines).toHaveLength(2);
+        expect(lines[0]).toHaveTextContent("SecondBrainDriftGoneQuiet");
+        expect(lines[1]).toHaveTextContent("SecondBrainDriftHabit");
+        expect(screen.queryByTestId("briefing-second-brain-review")).not.toBeInTheDocument();
+    });
+
+    /** A kind from a newer server has no sentence here. With nothing else to say, no section. */
+    test("leaves out drift it cannot word, and the section with it", () => {
+        render(briefing({ secondBrain: { reviewWeekStart: null, drift: [{ ...goneQuiet, kind: "TASK_PILE" as never }] } }));
+
+        expect(screen.queryByTestId("briefing-second-brain")).not.toBeInTheDocument();
+    });
+
+    /**
+     * Closing through the dialog's own close is what records that the person saw the briefing.
+     * A link that only navigated would leave it unseen, and it would open again on the next
+     * visit to the dashboard.
+     */
+    test("closes the briefing before it leaves for the Second Brain page", async () => {
+        const onClose = vi.fn();
+        renderWithProviders(
+            <>
+                <DailyBriefingDialog
+                    briefing={briefing({ secondBrain: { reviewWeekStart: "2026-09-07", drift: [gymSlipping] } })}
+                    isOpen
+                    onClose={onClose}
+                    onResolve={vi.fn()}
+                    pendingId={null}
+                    locale="en-US"
+                />
+                <LocationProbe />
+            </>,
+            { route: "/dashboard" },
+        );
+
+        userEvent.click(screen.getByTestId("briefing-second-brain-open"));
+
+        expect(onClose).toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/second-brain"));
+    });
 });

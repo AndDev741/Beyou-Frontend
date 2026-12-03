@@ -9,19 +9,37 @@
  * (there is no sessionStorage), and coming back to a screen that stayed mounted counts as a
  * visit, since the web would have opened the page again.
  *
+ * The coaching blocks (what the person is drifting from, the week in review, the patterns of
+ * eight weeks, the email switch and the way out of the AI side) follow the same rules as the
+ * web page too. The reported phone bug is pinned under "the overview": a write that fails
+ * while the server went on and wrote the overview shows the overview and no error. Its other
+ * half, the client honouring a long timeout, is in `src/lib/nativeHttpClient.test.ts`.
+ *
  * Boundary mocked: the Second Brain calls of `@beyou/api`, expo-router, notify and the
  * assistant bus.
  */
 const mockPush = jest.fn();
-/** The focus callback the screen registered. Calling it again is a return to the screen. */
+/** The last focus callback the screen registered, `useAutoRefresh`'s. Calling it again is a return to the screen. */
 let mockFocus: (() => void | (() => void)) | null = null;
+/** Every focus callback the screen registered, and what each handed back to run on blur. */
+const mockFocusAll = new Set<() => void | (() => void)>();
+const mockBlurAll = new Map<() => void | (() => void), () => void>();
 
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, back: jest.fn(), replace: jest.fn(), canGoBack: () => true }),
   // Arrival is the effect, as the other screen tests stub it.
   useFocusEffect: (callback: () => void | (() => void)) => {
     mockFocus = callback;
-    require('react').useEffect(() => callback(), [callback]);
+    require('react').useEffect(() => {
+      mockFocusAll.add(callback);
+      const blur = callback();
+      if (typeof blur === 'function') mockBlurAll.set(callback, blur);
+      return () => {
+        mockFocusAll.delete(callback);
+        mockBlurAll.delete(callback);
+        if (typeof blur === 'function') blur();
+      };
+    }, [callback]);
   },
 }));
 jest.mock('../src/notify', () => ({
@@ -44,11 +62,17 @@ jest.mock('@beyou/api', () => ({
   keepSecondBrainOldNoteLine: jest.fn(),
   discardSecondBrainOldNoteLine: jest.fn(),
   deleteSecondBrainOldNote: jest.fn(),
+  writeSecondBrainReview: jest.fn(),
+  getSecondBrainReviews: jest.fn(),
+  markSecondBrainReviewSeen: jest.fn(),
+  setSecondBrainReviewIntention: jest.fn(),
+  turnOffSecondBrainAi: jest.fn(),
+  updateNotificationPreferences: jest.fn(),
 }));
 jest.mock('../src/ui/agent/agentPanelBus', () => ({ openAgentPanelWithDraft: jest.fn() }));
 
 import { StrictMode } from 'react';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 import { Provider } from 'react-redux';
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react-native';
 import {
@@ -61,23 +85,36 @@ import {
   editSecondBrainFact,
   editSecondBrainNote,
   getSecondBrain,
+  getSecondBrainReviews,
   keepSecondBrainOldNoteLine,
+  markSecondBrainReviewSeen,
   refillSecondBrainQuestions,
   refreshSecondBrainInsight,
+  setSecondBrainReviewIntention,
   setSecondBrainSource,
   skipSecondBrainQuestion,
+  turnOffSecondBrainAi,
+  updateNotificationPreferences,
+  writeSecondBrainReview,
 } from '@beyou/api';
+import { refreshSecondBrain } from '@beyou/state';
 import { tutorialCompletedEnter } from '@beyou/state/user/perfilSlice';
 import {
   SECOND_BRAIN_FACT_LIMIT,
+  SECOND_BRAIN_REVIEWS_LIMIT,
   SECOND_BRAIN_SOURCES,
+  type SecondBrainDriftItem,
   type SecondBrainFact,
   type SecondBrainInsight,
   type SecondBrainMemoryGroup,
   type SecondBrainNote,
   type SecondBrainOverview,
+  type SecondBrainPattern,
   type SecondBrainQuestion,
+  type SecondBrainReviewDay,
   type SecondBrainSource,
+  type SecondBrainWeekPoint,
+  type SecondBrainWeeklyReview,
 } from '@beyou/types/secondBrain/secondBrain';
 import i18n from '../src/i18n';
 import { notify } from '../src/notify';
@@ -99,6 +136,13 @@ const mocked = {
   write: refreshSecondBrainInsight as jest.Mock,
   handOver: openAgentPanelWithDraft as jest.Mock,
   toastError: notify.error as jest.Mock,
+  toastSuccess: notify.success as jest.Mock,
+  writeReview: writeSecondBrainReview as jest.Mock,
+  reviews: getSecondBrainReviews as jest.Mock,
+  seen: markSecondBrainReviewSeen as jest.Mock,
+  intention: setSecondBrainReviewIntention as jest.Mock,
+  aiOff: turnOffSecondBrainAi as jest.Mock,
+  preferences: updateNotificationPreferences as jest.Mock,
   editNote: editSecondBrainNote as jest.Mock,
   deleteNote: deleteSecondBrainNote as jest.Mock,
   keepLine: keepSecondBrainOldNoteLine as jest.Mock,
@@ -248,6 +292,135 @@ const memory = (): SecondBrainMemoryGroup[] => [
 const withSource = (source: SecondBrainSource, enabled: boolean) =>
   overview().sources.map((item) => (item.source === source ? { ...item, enabled } : item));
 
+const day = (date: string, asked: number, checked: number, skipped = 0): SecondBrainReviewDay => ({
+  date,
+  asked,
+  checked,
+  skipped,
+});
+
+/**
+ * The week of Monday 23 November 2026, closed: 21 of the 27 things left after three skips, up
+ * from 64% the week before. The same shape the server sends, every part filled in.
+ */
+const review = (patch: Partial<SecondBrainWeeklyReview> = {}): SecondBrainWeeklyReview => ({
+  id: 'rev-1',
+  weekStart: '2026-11-23',
+  weekEnd: '2026-11-29',
+  routine: {
+    asked: 30,
+    checked: 21,
+    skipped: 3,
+    percent: 78,
+    previousPercent: 64,
+    days: [
+      day('2026-11-23', 5, 4),
+      day('2026-11-24', 5, 5),
+      day('2026-11-25', 5, 2, 1),
+      day('2026-11-26', 5, 3),
+      day('2026-11-27', 5, 4),
+      day('2026-11-28', 3, 3),
+      // Everything that came up on Sunday was skipped, so there was nothing left to do.
+      day('2026-11-29', 2, 0, 2),
+    ],
+    slipping: [{ name: 'Read', asked: 5, checked: 1, skipped: 3 }],
+    steady: [{ name: 'Gym', asked: 3, checked: 3, skipped: 0 }],
+    recovered: ['Stretch'],
+    newlySlipping: ['Journal'],
+  },
+  goals: {
+    completed: [{ name: 'Passport' }],
+    moved: [{ name: 'Visa interview', unit: 'sessions', from: 3, to: 5, target: 10 }],
+    behind: [{ name: 'Savings', daysRemaining: 4 }],
+  },
+  areas: [
+    { categoryId: 'c2', name: 'Study', iconId: null, percent: 30, previousPercent: 55 },
+    // Level with the week before, so it is not news.
+    { categoryId: 'c1', name: 'Health', iconId: null, percent: 83, previousPercent: 83 },
+  ],
+  mood: { average: 3.6, previousAverage: 3.1, daysLogged: 5 },
+  text: 'A steadier week than the last.',
+  intention: null,
+  previousIntention: 'Read before bed',
+  seenAt: null,
+  createdAt: '2026-11-30T07:00:00Z',
+  ...patch,
+});
+
+/** The week before, already read, with what was wanted from the week after it. */
+const olderReview = (): SecondBrainWeeklyReview =>
+  review({
+    id: 'rev-0',
+    weekStart: '2026-11-16',
+    weekEnd: '2026-11-22',
+    text: 'The week before.',
+    intention: 'Read before bed',
+    previousIntention: null,
+    seenAt: '2026-11-23T08:00:00Z',
+  });
+
+/** Two weeks back, and never opened. */
+const oldestReview = (): SecondBrainWeeklyReview =>
+  review({
+    id: 'rev-00',
+    weekStart: '2026-11-09',
+    weekEnd: '2026-11-15',
+    text: 'Two weeks back.',
+    intention: null,
+    previousIntention: null,
+    seenAt: null,
+  });
+
+/** Eight closed weeks, oldest first. The first one asked nothing. */
+const weeks = (): SecondBrainWeekPoint[] => [
+  { weekStart: '2026-10-05', percent: null },
+  { weekStart: '2026-10-12', percent: 40 },
+  { weekStart: '2026-10-19', percent: 55 },
+  { weekStart: '2026-10-26', percent: 50 },
+  { weekStart: '2026-11-02', percent: 62 },
+  { weekStart: '2026-11-09', percent: 70 },
+  { weekStart: '2026-11-16', percent: 64 },
+  { weekStart: '2026-11-23', percent: 78 },
+];
+
+const pattern = (patch: Partial<SecondBrainPattern> & Pick<SecondBrainPattern, 'kind'>): SecondBrainPattern => ({
+  subjectType: 'HABIT',
+  subjectId: 'h1',
+  name: 'Read',
+  weekday: null,
+  asked: null,
+  missed: null,
+  skipped: null,
+  fromPercent: null,
+  toPercent: null,
+  weeks: null,
+  ...patch,
+});
+
+const patterns = (): SecondBrainPattern[] => [
+  pattern({ kind: 'WEEKDAY_MISS', weekday: 1, asked: 6, missed: 5 }),
+  pattern({ kind: 'LONG_STEADY', subjectId: 'h2', name: 'Gym', weeks: 6 }),
+  pattern({ kind: 'MOOD_LINK', subjectType: null, subjectId: null, name: null, fromPercent: 40, toPercent: 80 }),
+];
+
+const drifting = (patch: Partial<SecondBrainDriftItem> & Pick<SecondBrainDriftItem, 'kind'>): SecondBrainDriftItem => ({
+  subjectType: null,
+  subjectId: null,
+  name: null,
+  asked: null,
+  checked: null,
+  daysRemaining: null,
+  days: null,
+  ...patch,
+});
+
+const drift = (): SecondBrainDriftItem[] => [
+  // An ampersand and an apostrophe: escaped, they would reach the assistant as entities.
+  drifting({ kind: 'HABIT_SLIPPING', subjectType: 'HABIT', subjectId: 'h1', name: "Read & don't scroll", asked: 5, checked: 1 }),
+  drifting({ kind: 'GOAL_BEHIND', subjectType: 'GOAL', subjectId: 'goal-1', name: 'Visa interview', daysRemaining: 4 }),
+  drifting({ kind: 'GONE_QUIET', days: 3 }),
+];
+
 const mockLoad = (value: SecondBrainOverview) => {
   mocked.get.mockResolvedValue({ success: value });
   mocked.refill.mockResolvedValue({ success: value.questions });
@@ -289,15 +462,33 @@ async function type(testID: string, text: string) {
 /** Back on the screen after another one was on top of it. */
 async function comeBack() {
   await act(async () => {
-    mockFocus?.();
+    for (const focus of [...mockFocusAll]) {
+      const blur = focus();
+      if (typeof blur === 'function') mockBlurAll.set(focus, blur);
+    }
+  });
+}
+
+/** Another screen was pushed on top: this one stays mounted and is no longer in view. */
+async function goUnder() {
+  await act(async () => {
+    for (const blur of [...mockBlurAll.values()]) blur();
   });
 }
 
 const switchOf = (source: SecondBrainSource) => screen.getByTestId(`second-brain-source-${source}`);
 const HIDDEN = { includeHiddenElements: true };
+const emailSwitch = () => screen.getByTestId('second-brain-email-alerts');
+const isDisabled = (testID: string) => screen.getByTestId(testID).props.accessibilityState.disabled;
+/** What a screen reader says for each bar of a chart, in the order drawn. */
+const barLabels = (chart: string) =>
+  within(screen.getByTestId(chart))
+    .getAllByTestId('second-brain-bar')
+    .map((bar) => bar.props.accessibilityLabel);
 
-// The refill stamp lives in the module, so it outlasts a test like it outlasts the screen.
-// Each test starts two hours after the last one, where the stamp no longer holds anything back.
+// The refill stamp and the review write stamp live in the module, so they outlast a test like
+// they outlast the screen. Each test starts two hours after the last one, where neither stamp
+// holds anything back.
 const realNow = Date.now.bind(Date);
 let hoursAhead = 0;
 let clock: jest.SpyInstance;
@@ -308,6 +499,11 @@ beforeEach(() => {
   mockFocus = null;
   hoursAhead += 2;
   clock = jest.spyOn(Date, 'now').mockImplementation(() => realNow() + hoursAhead * 3_600_000);
+  // The three calls the weekly review makes with nobody pressing anything. `clearAllMocks`
+  // keeps what an earlier test told a mock to answer, so each test starts from these.
+  mocked.writeReview.mockReset().mockResolvedValue({ success: null });
+  mocked.reviews.mockReset().mockResolvedValue({ success: [] });
+  mocked.seen.mockReset().mockResolvedValue({ success: true });
 });
 
 afterEach(() => {
@@ -344,16 +540,26 @@ describe('SecondBrainScreen', () => {
     expect(mocked.get).toHaveBeenCalledTimes(1);
   });
 
-  it('puts the questions second, as the web page does on a narrow screen', async () => {
-    mockLoad(overview({ oldNote: ['Has two kids.'] }));
+  /**
+   * The overview, what the person is drifting from, and then the questions: the block that
+   * needs the person does not sit under screens of reading. The week that closed and what
+   * eight weeks show come after it. The same order as the web page on a narrow screen.
+   */
+  it('puts the blocks in the order the web page has on a narrow screen', async () => {
+    mockLoad(overview({ oldNote: ['Has two kids.'], drift: drift(), review: review(), weeks: weeks(), patterns: patterns() }));
     await renderScreen();
 
     const order = screen
-      .getAllByTestId(/^second-brain-(overview|questions|goals|routine|areas|profile|old-note|memory|sources)$/)
+      .getAllByTestId(
+        /^second-brain-(overview|drift|review|patterns|questions|goals|routine|areas|profile|old-note|memory|sources)$/,
+      )
       .map((block) => block.props.testID);
     expect(order).toEqual([
       'second-brain-overview',
+      'second-brain-drift',
       'second-brain-questions',
+      'second-brain-review',
+      'second-brain-patterns',
       'second-brain-goals',
       'second-brain-routine',
       'second-brain-areas',
@@ -528,6 +734,11 @@ describe('SecondBrainScreen', () => {
       expect(within(screen.getByTestId('second-brain-verdict')).getByText('Drifting')).toBeTruthy();
     });
 
+    /**
+     * Today's overview was already on screen, so the page read again after the failure finds
+     * a fresh overview whatever happened. It is the same one (written at the same moment),
+     * which proves nothing about the rewrite, and the error stays.
+     */
     it('says so in the block when a rewrite fails, and keeps what was there', async () => {
       mockLoad(overview());
       mocked.write.mockResolvedValue({ error: { message: 'The model timed out' } });
@@ -538,6 +749,103 @@ describe('SecondBrainScreen', () => {
       expect(screen.getByTestId('second-brain-overview-error')).toHaveTextContent('The model timed out');
       expect(screen.getByText('You kept most of the week.')).toBeTruthy();
       expect(mocked.toastError).not.toHaveBeenCalled();
+      expect(mocked.get).toHaveBeenCalledTimes(2);
+    });
+
+    /**
+     * The report from the phone: "Sua vida agora" answered with an error and no overview, and
+     * the overview was there on the next visit. The request had died (the client gave up, or
+     * the connection dropped) while the server went on and wrote it. So a failed write reads
+     * the page again before it says anything, and an overview found there is shown.
+     */
+    describe('when the request fails and the overview was written anyway', () => {
+      it('shows the overview and no error', async () => {
+        mockLoad(overview({ insight: NO_OVERVIEW }));
+        mocked.write.mockResolvedValue({ error: { message: 'Request timed out after 100000ms' } });
+        await renderScreen();
+        // What the page read finds from now on: the overview the dead request was for.
+        let land!: (value: unknown) => void;
+        mocked.get.mockReturnValueOnce(new Promise((resolve) => (land = resolve)));
+
+        await press('second-brain-overview-write');
+
+        // The placeholder stays up while the page is read again, and nothing has been said yet.
+        expect(mocked.get).toHaveBeenCalledTimes(2);
+        expect(screen.getByTestId('second-brain-overview-writing')).toBeTruthy();
+        expect(screen.queryByTestId('second-brain-overview-error')).toBeNull();
+
+        await act(async () => {
+          land({ success: overview() });
+        });
+
+        expect(screen.getByText('You kept most of the week.')).toBeTruthy();
+        expect(within(screen.getByTestId('second-brain-verdict')).getByText('On course')).toBeTruthy();
+        expect(screen.queryByTestId('second-brain-overview-error')).toBeNull();
+        expect(screen.queryByTestId('second-brain-overview-writing')).toBeNull();
+        expect(screen.queryByTestId('second-brain-overview-write')).toBeNull();
+        expect(mocked.toastError).not.toHaveBeenCalled();
+        expect(mocked.write).toHaveBeenCalledTimes(1);
+      });
+
+      it("does the same for the day's automatic rewrite", async () => {
+        const yesterday = { text: 'Old read.', verdict: 'ON_COURSE', generatedAt: '2026-11-12T09:00:00Z', stale: true } as const;
+        mockLoad(overview());
+        mocked.get.mockResolvedValueOnce({ success: overview({ insight: yesterday }) });
+        mocked.write.mockResolvedValue({ error: { message: 'Network request failed' } });
+        await renderScreen();
+
+        await waitFor(() => expect(screen.getByText('You kept most of the week.')).toBeTruthy());
+        expect(screen.queryByText('Old read.')).toBeNull();
+        expect(screen.queryByTestId('second-brain-overview-error')).toBeNull();
+        expect(mocked.write).toHaveBeenCalledTimes(1);
+        expect(mocked.get).toHaveBeenCalledTimes(2);
+      });
+
+      it('says the write failed when the page read again has no overview either', async () => {
+        mockLoad(overview({ insight: NO_OVERVIEW }));
+        mocked.write.mockResolvedValue({ error: { message: 'The model timed out' } });
+        await renderScreen();
+
+        await press('second-brain-overview-write');
+
+        expect(screen.getByTestId('second-brain-overview-error')).toHaveTextContent('The model timed out');
+        // Nothing was written, so the button is still the way to ask.
+        expect(screen.getByTestId('second-brain-overview-write')).toBeTruthy();
+        expect(mocked.get).toHaveBeenCalledTimes(2);
+      });
+
+      it('says the write failed when the page cannot be read again, and says it once', async () => {
+        mockLoad(overview({ insight: NO_OVERVIEW }));
+        mocked.write.mockResolvedValue({ error: { message: 'Network request failed' } });
+        await renderScreen();
+        mocked.get.mockResolvedValue({ error: { message: 'offline' } });
+
+        await press('second-brain-overview-write');
+
+        expect(screen.getByTestId('second-brain-overview-error')).toHaveTextContent('Network request failed');
+        // The second read was the screen's own idea, so its failure is not a second message.
+        expect(mocked.toastError).not.toHaveBeenCalled();
+        expect(screen.queryByTestId('second-brain-error')).toBeNull();
+      });
+
+      /**
+       * The usual order on a phone: the connection drops, the server finishes a minute
+       * later, and the person comes back to a screen still showing the error.
+       */
+      it('drops the error on a later visit that finds the overview', async () => {
+        mockLoad(overview({ insight: NO_OVERVIEW }));
+        mocked.write.mockResolvedValue({ error: { message: 'Network request failed' } });
+        await renderScreen();
+        await press('second-brain-overview-write');
+        expect(screen.getByTestId('second-brain-overview-error')).toBeTruthy();
+
+        mocked.get.mockResolvedValue({ success: overview() });
+        await comeBack();
+
+        expect(screen.getByText('You kept most of the week.')).toBeTruthy();
+        expect(screen.queryByTestId('second-brain-overview-error')).toBeNull();
+        expect(mocked.write).toHaveBeenCalledTimes(1);
+      });
     });
 
     it('says the AI is off instead of offering a button that cannot work', async () => {
@@ -640,6 +948,39 @@ describe('SecondBrainScreen', () => {
       expect(screen.queryByTestId('second-brain-act')).toBeNull();
     });
 
+    /**
+     * A question about drift is tied to the habit or goal it asks about, so the answer leaves
+     * a note there. It is also the answer most likely to end in something to change ("the
+     * gym closed"), so the assistant is offered, with the note already shown as kept.
+     */
+    it('offers a drift answer to the assistant after it is saved', async () => {
+      const asked = question('q8', 'DRIFT', 'You did "Read" once in the last five times. What changed?');
+      mockLoad(overview({ questions: [asked] }));
+      mocked.answer.mockResolvedValue({
+        success: {
+          question: { ...asked, status: 'ANSWERED', answer: 'The evenings got busy' },
+          learned: [],
+          notes: [note('n9', 'The evenings got busy', 'ANSWER', 'Read')],
+        },
+      });
+      await renderScreen();
+
+      expect(within(screen.getByTestId('second-brain-question')).getByText('Drifting')).toBeTruthy();
+      // Nothing is offered before there is an answer to hand over.
+      expect(screen.queryByTestId('second-brain-act')).toBeNull();
+
+      await type('second-brain-answer-input', 'The evenings got busy');
+      await press('second-brain-answer-send');
+
+      expect(within(screen.getByTestId('second-brain-answer-notes')).getByText('Added to what Beyou remembers')).toBeTruthy();
+      await press('second-brain-act');
+
+      expect(mocked.handOver).toHaveBeenCalledTimes(1);
+      expect(mocked.handOver).toHaveBeenCalledWith(
+        'You asked: "You did "Read" once in the last five times. What changed?"\nMy answer: The evenings got busy\n\nDo what this calls for in my routines, habits and tasks.',
+      );
+    });
+
     it('drops a skipped question from the list', async () => {
       const two = [question('q1', 'FOLLOW_UP', 'First?'), question('q2', 'FOLLOW_UP', 'Second?')];
       mockLoad(overview({ questions: two }));
@@ -732,6 +1073,131 @@ describe('SecondBrainScreen', () => {
       expect(mocked.toastError).toHaveBeenCalledWith('Not now');
       expect(switchOf('MOOD').props.value).toBe(true);
       expect(mocked.get).toHaveBeenCalledTimes(1);
+    });
+
+    /**
+     * The email switch is a notification preference like the others, saved through that
+     * call, and the screen shows what the server kept. Nothing else on the screen depends on
+     * it, so the page is not read again.
+     */
+    it('saves the email switch as a notification preference and shows what the server kept', async () => {
+      mockLoad(overview());
+      let finish!: (value: unknown) => void;
+      mocked.preferences.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+      await renderScreen();
+
+      // Off until asked for, and it says exactly what is mailed.
+      expect(emailSwitch().props.value).toBe(false);
+      expect(emailSwitch().props.accessibilityLabel).toBe('Emails from Second Brain');
+      expect(
+        screen.getByText("The week's closing on Monday and a question when you drift, sent to your account's address."),
+      ).toBeTruthy();
+
+      await act(async () => {
+        await fireEvent(emailSwitch(), 'valueChange', true);
+      });
+
+      expect(mocked.preferences).toHaveBeenCalledTimes(1);
+      expect(mocked.preferences).toHaveBeenCalledWith({ secondBrainEmail: true });
+      // While it saves, the switch shows where it is going and waits.
+      expect(emailSwitch().props.value).toBe(true);
+      expect(emailSwitch().props.disabled).toBe(true);
+
+      await act(async () => {
+        finish({ data: { engagementEmail: true, secondBrainEmail: true } });
+      });
+
+      expect(emailSwitch().props.value).toBe(true);
+      expect(emailSwitch().props.disabled).toBe(false);
+      expect(mocked.get).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows the email switch on for an account that asked for the emails', async () => {
+      mockLoad(overview({ emailAlerts: true }));
+      await renderScreen();
+
+      expect(emailSwitch().props.value).toBe(true);
+    });
+
+    it('puts the email switch back and says why when the save fails', async () => {
+      mockLoad(overview());
+      mocked.preferences.mockResolvedValue({ error: { message: 'Not now' } });
+      await renderScreen();
+
+      await act(async () => {
+        await fireEvent(emailSwitch(), 'valueChange', true);
+      });
+
+      expect(mocked.toastError).toHaveBeenCalledWith('Not now');
+      expect(emailSwitch().props.value).toBe(false);
+      expect(emailSwitch().props.disabled).toBe(false);
+    });
+
+    describe('turning the AI off', () => {
+      it('is only offered while an overview exists', async () => {
+        mockLoad(overview({ insight: NO_OVERVIEW }));
+        await renderScreen();
+
+        expect(screen.queryByTestId('second-brain-ai-off')).toBeNull();
+        // The email switch does not depend on the AI side.
+        expect(emailSwitch()).toBeTruthy();
+      });
+
+      /** It deletes the overview, so it asks first and says what stops and what stays. */
+      it('asks first, then takes the overview away and offers a first one again', async () => {
+        mockLoad(overview());
+        mocked.aiOff.mockResolvedValue({ success: true });
+        await renderScreen();
+
+        await press('second-brain-ai-off');
+
+        const dialog = screen.getByTestId('second-brain-ai-off-dialog');
+        expect(within(dialog).getByText('Turn the AI off on this page?')).toBeTruthy();
+        expect(within(dialog).getByText(/The overview is deleted/)).toBeTruthy();
+        expect(mocked.aiOff).not.toHaveBeenCalled();
+
+        // What the server answers once the AI side is off.
+        mocked.get.mockResolvedValue({ success: overview({ insight: NO_OVERVIEW }) });
+        await press('second-brain-ai-off-confirm');
+
+        expect(mocked.aiOff).toHaveBeenCalledTimes(1);
+        expect(screen.queryByTestId('second-brain-ai-off-dialog')).toBeNull();
+        expect(screen.queryByText('You kept most of the week.')).toBeNull();
+        expect(screen.getByTestId('second-brain-overview-write')).toBeTruthy();
+        expect(screen.getByTestId('second-brain-privacy-notice')).toBeTruthy();
+        expect(mocked.toastSuccess).toHaveBeenCalledWith('The AI is off on this page.');
+        // Nothing is left to turn off.
+        expect(screen.queryByTestId('second-brain-ai-off')).toBeNull();
+        // Drift questions and the review's "due" both depend on it, so the page is read again.
+        await waitFor(() => expect(mocked.get).toHaveBeenCalledTimes(2));
+        expect(mocked.write).not.toHaveBeenCalled();
+      });
+
+      it('changes nothing when the person backs out', async () => {
+        mockLoad(overview());
+        await renderScreen();
+
+        await press('second-brain-ai-off');
+        await press('second-brain-ai-off-cancel');
+
+        expect(screen.queryByTestId('second-brain-ai-off-dialog')).toBeNull();
+        expect(mocked.aiOff).not.toHaveBeenCalled();
+        expect(screen.getByText('You kept most of the week.')).toBeTruthy();
+      });
+
+      it('keeps the question open and says why when it cannot be turned off', async () => {
+        mockLoad(overview());
+        mocked.aiOff.mockResolvedValue({ error: { message: 'Not now' } });
+        await renderScreen();
+
+        await press('second-brain-ai-off');
+        await press('second-brain-ai-off-confirm');
+
+        expect(mocked.toastError).toHaveBeenCalledWith('Not now');
+        expect(screen.getByTestId('second-brain-ai-off-dialog')).toBeTruthy();
+        expect(screen.getByText('You kept most of the week.')).toBeTruthy();
+        expect(mocked.toastSuccess).not.toHaveBeenCalled();
+      });
     });
 
     it('says a block is switched off rather than showing it empty', async () => {
@@ -922,6 +1388,645 @@ describe('SecondBrainScreen', () => {
       expect(screen.getByText('You kept most of the week.')).toBeTruthy();
       expect(screen.queryByTestId('second-brain-error')).toBeNull();
     });
+  });
+});
+
+describe('what you are drifting from', () => {
+  it('says each thing in a sentence and hands the assistant a message already written', async () => {
+    mockLoad(overview({ drift: drift() }));
+    await renderScreen();
+
+    const block = screen.getByTestId('second-brain-drift');
+    expect(within(block).getByText("What you're drifting from")).toBeTruthy();
+    const items = within(block).getAllByTestId('second-brain-drift-item');
+    expect(items).toHaveLength(3);
+    expect(within(items[0]).getByText('You did "Read & don\'t scroll" 1 of the last 5 times it came up.')).toBeTruthy();
+    expect(within(items[1]).getByText('The goal "Visa interview" is behind its pace with 4 days left.')).toBeTruthy();
+    expect(within(items[2]).getByText('Nothing on your routines was checked for 3 days in a row.')).toBeTruthy();
+
+    await act(async () => {
+      await fireEvent.press(within(items[0]).getByTestId('second-brain-drift-talk'));
+    });
+
+    // In the person's own voice, and only a draft: nothing is sent until they send it.
+    expect(mocked.handOver).toHaveBeenCalledTimes(1);
+    expect(mocked.handOver).toHaveBeenCalledWith(
+      'I did "Read & don\'t scroll" 1 of the last 5 times it came up. Help me work out what is getting in the way and what to change.',
+    );
+  });
+
+  it('words a habit not done once, a goal ending today and a goal past its date', async () => {
+    mockLoad(
+      overview({
+        drift: [
+          drifting({ kind: 'HABIT_SLIPPING', subjectType: 'HABIT', subjectId: 'h1', name: 'Read', asked: 4, checked: 0 }),
+          drifting({ kind: 'GOAL_BEHIND', subjectType: 'GOAL', subjectId: 'g1', name: 'Savings', daysRemaining: 0 }),
+          drifting({ kind: 'GOAL_BEHIND', subjectType: 'GOAL', subjectId: 'g2', name: 'Visa interview', daysRemaining: -1 }),
+        ],
+      }),
+    );
+    await renderScreen();
+
+    const block = screen.getByTestId('second-brain-drift');
+    expect(within(block).getByText('You didn\'t do "Read" any of the last 4 times it came up.')).toBeTruthy();
+    expect(within(block).getByText('The goal "Savings" is behind its pace and ends today.')).toBeTruthy();
+    expect(within(block).getByText('The goal "Visa interview" passed its date 1 day ago.')).toBeTruthy();
+  });
+
+  /** An empty card saying so would be a daily non-event in the second place on the screen. */
+  it('is not drawn with nothing drifting', async () => {
+    mockLoad(overview());
+    await renderScreen();
+
+    expect(screen.getByTestId('second-brain-overview')).toBeTruthy();
+    expect(screen.queryByTestId('second-brain-drift')).toBeNull();
+  });
+
+  it('leaves out an item this build cannot word', async () => {
+    mockLoad(
+      overview({
+        drift: [
+          drifting({ kind: 'SOMETHING_NEW' as never, name: 'Read' }),
+          // A habit with no numbers would print a sentence with holes.
+          drifting({ kind: 'HABIT_SLIPPING', subjectType: 'HABIT', subjectId: 'h1', name: 'Read' }),
+        ],
+      }),
+    );
+    await renderScreen();
+
+    expect(screen.queryByTestId('second-brain-drift')).toBeNull();
+  });
+
+  /** A draft handed to an assistant that cannot open would turn up in its input days later. */
+  it('does not offer the assistant while onboarding is still running', async () => {
+    mockLoad(overview({ drift: drift() }));
+    await renderScreen({ tutorialDone: false });
+
+    expect(screen.getAllByTestId('second-brain-drift-item')).toHaveLength(3);
+    expect(screen.queryByTestId('second-brain-drift-talk')).toBeNull();
+  });
+});
+
+describe('the week in review', () => {
+  it('draws the closed week from what the page read sent', async () => {
+    mockLoad(overview({ review: review() }));
+    await renderScreen();
+
+    const block = screen.getByTestId('second-brain-review');
+    expect(within(block).getByText('Your week in review')).toBeTruthy();
+    expect(within(block).getByText('Nov 23 to Nov 29')).toBeTruthy();
+    expect(screen.getByTestId('second-brain-review-percent')).toHaveTextContent('78% of your routine done');
+    expect(screen.getByTestId('second-brain-review-delta')).toHaveTextContent('14 points above the week before');
+    expect(within(block).getByText('21 done, 3 skipped, 6 left open')).toBeTruthy();
+
+    expect(screen.getByTestId('second-brain-review-previous-intention')).toHaveTextContent(
+      'Before this week started you said: Read before bed',
+    );
+    expect(screen.getByTestId('second-brain-review-text')).toHaveTextContent('A steadier week than the last.');
+
+    const slipping = screen.getByTestId('second-brain-review-slipping');
+    expect(within(slipping).getByText('Read')).toBeTruthy();
+    expect(within(slipping).getByText('1 of 5 times')).toBeTruthy();
+    expect(within(slipping).getByText('3 skipped')).toBeTruthy();
+    expect(within(screen.getByTestId('second-brain-review-steady')).getByText('Gym')).toBeTruthy();
+    expect(within(screen.getByTestId('second-brain-review-recovered')).getByText('Stretch')).toBeTruthy();
+    expect(within(screen.getByTestId('second-brain-review-newly-slipping')).getByText('Journal')).toBeTruthy();
+
+    // Past tense: a stored review says how a goal stood then, which is not how it stands now.
+    const goals = screen.getByTestId('second-brain-review-goals');
+    expect(within(goals).getByText('You completed "Passport".')).toBeTruthy();
+    expect(within(goals).getByText('"Visa interview" went from 3 to 5 of 10 sessions.')).toBeTruthy();
+    expect(within(goals).getByText('"Savings" was behind its pace with 4 days left.')).toBeTruthy();
+
+    // Only the category that moved. One level with the week before is not news.
+    const areas = within(screen.getByTestId('second-brain-review-areas')).getAllByTestId('second-brain-review-area');
+    expect(areas).toHaveLength(1);
+    expect(within(areas[0]).getByText('Study')).toBeTruthy();
+    expect(within(areas[0]).getByText('30%, from 55% the week before')).toBeTruthy();
+
+    expect(screen.getByTestId('second-brain-review-mood')).toHaveTextContent(
+      'Your mood averaged 3.6 out of 5 over 5 days, against 3.1 the week before.',
+    );
+  });
+
+  /** A bar's height is not something TalkBack can read, so each one says its numbers. */
+  it('draws the seven days as bars that say their numbers', async () => {
+    mockLoad(overview({ review: review() }));
+    await renderScreen();
+
+    expect(barLabels('second-brain-review-days')).toEqual([
+      'Monday: 4 of 5 done',
+      'Tuesday: 5 of 5 done',
+      // A skip comes out of both sides, as everywhere else.
+      'Wednesday: 2 of 4 done',
+      'Thursday: 3 of 5 done',
+      'Friday: 4 of 5 done',
+      'Saturday: 3 of 3 done',
+      'Sunday: nothing to do',
+    ]);
+
+    const bars = within(screen.getByTestId('second-brain-review-days')).getAllByTestId('second-brain-bar');
+    expect(within(bars[0]).getByText('4/5')).toBeTruthy();
+    expect(within(bars[0]).getByText('Mon')).toBeTruthy();
+    expect(StyleSheet.flatten(within(bars[0]).getByTestId('second-brain-bar-fill').props.style).height).toBe('80%');
+    expect(StyleSheet.flatten(within(bars[2]).getByTestId('second-brain-bar-fill').props.style).height).toBe('50%');
+    // A day with nothing left to do is an empty outline, not a bar at zero.
+    expect(within(bars[6]).queryByTestId('second-brain-bar-fill')).toBeNull();
+  });
+
+  it('leaves out the parts a week does not have', async () => {
+    mockLoad(overview({ review: review({ routine: null, goals: null, areas: [], mood: null, text: null, previousIntention: null }) }));
+    await renderScreen();
+
+    const block = screen.getByTestId('second-brain-review');
+    expect(within(block).getByText('No routine items came up that week.')).toBeTruthy();
+    for (const part of ['days', 'text', 'slipping', 'goals', 'areas', 'mood', 'previous-intention']) {
+      expect(screen.queryByTestId(`second-brain-review-${part}`)).toBeNull();
+    }
+    // The line about the week ahead is still asked for.
+    expect(screen.getByTestId('second-brain-review-intention-input')).toBeTruthy();
+  });
+
+  it('says when a first review shows up while there is none', async () => {
+    mockLoad(overview());
+    await renderScreen();
+
+    expect(screen.getByTestId('second-brain-review-empty')).toHaveTextContent(
+      'Your first review shows up once a week has closed with something in it.',
+    );
+    expect(mocked.writeReview).not.toHaveBeenCalled();
+    expect(mocked.seen).not.toHaveBeenCalled();
+  });
+
+  describe('closing the week', () => {
+    /**
+     * The first visit after a week closes has the server write its review. Once: the request
+     * may end in a model call, and the page fires its effects twice in development.
+     */
+    it('has the server write the review once when one is due, and puts it on the page', async () => {
+      mockLoad(overview({ review: null, reviewDue: true }));
+      let finish!: (value: unknown) => void;
+      mocked.writeReview.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+      await renderScreen({ strict: true });
+
+      expect(mocked.writeReview).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('second-brain-review-writing')).toBeTruthy();
+      expect(screen.queryByTestId('second-brain-review-empty')).toBeNull();
+
+      await act(async () => {
+        finish({ success: review() });
+      });
+
+      expect(screen.getByTestId('second-brain-review-text')).toHaveTextContent('A steadier week than the last.');
+      expect(screen.queryByTestId('second-brain-review-writing')).toBeNull();
+      expect(mocked.writeReview).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the last review on screen while the new week is written, and then shows the new one', async () => {
+      mockLoad(overview({ review: olderReview(), reviewDue: true }));
+      let finish!: (value: unknown) => void;
+      mocked.writeReview.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+      await renderScreen();
+
+      expect(screen.getByTestId('second-brain-review-status')).toHaveTextContent('Closing your week');
+      expect(screen.getByTestId('second-brain-review-text')).toHaveTextContent('The week before.');
+
+      await act(async () => {
+        finish({ success: review() });
+      });
+
+      expect(screen.getByTestId('second-brain-review-text')).toHaveTextContent('A steadier week than the last.');
+      expect(screen.queryByTestId('second-brain-review-status')).toBeNull();
+    });
+
+    /** The numbers are the server's with or without a model, so this does not wait on the AI. */
+    it('asks for the review with the AI switched off, and before any overview exists', async () => {
+      mockLoad(overview({ aiAvailable: false, insight: NO_OVERVIEW, review: null, reviewDue: true }));
+      mocked.writeReview.mockResolvedValue({ success: review({ text: null }) });
+      await renderScreen();
+
+      await waitFor(() => expect(screen.getByTestId('second-brain-review-percent')).toBeTruthy());
+      expect(mocked.writeReview).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId('second-brain-review-text')).toBeNull();
+      expect(mocked.write).not.toHaveBeenCalled();
+    });
+
+    it('asks for nothing when no review is due', async () => {
+      mockLoad(overview({ review: review(), reviewDue: false }));
+      await renderScreen();
+
+      expect(mocked.writeReview).not.toHaveBeenCalled();
+    });
+
+    /**
+     * Nobody pressed anything. The block keeps what it had, and a visit more than an hour
+     * later asks again. Not one before that: every return to the screen is a visit, and each
+     * ask spends a request of the hourly budget.
+     */
+    it('stays quiet when the review cannot be written', async () => {
+      mockLoad(overview({ review: null, reviewDue: true }));
+      mocked.writeReview.mockResolvedValue({ error: { message: 'down' } });
+      await renderScreen();
+
+      await waitFor(() => expect(mocked.writeReview).toHaveBeenCalledTimes(1));
+      expect(screen.getByTestId('second-brain-review-empty')).toBeTruthy();
+      expect(mocked.toastError).not.toHaveBeenCalled();
+
+      // Straight back: the server still says one is due, and the hour is not up.
+      mocked.writeReview.mockResolvedValue({ success: review() });
+      await comeBack();
+
+      await waitFor(() => expect(mocked.get).toHaveBeenCalledTimes(2));
+      expect(mocked.writeReview).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('second-brain-review-empty')).toBeTruthy();
+
+      // The next visit after the hour.
+      hoursAhead += 2;
+      await comeBack();
+
+      await waitFor(() => expect(screen.getByTestId('second-brain-review-text')).toBeTruthy());
+      expect(mocked.writeReview).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('seen', () => {
+    /** Only the first time counts on the server, and only the first time is sent. */
+    it('records an unread review as seen once, however often it is drawn again', async () => {
+      mockLoad(overview({ review: review() }));
+      await renderScreen({ strict: true });
+
+      await waitFor(() => expect(mocked.seen).toHaveBeenCalledTimes(1));
+      expect(mocked.seen).toHaveBeenCalledWith('rev-1', expect.anything());
+
+      // The page is read again and the server's answer has not caught up yet.
+      await comeBack();
+
+      expect(mocked.get.mock.calls.length).toBeGreaterThan(1);
+      expect(mocked.seen).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends nothing for a review that was already read', async () => {
+      mockLoad(overview({ review: review({ seenAt: '2026-11-30T08:00:00Z' }) }));
+      await renderScreen();
+
+      expect(screen.getByTestId('second-brain-review-text')).toBeTruthy();
+      expect(mocked.seen).not.toHaveBeenCalled();
+    });
+
+    it('records a review written during the visit when it comes on screen', async () => {
+      mockLoad(overview({ review: null, reviewDue: true }));
+      mocked.writeReview.mockResolvedValue({ success: review() });
+      await renderScreen();
+
+      await waitFor(() => expect(mocked.seen).toHaveBeenCalledTimes(1));
+      expect(mocked.seen).toHaveBeenCalledWith('rev-1', expect.anything());
+    });
+  });
+
+  describe('earlier weeks', () => {
+    /**
+     * Most visits read the newest review and leave, so the list of twelve is fetched on the
+     * first press of "earlier" and never before.
+     */
+    it('fetches them the first time somebody pages back, and only then', async () => {
+      mockLoad(overview({ review: review() }));
+      // The list carries the newest too, as the server sends it.
+      mocked.reviews.mockResolvedValue({ success: [review(), olderReview(), oldestReview()] });
+      await renderScreen();
+
+      expect(mocked.reviews).not.toHaveBeenCalled();
+      expect(isDisabled('second-brain-review-later')).toBe(true);
+      expect(isDisabled('second-brain-review-earlier')).toBe(false);
+
+      await press('second-brain-review-earlier');
+
+      expect(mocked.reviews).toHaveBeenCalledTimes(1);
+      expect(mocked.reviews).toHaveBeenCalledWith(SECOND_BRAIN_REVIEWS_LIMIT, expect.anything());
+      expect(screen.getByTestId('second-brain-review-text')).toHaveTextContent('The week before.');
+      expect(within(screen.getByTestId('second-brain-review')).getByText('Nov 16 to Nov 22')).toBeTruthy();
+      // Its week ahead is over: what was wanted from it is read, and there is no field.
+      expect(screen.getByTestId('second-brain-review-intention-kept')).toHaveTextContent(
+        'What you wanted from the week after: Read before bed',
+      );
+      expect(screen.queryByTestId('second-brain-review-intention-input')).toBeNull();
+
+      await press('second-brain-review-earlier');
+
+      expect(screen.getByTestId('second-brain-review-text')).toHaveTextContent('Two weeks back.');
+      expect(isDisabled('second-brain-review-earlier')).toBe(true);
+      // An earlier week nobody had opened is recorded as seen when it comes on screen.
+      expect(mocked.seen).toHaveBeenCalledWith('rev-00', expect.anything());
+      expect(mocked.seen).not.toHaveBeenCalledWith('rev-0', expect.anything());
+
+      await press('second-brain-review-later');
+      await press('second-brain-review-later');
+
+      expect(screen.getByTestId('second-brain-review-text')).toHaveTextContent('A steadier week than the last.');
+      expect(screen.getByTestId('second-brain-review-intention-input')).toBeTruthy();
+      expect(isDisabled('second-brain-review-later')).toBe(true);
+      expect(mocked.reviews).toHaveBeenCalledTimes(1);
+    });
+
+    /**
+     * The first visit after a week closes, before its review exists (or in a week that gets
+     * none): the newest review on record is a week old, and its week ahead is over.
+     */
+    it('takes no intention on a review whose week ahead is over, even when it is the newest', async () => {
+      const aWeekOn = [...weeks().slice(1), { weekStart: '2026-11-30', percent: 58 }];
+      mockLoad(overview({ review: review({ intention: 'Read before bed', seenAt: '2026-11-30T08:00:00Z' }), weeks: aWeekOn }));
+      await renderScreen();
+
+      expect(screen.getByTestId('second-brain-review-intention-kept')).toBeTruthy();
+      expect(screen.queryByTestId('second-brain-review-intention-input')).toBeNull();
+    });
+
+    it('keeps taking an intention on the review of the last closed week', async () => {
+      mockLoad(overview({ review: review({ seenAt: '2026-11-30T08:00:00Z' }), weeks: weeks() }));
+      await renderScreen();
+
+      expect(screen.getByTestId('second-brain-review-intention-input')).toBeTruthy();
+    });
+
+    it('has nowhere to go back to when the newest review is the only one', async () => {
+      mockLoad(overview({ review: review() }));
+      mocked.reviews.mockResolvedValue({ success: [review()] });
+      await renderScreen();
+
+      await press('second-brain-review-earlier');
+
+      expect(screen.getByTestId('second-brain-review-text')).toHaveTextContent('A steadier week than the last.');
+      expect(isDisabled('second-brain-review-earlier')).toBe(true);
+    });
+
+    it('stays on the week it shows and says why when they cannot be fetched', async () => {
+      mockLoad(overview({ review: review() }));
+      mocked.reviews.mockResolvedValue({ error: { message: 'offline' } });
+      await renderScreen();
+
+      await press('second-brain-review-earlier');
+
+      expect(mocked.toastError).toHaveBeenCalledWith('offline');
+      expect(screen.getByTestId('second-brain-review-text')).toHaveTextContent('A steadier week than the last.');
+
+      // The button is still the way to try again.
+      mocked.reviews.mockResolvedValue({ success: [review(), olderReview()] });
+      await press('second-brain-review-earlier');
+
+      expect(screen.getByTestId('second-brain-review-text')).toHaveTextContent('The week before.');
+      expect(mocked.reviews).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('what the person wants from the week ahead', () => {
+    it('saves one line on the newest review', async () => {
+      mockLoad(overview({ review: review() }));
+      mocked.intention.mockResolvedValue({ success: review({ intention: 'Sleep before midnight' }) });
+      await renderScreen();
+
+      expect(isDisabled('second-brain-review-intention-save')).toBe(true);
+
+      await type('second-brain-review-intention-input', '  Sleep before midnight ');
+      await press('second-brain-review-intention-save');
+
+      expect(mocked.intention).toHaveBeenCalledTimes(1);
+      expect(mocked.intention).toHaveBeenCalledWith('rev-1', 'Sleep before midnight', expect.anything());
+      expect(screen.getByTestId('second-brain-review-intention-saved')).toHaveTextContent(
+        'Saved. The assistant keeps it in mind this week.',
+      );
+      // The field shows what the server kept, and there is nothing new to save.
+      expect(screen.getByTestId('second-brain-review-intention-input').props.value).toBe('Sleep before midnight');
+      expect(isDisabled('second-brain-review-intention-save')).toBe(true);
+    });
+
+    it('opens on what was kept, and a blank save clears it', async () => {
+      mockLoad(overview({ review: review({ intention: 'Sleep before midnight' }) }));
+      mocked.intention.mockResolvedValue({ success: review({ intention: null }) });
+      await renderScreen();
+
+      expect(screen.getByTestId('second-brain-review-intention-input').props.value).toBe('Sleep before midnight');
+
+      await type('second-brain-review-intention-input', '   ');
+      await press('second-brain-review-intention-save');
+
+      expect(mocked.intention).toHaveBeenCalledWith('rev-1', '', expect.anything());
+      expect(screen.getByTestId('second-brain-review-intention-input').props.value).toBe('');
+    });
+
+    it('does not send a line that did not change', async () => {
+      mockLoad(overview({ review: review({ intention: 'Sleep before midnight' }) }));
+      await renderScreen();
+
+      await type('second-brain-review-intention-input', 'Sleep before midnight  ');
+      await press('second-brain-review-intention-save');
+
+      expect(mocked.intention).not.toHaveBeenCalled();
+    });
+
+    it('keeps what was typed and says why when the save fails', async () => {
+      mockLoad(overview({ review: review() }));
+      mocked.intention.mockResolvedValue({ error: { message: 'Not now' } });
+      await renderScreen();
+
+      await type('second-brain-review-intention-input', 'Sleep before midnight');
+      await press('second-brain-review-intention-save');
+
+      expect(mocked.toastError).toHaveBeenCalledWith('Not now');
+      expect(screen.queryByTestId('second-brain-review-intention-saved')).toBeNull();
+      expect(screen.getByTestId('second-brain-review-intention-input').props.value).toBe('Sleep before midnight');
+      expect(mocked.get).toHaveBeenCalledTimes(1);
+    });
+
+    /** A newer review was written meanwhile, on another device. The screen is out of date. */
+    it('reads the page again when the week closed under the field', async () => {
+      mockLoad(overview({ review: review() }));
+      mocked.intention.mockResolvedValue({ error: { errorKey: 'SECOND_BRAIN_REVIEW_CLOSED' } });
+      await renderScreen();
+
+      await type('second-brain-review-intention-input', 'Sleep before midnight');
+      await press('second-brain-review-intention-save');
+
+      expect(mocked.toastError).toHaveBeenCalledWith("That week is over, so what you wanted from it can't change now.");
+      await waitFor(() => expect(mocked.get).toHaveBeenCalledTimes(2));
+    });
+  });
+});
+
+describe('patterns over eight weeks', () => {
+  it('draws the eight weeks as bars that say their numbers', async () => {
+    mockLoad(overview({ weeks: weeks(), patterns: patterns() }));
+    await renderScreen();
+
+    const block = screen.getByTestId('second-brain-patterns');
+    expect(within(block).getByText('Patterns over eight weeks')).toBeTruthy();
+    expect(within(block).getByText('Routine done, week by week')).toBeTruthy();
+    expect(barLabels('second-brain-patterns-weeks')).toEqual([
+      'Week of Oct 5: nothing to do',
+      'Week of Oct 12: 40%',
+      'Week of Oct 19: 55%',
+      'Week of Oct 26: 50%',
+      'Week of Nov 2: 62%',
+      'Week of Nov 9: 70%',
+      'Week of Nov 16: 64%',
+      'Week of Nov 23: 78%',
+    ]);
+
+    const bars = within(screen.getByTestId('second-brain-patterns-weeks')).getAllByTestId('second-brain-bar');
+    expect(within(bars[0]).queryByTestId('second-brain-bar-fill')).toBeNull();
+    expect(StyleSheet.flatten(within(bars[7]).getByTestId('second-brain-bar-fill').props.style).height).toBe('78%');
+    // A date does not fit under a column this narrow, so the two ends carry the axis.
+    const chart = within(screen.getByTestId('second-brain-patterns-weeks'));
+    expect(chart.getByText('Oct 5', HIDDEN)).toBeTruthy();
+    expect(chart.getByText('Nov 23', HIDDEN)).toBeTruthy();
+  });
+
+  it('says each pattern in a sentence, labelled by which way it points, and offers the assistant', async () => {
+    mockLoad(overview({ weeks: weeks(), patterns: patterns() }));
+    await renderScreen();
+
+    const rows = screen.getAllByTestId('second-brain-pattern');
+    expect(rows).toHaveLength(3);
+    expect(within(rows[0]).getByText('Same weekday')).toBeTruthy();
+    expect(within(rows[0]).getByText('You missed "Read" on 5 of the 6 Mondays it came up.')).toBeTruthy();
+    expect(within(rows[1]).getByText('Steady run')).toBeTruthy();
+    expect(within(rows[1]).getByText('You did "Gym" every time for 6 weeks in a row.')).toBeTruthy();
+    expect(within(rows[2]).getByText('Mood and routine')).toBeTruthy();
+    expect(within(rows[2]).getByText('You did 40% of your routine on low-mood days and 80% on good ones.')).toBeTruthy();
+    expect(screen.queryByTestId('second-brain-patterns-empty')).toBeNull();
+
+    await act(async () => {
+      await fireEvent.press(within(rows[0]).getByTestId('second-brain-pattern-talk'));
+    });
+
+    expect(mocked.handOver).toHaveBeenCalledTimes(1);
+    expect(mocked.handOver).toHaveBeenCalledWith(
+      'I missed "Read" on 5 of the 6 Mondays it came up. Help me work out what to change so that day works.',
+    );
+
+    // A steady run is offered too: whether to ask more of it is as fair a question.
+    await act(async () => {
+      await fireEvent.press(within(rows[1]).getByTestId('second-brain-pattern-talk'));
+    });
+    expect(mocked.handOver).toHaveBeenLastCalledWith(
+      'I did "Gym" every time for 6 weeks in a row. Help me decide if it\'s time to ask a bit more of it.',
+    );
+  });
+
+  /** Eight empty bars would say "you did nothing" about weeks that asked nothing. */
+  it('says patterns need history while no week has a number, and draws no bars', async () => {
+    mockLoad(overview({ weeks: weeks().map((week) => ({ ...week, percent: null })), patterns: [] }));
+    await renderScreen();
+
+    expect(screen.getByTestId('second-brain-patterns-empty')).toHaveTextContent(
+      'Patterns need a few weeks of routine history. Keep checking in and they show up here.',
+    );
+    expect(screen.queryByTestId('second-brain-patterns-weeks')).toBeNull();
+  });
+
+  it('says nothing stands out when the weeks have numbers and no pattern came with them', async () => {
+    mockLoad(overview({ weeks: weeks(), patterns: [] }));
+    await renderScreen();
+
+    expect(screen.getByTestId('second-brain-patterns-weeks')).toBeTruthy();
+    expect(screen.getByTestId('second-brain-patterns-empty')).toHaveTextContent('No pattern stands out in these weeks.');
+  });
+
+  it('says the block is switched off when the routines source is off', async () => {
+    mockLoad(overview({ routine: null, areas: [], weeks: [], patterns: [], sources: withSource('ROUTINES', false) }));
+    await renderScreen();
+
+    expect(screen.getByTestId('second-brain-patterns-empty')).toHaveTextContent('This is switched off in your sources.');
+  });
+
+  it('leaves out a pattern this build cannot word', async () => {
+    mockLoad(
+      overview({
+        weeks: weeks(),
+        patterns: [pattern({ kind: 'SOMETHING_NEW' as never }), pattern({ kind: 'FALLING', fromPercent: 80, toPercent: 40 })],
+      }),
+    );
+    await renderScreen();
+
+    const rows = screen.getAllByTestId('second-brain-pattern');
+    expect(rows).toHaveLength(1);
+    expect(within(rows[0]).getByText('"Read" fell from 80% to 40% across the last eight weeks.')).toBeTruthy();
+  });
+
+  it('does not offer the assistant while onboarding is still running', async () => {
+    mockLoad(overview({ weeks: weeks(), patterns: patterns() }));
+    await renderScreen({ tutorialDone: false });
+
+    expect(screen.getAllByTestId('second-brain-pattern')).toHaveLength(3);
+    expect(screen.queryByTestId('second-brain-pattern-talk')).toBeNull();
+  });
+});
+
+/**
+ * `rememberAboutUser` and `rememberAboutItem` write a profile line or a note while this
+ * screen may be open under the chat. The assistant's turn reports the `secondBrain` domain,
+ * `useAgentRefresh` passes it on, and the screen reads itself again behind what it shows.
+ */
+describe('the assistant writing while the screen is open', () => {
+  it('reads the page again, quietly, and stops listening once the screen is gone', async () => {
+    mockLoad(overview());
+    const view = await renderScreen();
+
+    mocked.get.mockResolvedValue({
+      success: overview({ facts: [...overview().facts, fact('f8', 'ABOUT', 'Has a daughter', 'ASSISTANT')] }),
+    });
+    await act(async () => {
+      refreshSecondBrain();
+    });
+
+    expect(mocked.get).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('Has a daughter')).toBeTruthy();
+    expect(screen.queryByTestId('second-brain-skeleton')).toBeNull();
+
+    // Nobody asked the screen for anything, so a read that fails says nothing.
+    mocked.get.mockResolvedValue({ error: { message: 'offline' } });
+    await act(async () => {
+      refreshSecondBrain();
+    });
+
+    expect(mocked.get).toHaveBeenCalledTimes(3);
+    expect(mocked.toastError).not.toHaveBeenCalled();
+    expect(screen.getByText('Has a daughter')).toBeTruthy();
+
+    await act(async () => {
+      await view.unmount();
+    });
+    await act(async () => {
+      refreshSecondBrain();
+    });
+
+    expect(mocked.get).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('the assistant writing while the screen is buried in the stack', () => {
+  /**
+   * The phone keeps a Second Brain screen mounted under whatever was pushed on top, and a visit
+   * through "More" pushes another one. Each copy hearing the event would read, and a read can
+   * set off the review write and the overview rewrite, once per copy.
+   */
+  it('reads only while it is the screen in view', async () => {
+    mockLoad(overview());
+    await renderScreen();
+    expect(mocked.get).toHaveBeenCalledTimes(1);
+
+    await goUnder();
+    await act(async () => {
+      refreshSecondBrain();
+    });
+    expect(mocked.get).toHaveBeenCalledTimes(1);
+
+    // Coming back reads the screen by itself, and from then on it listens again.
+    await comeBack();
+    await waitFor(() => expect(mocked.get.mock.calls.length).toBeGreaterThan(1));
+    const reads = mocked.get.mock.calls.length;
+    await act(async () => {
+      refreshSecondBrain();
+    });
+    expect(mocked.get.mock.calls.length).toBe(reads + 1);
   });
 });
 
@@ -1147,17 +2252,153 @@ describe('useSecondBrain', () => {
     mocked.write.mockResolvedValue({ error: { message: 'down' } });
     const { result } = await mountHook();
     await waitFor(() => expect(mocked.write).toHaveBeenCalledTimes(1));
+    // A failed write reads the page once more before it says so (the overview may have been
+    // written all the same). That read finds the old overview, and it starts no new write.
+    await waitFor(() => expect(result.current.insightError).not.toBeNull());
+    expect(mocked.get).toHaveBeenCalledTimes(2);
 
     await act(async () => {
       await result.current.refresh('interval');
     });
-    expect(mocked.get).toHaveBeenCalledTimes(2);
+    expect(mocked.get).toHaveBeenCalledTimes(3);
     expect(mocked.write).toHaveBeenCalledTimes(1);
 
     await act(async () => {
       await result.current.refresh('dayChange');
     });
     expect(mocked.write).toHaveBeenCalledTimes(2);
+  });
+
+  /** The next visit reads the page anyway, so a screen that is gone spends no request on it. */
+  it('does not read the page again for a write that fails after the screen is gone', async () => {
+    mockLoad(overview({ insight: NO_OVERVIEW }));
+    let fail!: (value: unknown) => void;
+    mocked.write.mockReturnValue(new Promise((resolve) => (fail = resolve)));
+    const view = await mountHook();
+    await act(async () => {
+      void view.result.current.writeInsight();
+    });
+    expect(mocked.write).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await view.unmount();
+    });
+    await act(async () => {
+      fail({ error: { message: 'Network request failed' } });
+    });
+
+    expect(mocked.get).toHaveBeenCalledTimes(1);
+  });
+
+  /**
+   * The server goes on saying a review is due for a week whose paragraph keeps failing, and
+   * every quiet read hears it. The request may end in a model call, so it is made once per
+   * visit and not within an hour of the last one. Coming back is a visit; the timer and the
+   * assistant's nudge are not.
+   */
+  it('asks for the weekly review once per visit and once an hour, however often the page is read again', async () => {
+    mockLoad(overview({ review: null, reviewDue: true }));
+    const { result } = await mountHook();
+    await waitFor(() => expect(mocked.writeReview).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(result.current.reviewWriting).toBe(false));
+
+    await act(async () => {
+      await result.current.refresh('interval');
+    });
+    await act(async () => {
+      refreshSecondBrain();
+    });
+    expect(mocked.get).toHaveBeenCalledTimes(3);
+    expect(mocked.writeReview).toHaveBeenCalledTimes(1);
+
+    // A visit, with the hour since the last ask not up yet.
+    await act(async () => {
+      await result.current.refresh('foreground');
+    });
+    expect(mocked.get).toHaveBeenCalledTimes(4);
+    expect(mocked.writeReview).toHaveBeenCalledTimes(1);
+
+    // That visit has not had its ask. The first read after the hour is up makes it, and the
+    // reads after that are back to asking for nothing, however much later they come.
+    hoursAhead += 2;
+    await act(async () => {
+      await result.current.refresh('interval');
+    });
+    expect(mocked.get).toHaveBeenCalledTimes(5);
+    expect(mocked.writeReview).toHaveBeenCalledTimes(2);
+    hoursAhead += 2;
+    await act(async () => {
+      await result.current.refresh('interval');
+    });
+    expect(mocked.get).toHaveBeenCalledTimes(6);
+    expect(mocked.writeReview).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      await result.current.refresh('foreground');
+    });
+    expect(mocked.writeReview).toHaveBeenCalledTimes(3);
+    // Nobody pressed anything, so a week with nothing to say is not announced.
+    expect(mocked.toastError).not.toHaveBeenCalled();
+  });
+
+  it('does not start a second review write while one is still out', async () => {
+    mockLoad(overview({ review: null, reviewDue: true }));
+    mocked.writeReview.mockReturnValue(new Promise(() => {}));
+    const { result } = await mountHook();
+    await waitFor(() => expect(result.current.reviewWriting).toBe(true));
+
+    await act(async () => {
+      await result.current.refresh('foreground');
+    });
+
+    expect(mocked.writeReview).toHaveBeenCalledTimes(1);
+  });
+
+  /** The briefing may mention the review once more otherwise, so the report is tried again. */
+  it('reports a review as seen again when the first report failed, and then no more', async () => {
+    mockLoad(overview({ review: review() }));
+    mocked.seen.mockResolvedValueOnce({ error: { message: 'offline' } });
+    const { result } = await mountHook();
+
+    await act(async () => {
+      result.current.markReviewSeen(review());
+    });
+    await act(async () => {
+      result.current.markReviewSeen(review());
+    });
+    expect(mocked.seen).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      result.current.markReviewSeen(review());
+    });
+    expect(mocked.seen).toHaveBeenCalledTimes(2);
+    expect(mocked.toastError).not.toHaveBeenCalled();
+  });
+
+  it('fetches the earlier reviews once, however often it is asked while the fetch is out', async () => {
+    mockLoad(overview({ review: review() }));
+    let land!: (value: unknown) => void;
+    mocked.reviews.mockReturnValue(new Promise((resolve) => (land = resolve)));
+    const { result } = await mountHook();
+
+    let first!: Promise<boolean>;
+    let second!: Promise<boolean>;
+    await act(async () => {
+      first = result.current.loadEarlierReviews();
+      second = result.current.loadEarlierReviews();
+    });
+    expect(result.current.loadingReviews).toBe(true);
+    await act(async () => {
+      land({ success: [review(), olderReview()] });
+      await Promise.all([first, second]);
+    });
+
+    expect(mocked.reviews).toHaveBeenCalledTimes(1);
+    expect(await first).toBe(true);
+    expect(await second).toBe(true);
+    // The page's own review first, and its copy in the fetched list dropped.
+    expect(result.current.reviews.map((item) => item.id)).toEqual(['rev-1', 'rev-0']);
+    expect(result.current.earlierReviewsLoaded).toBe(true);
   });
 
   /**

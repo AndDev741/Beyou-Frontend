@@ -9,7 +9,7 @@ const updatePreferences = vi.fn();
 
 vi.mock('@beyou/api/notification/notificationPreferences', () => ({
     getNotificationPreferences: () => getPreferences(),
-    updateNotificationPreferences: (enabled: boolean) => updatePreferences(enabled),
+    updateNotificationPreferences: (patch: boolean | Record<string, unknown>) => updatePreferences(patch),
 }));
 
 vi.mock('react-toastify', () => ({
@@ -21,6 +21,7 @@ vi.mock('@beyou/api/apiError', () => ({
 }));
 
 const toggle = () => screen.getByTestId('engagement-email-toggle');
+const secondBrainToggle = () => screen.getByTestId('second-brain-email-toggle');
 
 describe('NotificationConfiguration', () => {
     beforeEach(() => {
@@ -87,5 +88,68 @@ describe('NotificationConfiguration', () => {
         await waitFor(() => expect(toggle()).toBeDisabled());
         await userEvent.click(toggle());
         expect(updatePreferences).not.toHaveBeenCalled();
+    });
+
+    /**
+     * Second Brain's mail is the opposite default: off until asked for. It is its own decision,
+     * so it has its own switch and saves alone.
+     */
+    describe('the Second Brain email switch', () => {
+        it('shows what is stored, beside the engagement switch', async () => {
+            getPreferences.mockResolvedValue({ data: { engagementEmail: true, secondBrainEmail: true } });
+
+            renderWithProviders(<NotificationConfiguration />);
+
+            await waitFor(() => expect(secondBrainToggle()).toHaveAttribute('aria-checked', 'true'));
+            expect(secondBrainToggle()).toHaveAccessibleName('SecondBrainAlertsToggle');
+            expect(screen.getByText('SecondBrainAlertsDetail')).toBeInTheDocument();
+            expect(toggle()).toHaveAttribute('aria-checked', 'true');
+        });
+
+        /** A server from before the mail sends no such field, and nothing is mailed there. */
+        it('reads a missing value as off', async () => {
+            getPreferences.mockResolvedValue({ data: { engagementEmail: true } });
+
+            renderWithProviders(<NotificationConfiguration />);
+
+            await waitFor(() => expect(secondBrainToggle()).toBeEnabled());
+            expect(secondBrainToggle()).toHaveAttribute('aria-checked', 'false');
+        });
+
+        it('saves its own field alone, leaving the engagement switch where it was', async () => {
+            getPreferences.mockResolvedValue({ data: { engagementEmail: true, secondBrainEmail: false } });
+            updatePreferences.mockResolvedValue({ data: { engagementEmail: true, secondBrainEmail: true } });
+
+            renderWithProviders(<NotificationConfiguration />);
+            await waitFor(() => expect(secondBrainToggle()).toBeEnabled());
+
+            await userEvent.click(secondBrainToggle());
+
+            expect(updatePreferences).toHaveBeenCalledWith({ secondBrainEmail: true });
+            await waitFor(() => expect(secondBrainToggle()).toHaveAttribute('aria-checked', 'true'));
+            expect(toggle()).toHaveAttribute('aria-checked', 'true');
+        });
+
+        it('puts the switch back when the save fails', async () => {
+            getPreferences.mockResolvedValue({ data: { engagementEmail: true, secondBrainEmail: false } });
+            updatePreferences.mockResolvedValue({ error: { errorKey: 'UnexpectedError' } });
+
+            renderWithProviders(<NotificationConfiguration />);
+            await waitFor(() => expect(secondBrainToggle()).toBeEnabled());
+
+            await userEvent.click(secondBrainToggle());
+
+            await waitFor(() => expect(secondBrainToggle()).toHaveAttribute('aria-checked', 'false'));
+        });
+
+        it('stays unavailable when the preferences cannot be loaded', async () => {
+            getPreferences.mockResolvedValue({ error: { errorKey: 'UnexpectedError' } });
+
+            renderWithProviders(<NotificationConfiguration />);
+
+            await waitFor(() => expect(secondBrainToggle()).toBeDisabled());
+            await userEvent.click(secondBrainToggle());
+            expect(updatePreferences).not.toHaveBeenCalled();
+        });
     });
 });

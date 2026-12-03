@@ -1,12 +1,20 @@
 import { useTranslation } from "react-i18next";
 import { motion, useReducedMotion } from "framer-motion";
-import { secondBrainSourceEnabled } from "@beyou/state";
+import {
+    secondBrainAiInUse,
+    secondBrainDriftMessage,
+    secondBrainLastClosedWeek,
+    secondBrainSourceEnabled,
+} from "@beyou/state";
 import type { SecondBrainSource } from "@beyou/types/secondBrain/secondBrain";
 import useAuthGuard from "../../components/useAuthGuard";
 import PageHeader from "../../ui/PageHeader";
 import Button from "../../components/Button";
 import ErrorNotice from "../../components/ErrorNotice";
 import OverviewBlock from "../../components/secondBrain/OverviewBlock";
+import DriftBlock from "../../components/secondBrain/DriftBlock";
+import WeeklyReviewBlock from "../../components/secondBrain/WeeklyReviewBlock";
+import PatternsBlock from "../../components/secondBrain/PatternsBlock";
 import GoalsBlock from "../../components/secondBrain/GoalsBlock";
 import RoutineBlock from "../../components/secondBrain/RoutineBlock";
 import AreasBlock from "../../components/secondBrain/AreasBlock";
@@ -65,11 +73,16 @@ function Skeleton({ label }: { label: string }) {
  * Second Brain: what Beyou understands about a person's life, what it still wants to ask, and
  * what it is allowed to read.
  *
- * Two columns on a wide screen. The left one is for reading (the overview, goals, routines,
- * areas). The right one is for answering and deciding: the questions, the profile, the old
- * note while there is one, what Beyou remembers about each thing, and the sources.
- * On a phone they interleave so the questions come second instead of fifth: that block is the
- * one that needs the person.
+ * Two columns on a wide screen. The left one is for reading, and it runs from now outwards:
+ * where the person stands (the overview), what they are drifting from, the week that closed,
+ * what eight weeks show, then goals, routines, areas and the memory. The right one is for
+ * answering and deciding: the questions, the profile, the old note while there is one, and the
+ * sources with the email switch.
+ *
+ * On a phone the columns interleave into one, and the questions come right after the overview
+ * and the drift list, ahead of the review and the patterns. The rule from the first version of
+ * the page still holds: the block that needs the person must not sit under screens of reading.
+ * The drift list is a few lines and is what a drift question is about, so it stays above them.
  */
 export default function SecondBrain() {
     useAuthGuard();
@@ -81,6 +94,10 @@ export default function SecondBrain() {
 
     const enabled = (source: SecondBrainSource) =>
         overview ? secondBrainSourceEnabled(overview.sources, source) : false;
+
+    // Only what this build can put into words. With none the block is not drawn at all, and
+    // its wrapper must go with it or the column keeps a gap for nothing.
+    const drift = overview ? overview.drift.filter((item) => secondBrainDriftMessage(item) !== null) : [];
 
     // Each block rises into place once, in reading order. With reduced motion they are simply there.
     const rise = (order: number) =>
@@ -128,19 +145,44 @@ export default function SecondBrain() {
                                     onWrite={() => void brain.writeInsight()}
                                 />
                             </motion.div>
-                            <motion.div className="order-3 lg:order-none" {...rise(2)}>
-                                <GoalsBlock goals={overview.goalsAhead} enabled={enabled("GOALS")} />
-                            </motion.div>
+                            {drift.length > 0 && (
+                                <motion.div className="order-2 lg:order-none" {...rise(1)}>
+                                    <DriftBlock drift={drift} />
+                                </motion.div>
+                            )}
                             <motion.div className="order-4 lg:order-none" {...rise(3)}>
-                                <RoutineBlock routine={overview.routine} />
+                                <WeeklyReviewBlock
+                                    reviews={brain.reviews}
+                                    newestId={overview.review?.id ?? null}
+                                    lastClosedWeek={secondBrainLastClosedWeek(overview.weeks)}
+                                    writing={brain.reviewWriting}
+                                    earlierLoaded={brain.earlierReviewsLoaded}
+                                    loadingEarlier={brain.loadingReviews}
+                                    onLoadEarlier={brain.loadEarlierReviews}
+                                    onSeen={brain.markReviewSeen}
+                                    onSaveIntention={brain.saveIntention}
+                                />
                             </motion.div>
                             <motion.div className="order-5 lg:order-none" {...rise(4)}>
+                                <PatternsBlock
+                                    weeks={overview.weeks}
+                                    patterns={overview.patterns}
+                                    enabled={enabled("ROUTINES")}
+                                />
+                            </motion.div>
+                            <motion.div className="order-6 lg:order-none" {...rise(5)}>
+                                <GoalsBlock goals={overview.goalsAhead} enabled={enabled("GOALS")} />
+                            </motion.div>
+                            <motion.div className="order-7 lg:order-none" {...rise(6)}>
+                                <RoutineBlock routine={overview.routine} />
+                            </motion.div>
+                            <motion.div className="order-8 lg:order-none" {...rise(7)}>
                                 <AreasBlock areas={overview.areas} enabled={enabled("ROUTINES")} />
                             </motion.div>
                             {/* The memory is read more than it is written, and it grows with every thing the
                                 person tracks, so it sits in the reading column. On a phone `order` still
                                 puts it after the profile and the old note. */}
-                            <motion.div className="order-8 lg:order-none" {...rise(7)}>
+                            <motion.div className="order-11 lg:order-none" {...rise(10)}>
                                 <MemoryBlock
                                     memory={overview.memory}
                                     onEdit={brain.editNote}
@@ -150,7 +192,7 @@ export default function SecondBrain() {
                         </div>
 
                         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
-                            <motion.div className="order-2 lg:order-none" {...rise(1)}>
+                            <motion.div className="order-3 lg:order-none" {...rise(2)}>
                                 <QuestionsBlock
                                     questions={overview.questions}
                                     refilling={brain.refilling}
@@ -159,7 +201,7 @@ export default function SecondBrain() {
                                     onRefill={() => void brain.refill()}
                                 />
                             </motion.div>
-                            <motion.div className="order-6 lg:order-none" {...rise(5)}>
+                            <motion.div className="order-9 lg:order-none" {...rise(8)}>
                                 <ProfileBlock
                                     facts={overview.facts}
                                     onCreate={brain.createFact}
@@ -169,7 +211,7 @@ export default function SecondBrain() {
                             </motion.div>
                             {/* After the profile: a kept line lands in the block right above it. */}
                             {overview.oldNote.length > 0 && (
-                                <motion.div className="order-7 lg:order-none" {...rise(6)}>
+                                <motion.div className="order-10 lg:order-none" {...rise(9)}>
                                     <OldNoteBlock
                                         lines={overview.oldNote}
                                         onKeep={brain.keepOldLine}
@@ -178,11 +220,16 @@ export default function SecondBrain() {
                                     />
                                 </motion.div>
                             )}
-                            <motion.div className="order-9 lg:order-none" {...rise(8)}>
+                            <motion.div className="order-12 lg:order-none" {...rise(11)}>
                                 <SourcesBlock
                                     sources={overview.sources}
                                     pending={brain.pendingSource}
                                     onToggle={(source, value) => void brain.toggleSource(source, value)}
+                                    emailAlerts={overview.emailAlerts}
+                                    pendingEmailAlerts={brain.pendingEmailAlerts}
+                                    onToggleEmailAlerts={(value) => void brain.toggleEmailAlerts(value)}
+                                    aiInUse={secondBrainAiInUse(overview)}
+                                    onTurnAiOff={brain.turnAiOff}
                                 />
                             </motion.div>
                         </div>

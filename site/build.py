@@ -57,8 +57,8 @@ CONTACT = "beyouwebapp@gmail.com"
 
 # Shown as the policy's effective date. Bump it whenever the text changes in a
 # way a reader would care about.
-POLICY_DATE_EN = "22 November 2026"
-POLICY_DATE_PT = "22 de novembro de 2026"
+POLICY_DATE_EN = "1 December 2026"
+POLICY_DATE_PT = "1 de dezembro de 2026"
 
 # Site-wide, language-level facts. Page titles live in PAGES.
 LOCALES = {

@@ -30,6 +30,10 @@ export const SECOND_BRAIN_FACT_LIMIT = 20;
 export const SECOND_BRAIN_ANSWER_MAX = 2000;
 /** The most questions the server keeps open at once. */
 export const SECOND_BRAIN_OPEN_QUESTIONS_MAX = 5;
+/** The server's cap on what a person says they want from the week ahead. */
+export const SECOND_BRAIN_INTENTION_MAX = 200;
+/** How many earlier reviews the page asks for. The server keeps a year of them at most. */
+export const SECOND_BRAIN_REVIEWS_LIMIT = 12;
 
 /**
  * Where a profile line came from. USER typed it on the page; ANSWER came out of a reply to a
@@ -63,7 +67,12 @@ export type SecondBrainQuestionKind =
      * Asked once about a habit, goal or routine created after the account's first visit. The
      * text already carries the thing's name, in the language of the account at creation.
      */
-    | 'NEW_THING';
+    | 'NEW_THING'
+    /**
+     * Asked about a habit that slipped or a goal that fell behind. Tied to its thing like
+     * NEW_THING, and the answer always leaves a note on it.
+     */
+    | 'DRIFT';
 
 export type SecondBrainQuestion = {
     id: string;
@@ -203,6 +212,162 @@ export type SecondBrainArea = {
     percent: number | null;
 };
 
+/** One closed week on the eight-week line. */
+export type SecondBrainWeekPoint = {
+    /** The week's Monday, `yyyy-MM-dd`. */
+    weekStart: string;
+    /** Null for a week with nothing asked. */
+    percent: number | null;
+};
+
+/** One day of a reviewed week. A day with no snapshot is all zeros. */
+export type SecondBrainReviewDay = {
+    date: string;
+    asked: number;
+    checked: number;
+    skipped: number;
+};
+
+export type SecondBrainReviewRoutine = {
+    asked: number;
+    checked: number;
+    skipped: number;
+    /** Null when everything asked that week was skipped. */
+    percent: number | null;
+    /** The week before. Null when nothing was asked then. */
+    previousPercent: number | null;
+    /** Exactly seven, Monday first. */
+    days: SecondBrainReviewDay[];
+    slipping: SecondBrainItemPattern[];
+    steady: SecondBrainItemPattern[];
+    /** Names of items that were slipping the week before and were done this week. */
+    recovered: string[];
+    /** Names of items slipping this week that were fine the week before. */
+    newlySlipping: string[];
+};
+
+export type SecondBrainReviewGoalMove = {
+    name: string;
+    unit: string;
+    from: number;
+    to: number;
+    target: number;
+};
+
+export type SecondBrainReviewGoals = {
+    completed: { name: string }[];
+    /** Open goals whose value moved since the review before. Empty on a first review. */
+    moved: SecondBrainReviewGoalMove[];
+    /** Negative `daysRemaining` means the date passed. */
+    behind: { name: string; daysRemaining: number }[];
+};
+
+/** A category's week against the week before. Worst first, as the server sends them. */
+export type SecondBrainReviewArea = {
+    categoryId: string;
+    name: string;
+    iconId: string | null;
+    percent: number;
+    previousPercent: number | null;
+};
+
+/** Mood levels only. What the person wrote in the diary is never part of a review. */
+export type SecondBrainReviewMood = {
+    average: number;
+    previousAverage: number | null;
+    daysLogged: number;
+};
+
+/**
+ * One week's closing. The numbers are as the week stood when the review was written: a late
+ * check on a past day does not rewrite it.
+ */
+export type SecondBrainWeeklyReview = {
+    id: string;
+    /** A Monday. */
+    weekStart: string;
+    /** Its Sunday. */
+    weekEnd: string;
+    /** Null when the routines source was off or nothing was asked that week. */
+    routine: SecondBrainReviewRoutine | null;
+    /** Null when the goals source was off. */
+    goals: SecondBrainReviewGoals | null;
+    areas: SecondBrainReviewArea[];
+    /** Null when the mood source was off or no level was logged that week. */
+    mood: SecondBrainReviewMood | null;
+    /** The model's paragraph. Null when the AI side was not in use or the call failed. */
+    text: string | null;
+    /** What the person wants from the week AFTER this one. */
+    intention: string | null;
+    /** The intention kept on the review of the week before this one. */
+    previousIntention: string | null;
+    /** When the person first saw it on the page. */
+    seenAt: string | null;
+    createdAt: string;
+};
+
+export const SECOND_BRAIN_PATTERN_KINDS = [
+    'WEEKDAY_MISS',
+    'FALLING',
+    'RISING',
+    'OFTEN_SKIPPED',
+    'LONG_STEADY',
+    'AREA_FALLING',
+    'AREA_RISING',
+    'MOOD_LINK',
+] as const;
+
+export type SecondBrainPatternKind = (typeof SECOND_BRAIN_PATTERN_KINDS)[number];
+
+/**
+ * Something eight closed weeks show that one week cannot. Computed on every read and never
+ * stored. Which fields are set depends on the kind; the rest are null.
+ */
+export type SecondBrainPattern = {
+    kind: SecondBrainPatternKind;
+    /** Null for MOOD_LINK, which is about the whole routine. */
+    subjectType: 'HABIT' | 'TASK' | 'CATEGORY' | null;
+    /** The live thing's id when it still exists. */
+    subjectId: string | null;
+    /** The item's or category's name. Null for MOOD_LINK. */
+    name: string | null;
+    /** WEEKDAY_MISS: ISO day of the week, 1 Monday to 7 Sunday. */
+    weekday: number | null;
+    /** WEEKDAY_MISS: times it came up on that weekday. OFTEN_SKIPPED: times in the last four weeks. */
+    asked: number | null;
+    /** WEEKDAY_MISS: of `asked`, the times it was not done. */
+    missed: number | null;
+    /** OFTEN_SKIPPED: of `asked`, the times it was skipped. */
+    skipped: number | null;
+    /** FALLING, RISING, AREA_*: the first four weeks. MOOD_LINK: low-mood days. */
+    fromPercent: number | null;
+    /** FALLING, RISING, AREA_*: the last four weeks. MOOD_LINK: good-mood days. */
+    toPercent: number | null;
+    /** LONG_STEADY: closed weeks in a row with every time done. */
+    weeks: number | null;
+};
+
+export const SECOND_BRAIN_DRIFT_KINDS = ['GONE_QUIET', 'HABIT_SLIPPING', 'GOAL_BEHIND'] as const;
+
+export type SecondBrainDriftKind = (typeof SECOND_BRAIN_DRIFT_KINDS)[number];
+
+/** Something the person is moving away from right now. Computed on every read, never stored. */
+export type SecondBrainDriftItem = {
+    kind: SecondBrainDriftKind;
+    /** Null for GONE_QUIET, which is about every routine at once. */
+    subjectType: 'HABIT' | 'GOAL' | null;
+    /** Never null for HABIT_SLIPPING and GOAL_BEHIND. */
+    subjectId: string | null;
+    name: string | null;
+    /** HABIT_SLIPPING: the seven days ending yesterday. */
+    asked: number | null;
+    checked: number | null;
+    /** GOAL_BEHIND: days to the end date, negative once it passed. */
+    daysRemaining: number | null;
+    /** GONE_QUIET: days in a row, ending yesterday, with items asked and none checked. */
+    days: number | null;
+};
+
 export type SecondBrainOverview = {
     insight: SecondBrainInsight;
     goalsAhead: BriefingGoal[];
@@ -223,4 +388,33 @@ export type SecondBrainOverview = {
      * by its text.
      */
     oldNote: string[];
+} & Partial<SecondBrainCoaching>;
+
+/**
+ * What the weekly review added to the page read. A server from before it sends none of these,
+ * which is why they are optional on `SecondBrainOverview`. Screens read `SecondBrainPage`, where
+ * each one is present.
+ */
+export type SecondBrainCoaching = {
+    /** The newest stored review, whichever week it is. Null until a week closed with something in it. */
+    review: SecondBrainWeeklyReview | null;
+    /**
+     * True when the last closed week has something to say and its review is not written yet
+     * (or is missing the paragraph it can now have). The page then asks for it, once a visit.
+     */
+    reviewDue: boolean;
+    /** The eight closed weeks ending with the last one, oldest first. Empty when routines are off. */
+    weeks: SecondBrainWeekPoint[];
+    /** At most six, strongest first inside each kind. Empty when routines are off. */
+    patterns: SecondBrainPattern[];
+    /** At most three. */
+    drift: SecondBrainDriftItem[];
+    /** Whether the weekly closing and the drift question are also sent by email. Off until asked for. */
+    emailAlerts: boolean;
 };
+
+/**
+ * The page read with every field present: what `secondBrainPageDefaults` in @beyou/state
+ * returns, and what the two apps keep in state and hand to their blocks.
+ */
+export type SecondBrainPage = SecondBrainOverview & SecondBrainCoaching;

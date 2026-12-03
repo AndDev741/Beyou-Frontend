@@ -91,7 +91,11 @@ const briefing = (over: Partial<DailyBriefing> = {}): DailyBriefing => ({
  * `render` goes inside `act`, per this app's jest rule: `BeyouThemeProvider` settles after
  * mount, and an unwrapped render leaves the tree uncommitted when the first query runs.
  */
-const renderSheet = async (value: DailyBriefing, onResolve: jest.Mock = jest.fn()) => {
+const renderSheet = async (
+  value: DailyBriefing,
+  onResolve: jest.Mock = jest.fn(),
+  onOpenSecondBrain: jest.Mock = jest.fn(),
+) => {
   await act(async () => {
     render(
       <Provider store={makeStore()}>
@@ -101,6 +105,7 @@ const renderSheet = async (value: DailyBriefing, onResolve: jest.Mock = jest.fn(
             visible
             onClose={jest.fn()}
             onResolve={onResolve}
+            onOpenSecondBrain={onOpenSecondBrain}
             pendingId={null}
             locale="en-US"
           />
@@ -484,4 +489,84 @@ test('there is no note to write before a mood exists for today', async () => {
 
   expect(screen.getByTestId('briefing-mood-face-1')).toBeTruthy();
   expect(screen.queryByTestId('briefing-mood-note-toggle')).toBeNull();
+});
+
+/**
+ * What Second Brain has for the morning. The sentences are the ones the Second Brain screen
+ * uses, from the same shared rule, and the button is the sheet owner's to act on: it closes
+ * the sheet and opens the screen.
+ */
+describe('the Second Brain section', () => {
+  const habitSlipping = {
+    kind: 'HABIT_SLIPPING',
+    subjectType: 'HABIT',
+    subjectId: 'h1',
+    name: 'Read',
+    asked: 5,
+    checked: 1,
+    daysRemaining: null,
+    days: null,
+  } as const;
+  const goalBehind = {
+    kind: 'GOAL_BEHIND',
+    subjectType: 'GOAL',
+    subjectId: 'g1',
+    name: 'Visa interview',
+    asked: null,
+    checked: null,
+    daysRemaining: 4,
+    days: null,
+  } as const;
+
+  test('says a closed week is waiting and names what is drifting', async () => {
+    await renderSheet(
+      briefing({ secondBrain: { reviewWeekStart: '2026-11-23', drift: [habitSlipping, goalBehind] } }),
+    );
+
+    expect(screen.getByText('From your Second Brain')).toBeTruthy();
+    expect(screen.getByTestId('briefing-second-brain-review')).toHaveTextContent(
+      'Your week is closed. The review is ready to read.',
+    );
+    const drift = screen.getByTestId('briefing-second-brain-drift');
+    expect(drift).toHaveTextContent(/You did "Read" 1 of the last 5 times it came up\./);
+    expect(drift).toHaveTextContent(/The goal "Visa interview" is behind its pace with 4 days left\./);
+  });
+
+  test('the button hands the way to the screen to whoever owns the sheet', async () => {
+    const onOpen = jest.fn();
+    await renderSheet(briefing({ secondBrain: { reviewWeekStart: '2026-11-23', drift: [] } }), jest.fn(), onOpen);
+
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('briefing-second-brain-open'));
+    });
+
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  test('shows only the half it has something for', async () => {
+    await renderSheet(briefing({ secondBrain: { reviewWeekStart: null, drift: [habitSlipping] } }));
+
+    expect(screen.getByTestId('briefing-second-brain-drift')).toBeTruthy();
+    expect(screen.queryByTestId('briefing-second-brain-review')).toBeNull();
+  });
+
+  /** An account that does not use Second Brain, and a server from before the weekly review. */
+  test.each([
+    ['null', briefing({ secondBrain: null })],
+    ['left out', briefing()],
+    ['empty', briefing({ secondBrain: { reviewWeekStart: null, drift: [] } })],
+  ])('draws nothing when the briefing carries it %s', async (_label, value) => {
+    await renderSheet(value);
+
+    expect(screen.queryByTestId('briefing-second-brain')).toBeNull();
+    expect(screen.getByTestId('briefing-today-page')).toBeTruthy();
+  });
+
+  /** A kind from a newer server has no sentence here, and a section with nothing to say is not drawn. */
+  test('leaves out a drift item it cannot word', async () => {
+    const unknown = { ...habitSlipping, kind: 'SOMETHING_NEW' as never };
+    await renderSheet(briefing({ secondBrain: { reviewWeekStart: null, drift: [unknown] } }));
+
+    expect(screen.queryByTestId('briefing-second-brain')).toBeNull();
+  });
 });

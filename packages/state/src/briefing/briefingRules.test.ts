@@ -14,6 +14,7 @@ import {
     briefingGoals,
     briefingStudy,
     briefingStudyRecap,
+    briefingSecondBrain,
     pollNarrative,
     withNarrative,
     NARRATIVE_GAVE_UP,
@@ -623,5 +624,66 @@ describe('briefingStudy', () => {
         expect(briefingStudyRecap(b)).toEqual({ minutes: 190, understood: 1 });
         b.yesterday = { ...b.yesterday, studyMinutes: 0, conceptsUnderstood: 0 };
         expect(briefingStudyRecap(b)).toBeNull();
+    });
+});
+
+/**
+ * Second Brain in the morning: a week that closed unread, and what the person is drifting
+ * from. The server sends the field only to an account that uses Second Brain and only when
+ * there is something in it.
+ */
+describe('Second Brain in the briefing', () => {
+    const quiet = {
+        yesterday: {
+            date: '2026-09-12', hadRoutine: false, complete: false, doneCount: 0,
+            skippedCount: 0, xpEarned: 0, openItems: [], focusCycles: 0, moodLevel: null,
+        },
+        today: {
+            scheduledItemCount: 0, scheduledToday: false, currentStreak: 0,
+            bestStreak: 0, goalsApproaching: [], recovery: null, goalsAhead: [],
+        },
+    };
+    const goneQuiet = {
+        kind: 'GONE_QUIET' as const, subjectType: null, subjectId: null, name: null,
+        asked: null, checked: null, daysRemaining: null, days: 4,
+    };
+
+    /** Mirrors the server's worthShowing, which is also true when this field is not null. */
+    it('opens the dialog on an unread review alone, and on drift alone', () => {
+        const unread = briefing({ ...quiet, secondBrain: { reviewWeekStart: '2026-09-07', drift: [] } });
+        const drifting = briefing({ ...quiet, secondBrain: { reviewWeekStart: null, drift: [goneQuiet] } });
+        expect(shouldOpenBriefing({ briefing: unread })).toBe(true);
+        expect(shouldOpenBriefing({ briefing: drifting })).toBe(true);
+    });
+
+    it('stays closed for an account with nothing from Second Brain and nothing else', () => {
+        expect(shouldOpenBriefing({ briefing: briefing({ ...quiet, secondBrain: null }) })).toBe(false);
+        // A server from before the weekly review sends no such field.
+        expect(shouldOpenBriefing({ briefing: briefing(quiet) })).toBe(false);
+        // An empty shell says nothing, so it does not earn a dialog either.
+        expect(
+            shouldOpenBriefing({ briefing: briefing({ ...quiet, secondBrain: { reviewWeekStart: null, drift: [] } }) }),
+        ).toBe(false);
+    });
+
+    it('hands the section what to show, or null when it should not render', () => {
+        expect(briefingSecondBrain(briefing())).toBeNull();
+        expect(briefingSecondBrain(briefing({ secondBrain: null }))).toBeNull();
+        expect(briefingSecondBrain(briefing({ secondBrain: { reviewWeekStart: null, drift: [] } }))).toBeNull();
+        expect(briefingSecondBrain(briefing({ secondBrain: { reviewWeekStart: '2026-09-07', drift: [] } }))).toEqual({
+            reviewWeekStart: '2026-09-07',
+            drift: [],
+        });
+        expect(briefingSecondBrain(briefing({ secondBrain: { reviewWeekStart: null, drift: [goneQuiet] } }))).toEqual({
+            reviewWeekStart: null,
+            drift: [goneQuiet],
+        });
+    });
+
+    /** Read off the wire, so a half-formed field must not throw through the dashboard. */
+    it('reads a field with no drift list as none', () => {
+        const halfFormed = briefing({ secondBrain: { reviewWeekStart: '2026-09-07' } as never });
+        expect(briefingSecondBrain(halfFormed)).toEqual({ reviewWeekStart: '2026-09-07', drift: [] });
+        expect(shouldOpenBriefing({ briefing: briefing({ ...quiet, secondBrain: { reviewWeekStart: '2026-09-07' } as never }) })).toBe(true);
     });
 });

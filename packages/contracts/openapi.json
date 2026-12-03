@@ -2446,14 +2446,14 @@
         ],
         "operationId": "updatePreferences",
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateNotificationPreferencesDTO"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -3083,7 +3083,7 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/BriefingNarrativeDTO"
+                  "$ref": "#/components/schemas/BriefingNarrative"
                 }
               }
             }
@@ -5903,6 +5903,141 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/second-brain/insight": {
+      "delete": {
+        "tags": [
+          "second-brain-controller"
+        ],
+        "operationId": "turnAiOff",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/second-brain/reviews": {
+      "get": {
+        "tags": [
+          "second-brain-controller"
+        ],
+        "operationId": "reviews",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 12,
+              "maximum": 52,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SecondBrainWeeklyReviewDTO"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/second-brain/reviews/write": {
+      "post": {
+        "tags": [
+          "second-brain-controller"
+        ],
+        "operationId": "writeReview",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecondBrainWeeklyReviewDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/second-brain/reviews/{id}/seen": {
+      "post": {
+        "tags": [
+          "second-brain-controller"
+        ],
+        "operationId": "markReviewSeen",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/second-brain/reviews/{id}/intention": {
+      "put": {
+        "tags": [
+          "second-brain-controller"
+        ],
+        "operationId": "setReviewIntention",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SecondBrainIntentionRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecondBrainWeeklyReviewDTO"
+                }
+              }
+            }
           }
         }
       }
@@ -8838,7 +8973,11 @@
             "type": "boolean"
           },
           "reminderDefaultTime": {
-            "type": "string"
+            "type": "string",
+            "format": "time-local"
+          },
+          "secondBrainEmail": {
+            "type": "boolean"
           }
         }
       },
@@ -8855,7 +8994,11 @@
             "type": "boolean"
           },
           "reminderDefaultTime": {
-            "type": "string"
+            "type": "string",
+            "format": "time-local"
+          },
+          "secondBrainEmail": {
+            "type": "boolean"
           }
         }
       },
@@ -9206,7 +9349,7 @@
           "mood"
         ]
       },
-      "BriefingOpenItemDTO": {
+      "OpenItem": {
         "type": "object",
         "properties": {
           "snapshotId": {
@@ -9250,7 +9393,7 @@
           }
         }
       },
-      "BriefingYesterdayRecapDTO": {
+      "YesterdayRecap": {
         "type": "object",
         "properties": {
           "date": {
@@ -9278,7 +9421,7 @@
           "openItems": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/BriefingOpenItemDTO"
+              "$ref": "#/components/schemas/OpenItem"
             }
           },
           "focusCycles": {
@@ -9299,7 +9442,7 @@
           }
         }
       },
-      "BriefingGoalAheadDTO": {
+      "GoalAhead": {
         "type": "object",
         "properties": {
           "id": {
@@ -9359,7 +9502,7 @@
           }
         }
       },
-      "BriefingRecoveryWindowDTO": {
+      "RecoveryWindow": {
         "type": "object",
         "properties": {
           "oldestOpenDay": {
@@ -9377,12 +9520,12 @@
           "openItems": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/BriefingOpenItemDTO"
+              "$ref": "#/components/schemas/OpenItem"
             }
           }
         }
       },
-      "BriefingTodayAheadDTO": {
+      "TodayAhead": {
         "type": "object",
         "properties": {
           "scheduledItemCount": {
@@ -9403,27 +9546,27 @@
           "goalsApproaching": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/BriefingGoalAheadDTO"
+              "$ref": "#/components/schemas/GoalAhead"
             }
           },
           "recovery": {
-            "$ref": "#/components/schemas/BriefingRecoveryWindowDTO"
+            "$ref": "#/components/schemas/RecoveryWindow"
           },
           "goalsAhead": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/BriefingGoalAheadDTO"
+              "$ref": "#/components/schemas/GoalAhead"
             }
           },
           "study": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/BriefingStudyAheadDTO"
+              "$ref": "#/components/schemas/StudyAhead"
             }
           }
         }
       },
-      "BriefingNarrativeDTO": {
+      "BriefingNarrative": {
         "type": "object",
         "properties": {
           "status": {
@@ -9448,6 +9591,21 @@
           }
         }
       },
+      "BriefingSecondBrain": {
+        "type": "object",
+        "properties": {
+          "reviewWeekStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "drift": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecondBrainDriftItemDTO"
+            }
+          }
+        }
+      },
       "DailyBriefingResponseDTO": {
         "type": "object",
         "properties": {
@@ -9456,17 +9614,20 @@
             "format": "date"
           },
           "yesterday": {
-            "$ref": "#/components/schemas/BriefingYesterdayRecapDTO"
+            "$ref": "#/components/schemas/YesterdayRecap"
           },
           "today": {
-            "$ref": "#/components/schemas/BriefingTodayAheadDTO"
+            "$ref": "#/components/schemas/TodayAhead"
           },
           "narrative": {
-            "$ref": "#/components/schemas/BriefingNarrativeDTO"
+            "$ref": "#/components/schemas/BriefingNarrative"
           },
           "seenAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "secondBrain": {
+            "$ref": "#/components/schemas/BriefingSecondBrain"
           }
         }
       },
@@ -11510,7 +11671,7 @@
           }
         }
       },
-      "BriefingStudyAheadDTO": {
+      "StudyAhead": {
         "type": "object",
         "properties": {
           "cycleName": {
@@ -11526,12 +11687,12 @@
           "entries": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/BriefingStudyEntryDTO"
+              "$ref": "#/components/schemas/Entry"
             }
           }
         }
       },
-      "BriefingStudyEntryDTO": {
+      "Entry": {
         "type": "object",
         "properties": {
           "title": {
@@ -12048,7 +12209,7 @@
           "goalsAhead": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/BriefingGoalAheadDTO"
+              "$ref": "#/components/schemas/GoalAhead"
             }
           },
           "routine": {
@@ -12092,6 +12253,33 @@
             "items": {
               "type": "string"
             }
+          },
+          "review": {
+            "$ref": "#/components/schemas/SecondBrainWeeklyReviewDTO"
+          },
+          "reviewDue": {
+            "type": "boolean"
+          },
+          "weeks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecondBrainWeekPointDTO"
+            }
+          },
+          "patterns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecondBrainPatternDTO"
+            }
+          },
+          "drift": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SecondBrainDriftItemDTO"
+            }
+          },
+          "emailAlerts": {
+            "type": "boolean"
           }
         }
       },
@@ -12133,7 +12321,8 @@
               "PROFILE_ABOUT",
               "CHECK_IN",
               "FOLLOW_UP",
-              "NEW_THING"
+              "NEW_THING",
+              "DRIFT"
             ]
           },
           "text": {
@@ -12144,7 +12333,8 @@
             "enum": [
               "OPEN",
               "ANSWERED",
-              "SKIPPED"
+              "SKIPPED",
+              "WAITING"
             ]
           },
           "answer": {
@@ -12486,6 +12676,387 @@
         "required": [
           "text"
         ]
+      },
+      "SecondBrainIntentionRequestDTO": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 0
+          }
+        }
+      },
+      "Area": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "iconId": {
+            "type": "string"
+          },
+          "percent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "previousPercent": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "Day": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "asked": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "checked": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "skipped": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "GoalBehind": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "daysRemaining": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "GoalDone": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "GoalMoved": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "from": {
+            "type": "number",
+            "format": "double"
+          },
+          "to": {
+            "type": "number",
+            "format": "double"
+          },
+          "target": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "Goals": {
+        "type": "object",
+        "properties": {
+          "completed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoalDone"
+            }
+          },
+          "moved": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoalMoved"
+            }
+          },
+          "behind": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GoalBehind"
+            }
+          }
+        }
+      },
+      "Item": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "asked": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "checked": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "skipped": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "Mood": {
+        "type": "object",
+        "properties": {
+          "average": {
+            "type": "number",
+            "format": "double"
+          },
+          "previousAverage": {
+            "type": "number",
+            "format": "double"
+          },
+          "daysLogged": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "Routine": {
+        "type": "object",
+        "properties": {
+          "asked": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "checked": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "skipped": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "percent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "previousPercent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Day"
+            }
+          },
+          "slipping": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            }
+          },
+          "steady": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            }
+          },
+          "recovered": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "newlySlipping": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SecondBrainWeeklyReviewDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "weekStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "weekEnd": {
+            "type": "string",
+            "format": "date"
+          },
+          "routine": {
+            "$ref": "#/components/schemas/Routine"
+          },
+          "goals": {
+            "$ref": "#/components/schemas/Goals"
+          },
+          "areas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Area"
+            }
+          },
+          "mood": {
+            "$ref": "#/components/schemas/Mood"
+          },
+          "text": {
+            "type": "string"
+          },
+          "intention": {
+            "type": "string"
+          },
+          "previousIntention": {
+            "type": "string"
+          },
+          "seenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SecondBrainDriftItemDTO": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "GONE_QUIET",
+              "HABIT_SLIPPING",
+              "GOAL_BEHIND"
+            ]
+          },
+          "subjectType": {
+            "type": "string",
+            "enum": [
+              "HABIT",
+              "GOAL",
+              "ROUTINE",
+              "CATEGORY",
+              "LOOSE"
+            ]
+          },
+          "subjectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "asked": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "checked": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "daysRemaining": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "days": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "SecondBrainPatternDTO": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "WEEKDAY_MISS",
+              "FALLING",
+              "OFTEN_SKIPPED",
+              "AREA_FALLING",
+              "MOOD_LINK",
+              "RISING",
+              "AREA_RISING",
+              "LONG_STEADY"
+            ]
+          },
+          "subjectType": {
+            "type": "string",
+            "enum": [
+              "HABIT",
+              "TASK",
+              "CATEGORY"
+            ]
+          },
+          "subjectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "weekday": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "asked": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "missed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "skipped": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fromPercent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "toPercent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "weeks": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "SecondBrainWeekPointDTO": {
+        "type": "object",
+        "properties": {
+          "weekStart": {
+            "type": "string",
+            "format": "date"
+          },
+          "percent": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
       },
       "PassageRefDTO": {
         "type": "object",

@@ -92,6 +92,12 @@ describe('the shared agent tool registry', () => {
         expect(toolDestination('readItemNotes')).toBeNull();
     });
 
+    /** Looking at the week's review, the patterns and the drift changes nothing on the page. */
+    it('shows reading the Second Brain week as a chip', () => {
+        expect(isReadTool('readSecondBrainWeek')).toBe(true);
+        expect(toolDestination('readSecondBrainWeek')).toBeNull();
+    });
+
     /**
      * The old hidden note and the note each conversation keeps about itself have no screen.
      * Old transcripts still carry the first, and they keep rendering as the chip they always were.

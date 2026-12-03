@@ -50,7 +50,7 @@ import getProfile from '@beyou/api/user/getProfile';
 import { listFocusMicroTasks } from '@beyou/api/focus/focusApi';
 import { getArchivedQuickNotes, getQuickNotes } from '@beyou/api/quickNote/quickNoteApi';
 import { getBoard, getNotebookHome, getPage, getStudyCycle, getStudyCycles, getStudyToday, getTopicTree } from '@beyou/api/notebook';
-import { onCalendarChange } from '@beyou/state';
+import { onCalendarChange, onSecondBrainRefresh } from '@beyou/state';
 import '../src/i18n';
 import { makeStore } from '../src/store';
 import { useAgentRefresh } from '../src/ui/agent/useAgentRefresh';
@@ -69,6 +69,7 @@ const BACKEND_DOMAINS = [
   'studyCycles',
   'quickNotes',
   'calendar',
+  'secondBrain',
 ];
 
 const mockedMood = getMoodEntries as jest.Mock;
@@ -156,6 +157,25 @@ test('a calendar task the assistant wrote makes the calendar on screen read its 
   expect(calendarOnScreen).toHaveBeenCalledTimes(1);
   expect(mockLogger.error).not.toHaveBeenCalled();
   stop();
+});
+
+/**
+ * `rememberAboutUser` and `rememberAboutItem` write a profile line or a note while the Second
+ * Brain screen may be open under the chat. The screen keeps its page in local state, so it is
+ * told to read itself again. With no screen open nobody listens and nothing is fetched.
+ */
+test('something the assistant remembered makes an open Second Brain screen read itself again', async () => {
+  const screenOpen = jest.fn();
+  const stop = onSecondBrainRefresh(screenOpen);
+
+  await runRefresh(['secondBrain']);
+
+  expect(screenOpen).toHaveBeenCalledTimes(1);
+  expect(mockLogger.error).not.toHaveBeenCalled();
+  stop();
+
+  await runRefresh(['secondBrain']);
+  expect(screenOpen).toHaveBeenCalledTimes(1);
 });
 
 test.each(BACKEND_DOMAINS)('knows the "%s" domain', async (domain) => {

@@ -25,6 +25,7 @@ import {
     enterMoodEntries,
     refreshNotebook,
     refreshQuickNotes,
+    refreshSecondBrain,
     refreshStudyCycles,
     todayInZone,
 } from "@beyou/state";
@@ -107,6 +108,13 @@ export function useAgentRefresh() {
                     // list re-reads too when it was already open.
                     const state = store.getState() as RootState;
                     await refreshQuickNotes(dispatch, state.quickNotes, t);
+                },
+                secondBrain: async () => {
+                    // No slice here either: the Second Brain page keeps what it read in local
+                    // state. When the chat writes a profile line or a note about a habit, an
+                    // open page is told to read itself again. With the page closed nobody is
+                    // listening and nothing is fetched.
+                    refreshSecondBrain();
                 },
                 calendar: async () => {
                     // No slice to refetch: the Calendar page and the today widget each hold the

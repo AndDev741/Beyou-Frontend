@@ -65,6 +65,7 @@ import BottomSheet from '../src/ui/BottomSheet';
 import DeleteModal from '../src/ui/DeleteModal';
 import GoalProgressModal from '../src/ui/goals/GoalProgressModal';
 import AgentChatModal from '../src/ui/agent/AgentChatModal';
+import AiOffDialog from '../src/secondBrain/AiOffDialog';
 
 mockToastHostRender = () => <View testID="toast-host" />;
 
@@ -180,6 +181,11 @@ const SHELLS: { what: string; node: () => ReactElement }[] = [
         onApply={jest.fn(async () => {})}
       />
     ),
+  },
+  {
+    // A refusal is said while the dialog stays open, which is the case this suite is about.
+    what: "the Second Brain's AI-off confirmation",
+    node: () => <AiOffDialog visible pending={false} onCancel={jest.fn()} onConfirm={jest.fn()} />,
   },
 ];
 

@@ -4,11 +4,23 @@ import { resources } from '@beyou/i18n';
 import { KNOWN_TOOLS } from "@beyou/state/agent/toolRegistry";
 import {
     SECOND_BRAIN_MEMORY_OTHER_GROUP,
+    SECOND_BRAIN_PATTERN,
     SECOND_BRAIN_QUESTION_LABEL,
+    secondBrainDriftDraft,
+    secondBrainDriftMessage,
     secondBrainFactOriginLabel,
     secondBrainNoteOriginLabel,
+    secondBrainPatternDraft,
+    secondBrainPatternMessage,
+    secondBrainReviewDayMessage,
+    secondBrainReviewDelta,
+    secondBrainReviewGoalBehindMessage,
+    secondBrainReviewMoodMessage,
     secondBrainSubjectLabel,
+    secondBrainWeekMessage,
+    secondBrainWeekRange,
 } from "@beyou/state";
+import type { SecondBrainDriftItem, SecondBrainPattern } from "@beyou/types/secondBrain/secondBrain";
 
 const en = resources.en.translation;
 const pt = resources.pt.translation;
@@ -126,4 +138,104 @@ test("every label the shared Second Brain rules pick exists in both languages", 
 
     expect(keys.filter((key) => !(key in en)).sort()).toEqual([]);
     expect(keys.filter((key) => !(key in pt)).sort()).toEqual([]);
+});
+
+/**
+ * The review, pattern and drift sentences are picked by the shared rules too, and the phone
+ * words its screens through the same ones. Every sentence a rule can pick is asked for here:
+ * each pattern kind (one per weekday for the weekday pattern), each drift kind in each of its
+ * forms, and both voices of each, the page's and the draft handed to the assistant. A plural
+ * sentence is stored as `Key_one` / `Key_other`.
+ */
+test("every sentence the shared Second Brain rules pick exists in both languages", () => {
+    const pattern = (patch: Partial<SecondBrainPattern>): SecondBrainPattern => ({
+        kind: "FALLING",
+        subjectType: "HABIT",
+        subjectId: "h1",
+        name: "Gym",
+        weekday: null,
+        asked: 6,
+        missed: 5,
+        skipped: 4,
+        fromPercent: 80,
+        toPercent: 45,
+        weeks: 6,
+        ...patch,
+    });
+    const patterns = [
+        ...[1, 2, 3, 4, 5, 6, 7].map((weekday) => pattern({ kind: "WEEKDAY_MISS", weekday })),
+        ...(Object.keys(SECOND_BRAIN_PATTERN) as SecondBrainPattern["kind"][])
+            .filter((kind) => kind !== "WEEKDAY_MISS")
+            .map((kind) => pattern({ kind })),
+    ];
+    const drift = (patch: Partial<SecondBrainDriftItem>): SecondBrainDriftItem => ({
+        kind: "HABIT_SLIPPING",
+        subjectType: "HABIT",
+        subjectId: "h1",
+        name: "Gym",
+        asked: 5,
+        checked: 1,
+        daysRemaining: 12,
+        days: 4,
+        ...patch,
+    });
+    const drifts = [
+        drift({ kind: "GONE_QUIET" }),
+        drift({ kind: "HABIT_SLIPPING" }),
+        drift({ kind: "HABIT_SLIPPING", checked: 0 }),
+        drift({ kind: "GOAL_BEHIND", daysRemaining: 12 }),
+        drift({ kind: "GOAL_BEHIND", daysRemaining: 0 }),
+        drift({ kind: "GOAL_BEHIND", daysRemaining: -3 }),
+    ];
+    const format = (value: number) => String(value);
+
+    const messages = [
+        ...patterns.flatMap((item) => [secondBrainPatternMessage(item), secondBrainPatternDraft(item)]),
+        ...drifts.flatMap((item) => [secondBrainDriftMessage(item), secondBrainDriftDraft(item)]),
+        secondBrainWeekRange("2026-11-23", "2026-11-29", "en"),
+        secondBrainWeekMessage({ weekStart: "2026-11-23", percent: 72 }, "en"),
+        secondBrainWeekMessage({ weekStart: "2026-11-23", percent: null }, "en"),
+        secondBrainReviewDayMessage({ asked: 6, checked: 5, skipped: 0 }, "Monday"),
+        secondBrainReviewDayMessage({ asked: 0, checked: 0, skipped: 0 }, "Monday"),
+        secondBrainReviewDelta({ percent: 81, previousPercent: 74 }),
+        secondBrainReviewDelta({ percent: 60, previousPercent: 74 }),
+        secondBrainReviewDelta({ percent: 74, previousPercent: 74 }),
+        secondBrainReviewGoalBehindMessage({ name: "Save", daysRemaining: 12 }),
+        secondBrainReviewGoalBehindMessage({ name: "Save", daysRemaining: 0 }),
+        secondBrainReviewGoalBehindMessage({ name: "Save", daysRemaining: -2 }),
+        secondBrainReviewMoodMessage({ average: 3.8, previousAverage: 3.2, daysLogged: 5 }, format),
+        secondBrainReviewMoodMessage({ average: 3.8, previousAverage: null, daysLogged: 5 }, format),
+    ];
+    // Every one of these inputs is well formed, so a null here is a rule that lost a kind.
+    expect(messages.filter((message) => message === null)).toEqual([]);
+
+    const keys = [
+        ...messages.map((message) => message?.key),
+        ...Object.values(SECOND_BRAIN_PATTERN).map((entry) => entry.label),
+    ].filter((key): key is string => !!key);
+    expect(keys.length).toBeGreaterThan(50);
+
+    const has = (table: Record<string, unknown>, key: string) =>
+        key in table || (`${key}_one` in table && `${key}_other` in table);
+    expect([...new Set(keys)].filter((key) => !has(en, key)).sort()).toEqual([]);
+    expect([...new Set(keys)].filter((key) => !has(pt, key)).sort()).toEqual([]);
+});
+
+/**
+ * A sentence that takes a number and a name must take the same ones in both languages: a
+ * `{{missed}}` in English and a `{{skipped}}` in Portuguese prints a hole on the phone and the
+ * web alike, and no key sweep sees it.
+ */
+test("the Second Brain review, pattern, drift and briefing sentences use the same placeholders in both languages", () => {
+    const placeholders = (text: unknown) =>
+        [...String(text).matchAll(/{{\s*(\w+)\s*}}/g)].map((match) => match[1]).sort();
+    const prefixes = ["SecondBrainReview", "SecondBrainPattern", "SecondBrainDrift", "SecondBrainAlerts", "SecondBrainAiOff", "BriefingSecondBrain"];
+    const keys = Object.keys(en).filter((key) => prefixes.some((prefix) => key.startsWith(prefix)));
+    expect(keys.length).toBeGreaterThan(90);
+
+    const table = (locale: unknown) => locale as Record<string, unknown>;
+    const mismatched = keys.filter(
+        (key) => JSON.stringify(placeholders(table(en)[key])) !== JSON.stringify(placeholders(table(pt)[key])),
+    );
+    expect(mismatched).toEqual([]);
 });

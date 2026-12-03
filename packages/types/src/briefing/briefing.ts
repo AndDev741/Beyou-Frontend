@@ -10,6 +10,8 @@
  * comes from a model.
  */
 
+import type { SecondBrainDriftItem } from '../secondBrain/secondBrain';
+
 /** Where the generated half stands. None of these is an error. */
 export type NarrativeStatus =
     /** Asked for; the model had not answered by the request's deadline. It may still land. */
@@ -177,6 +179,20 @@ export type BriefingNarrative = {
     yesterdayLines: string[];
 };
 
+/**
+ * What Second Brain has for the morning: a week that closed and nobody has read yet, and the
+ * things the person is drifting from. Sent only to an account that uses Second Brain.
+ */
+export type BriefingSecondBrain = {
+    /**
+     * The Monday of the newest review, when it has not been seen and its week ended at most
+     * seven days ago. Null otherwise.
+     */
+    reviewWeekStart: string | null;
+    /** The same list the Second Brain page shows, at most three. */
+    drift: SecondBrainDriftItem[];
+};
+
 export type DailyBriefing = {
     date: string;
     yesterday: BriefingYesterday;
@@ -189,6 +205,12 @@ export type DailyBriefing = {
      * yesterday's loose ends on a phone has to close the dialog on the web too.
      */
     seenAt: string | null;
+    /**
+     * Null when the account does not use Second Brain or it has nothing to show. Optional: a
+     * server from before the weekly review leaves it out; read it through `briefingSecondBrain`
+     * in @beyou/state.
+     */
+    secondBrain?: BriefingSecondBrain | null;
 };
 
 /**
@@ -222,5 +244,11 @@ export function briefingWorthShowing(briefing: DailyBriefing | null): boolean {
         (today?.goalsAhead?.length ?? 0) > 0 ||
         (today?.recovery ?? null) !== null ||
         (today?.study?.length ?? 0) > 0;
-    return aboutYesterday || aboutToday;
+    // The server only sends this when there is an unseen review or something drifting, so its
+    // presence alone is a reason. An empty shell from a server that got it wrong is not.
+    const secondBrain = briefing.secondBrain ?? null;
+    const aboutSecondBrain =
+        secondBrain !== null &&
+        ((secondBrain.reviewWeekStart ?? null) !== null || (secondBrain.drift?.length ?? 0) > 0);
+    return aboutYesterday || aboutToday || aboutSecondBrain;
 }

@@ -4,6 +4,7 @@ import type {
     BriefingNarrative,
     BriefingOpenItem,
     BriefingRecoveryWindow,
+    BriefingSecondBrain,
     BriefingStudyAhead,
     BriefingStudyEntry,
     BriefingToday,
@@ -34,6 +35,7 @@ import type { QuickNoteTaskInput } from "./quickNote/quickNoteApi";
 import type {
     SecondBrainAnswerResult,
     SecondBrainArea,
+    SecondBrainDriftItem,
     SecondBrainFact,
     SecondBrainFactInput,
     SecondBrainInsight,
@@ -43,10 +45,20 @@ import type {
     SecondBrainNote,
     SecondBrainOldNoteResult,
     SecondBrainOverview,
+    SecondBrainPattern,
     SecondBrainQuestion,
+    SecondBrainReviewArea,
+    SecondBrainReviewDay,
+    SecondBrainReviewGoalMove,
+    SecondBrainReviewGoals,
+    SecondBrainReviewMood,
+    SecondBrainReviewRoutine,
     SecondBrainRoutine,
     SecondBrainSourceState,
+    SecondBrainWeekPoint,
+    SecondBrainWeeklyReview,
 } from "@beyou/types/secondBrain/secondBrain";
+import type { NotificationPreferencesPatch } from "./notification/notificationPreferences";
 import type {
     Board,
     BoardChange,
@@ -113,14 +125,15 @@ type Matches<Missing extends never> = Missing;
 export type ContractChecks = [
     // Daily briefing
     Matches<FieldsMissingFromWire<DailyBriefing, Schemas["DailyBriefingResponseDTO"]>>,
-    Matches<FieldsMissingFromWire<BriefingYesterday, Schemas["BriefingYesterdayRecapDTO"]>>,
-    Matches<FieldsMissingFromWire<BriefingToday, Schemas["BriefingTodayAheadDTO"]>>,
-    Matches<FieldsMissingFromWire<BriefingOpenItem, Schemas["BriefingOpenItemDTO"]>>,
-    Matches<FieldsMissingFromWire<BriefingGoal, Schemas["BriefingGoalAheadDTO"]>>,
-    Matches<FieldsMissingFromWire<BriefingRecoveryWindow, Schemas["BriefingRecoveryWindowDTO"]>>,
-    Matches<FieldsMissingFromWire<BriefingNarrative, Schemas["BriefingNarrativeDTO"]>>,
-    Matches<FieldsMissingFromWire<BriefingStudyAhead, Schemas["BriefingStudyAheadDTO"]>>,
-    Matches<FieldsMissingFromWire<BriefingStudyEntry, Schemas["BriefingStudyEntryDTO"]>>,
+    Matches<FieldsMissingFromWire<BriefingYesterday, Schemas["YesterdayRecap"]>>,
+    Matches<FieldsMissingFromWire<BriefingToday, Schemas["TodayAhead"]>>,
+    Matches<FieldsMissingFromWire<BriefingOpenItem, Schemas["OpenItem"]>>,
+    Matches<FieldsMissingFromWire<BriefingGoal, Schemas["GoalAhead"]>>,
+    Matches<FieldsMissingFromWire<BriefingRecoveryWindow, Schemas["RecoveryWindow"]>>,
+    Matches<FieldsMissingFromWire<BriefingNarrative, Schemas["BriefingNarrative"]>>,
+    Matches<FieldsMissingFromWire<BriefingStudyAhead, Schemas["StudyAhead"]>>,
+    Matches<FieldsMissingFromWire<BriefingStudyEntry, Schemas["Entry"]>>,
+    Matches<FieldsMissingFromWire<BriefingSecondBrain, Schemas["BriefingSecondBrain"]>>,
     // Calendar
     Matches<FieldsMissingFromWire<CalendarTask, Schemas["CalendarTaskResponseDTO"]>>,
     Matches<FieldsMissingFromWire<CalendarTaskInput, Schemas["CalendarTaskRequestDTO"]>>,
@@ -151,6 +164,24 @@ export type ContractChecks = [
     Matches<FieldsMissingFromWire<SecondBrainMemorySubject, Schemas["SecondBrainMemorySubjectDTO"]>>,
     Matches<FieldsMissingFromWire<SecondBrainNote, Schemas["SecondBrainNoteDTO"]>>,
     Matches<FieldsMissingFromWire<SecondBrainOldNoteResult, Schemas["SecondBrainOldNoteResultDTO"]>>,
+    // Second Brain: the weekly review, patterns and drift. The server nests the review's records
+    // inside SecondBrainWeeklyReviewDTO, and its API document lists a nested record under its
+    // short name (Routine, Day, Item, Goals and so on).
+    Matches<FieldsMissingFromWire<SecondBrainWeeklyReview, Schemas["SecondBrainWeeklyReviewDTO"]>>,
+    Matches<FieldsMissingFromWire<SecondBrainReviewRoutine, Schemas["Routine"]>>,
+    Matches<FieldsMissingFromWire<SecondBrainReviewDay, Schemas["Day"]>>,
+    Matches<FieldsMissingFromWire<SecondBrainItemPattern, Schemas["Item"]>>,
+    Matches<FieldsMissingFromWire<SecondBrainReviewGoals, Schemas["Goals"]>>,
+    Matches<FieldsMissingFromWire<SecondBrainReviewGoals["completed"][number], Schemas["GoalDone"]>>,
+    Matches<FieldsMissingFromWire<SecondBrainReviewGoals["behind"][number], Schemas["GoalBehind"]>>,
+    Matches<FieldsMissingFromWire<SecondBrainReviewGoalMove, Schemas["GoalMoved"]>>,
+    Matches<FieldsMissingFromWire<SecondBrainReviewArea, Schemas["Area"]>>,
+    Matches<FieldsMissingFromWire<SecondBrainReviewMood, Schemas["Mood"]>>,
+    Matches<FieldsMissingFromWire<SecondBrainWeekPoint, Schemas["SecondBrainWeekPointDTO"]>>,
+    Matches<FieldsMissingFromWire<SecondBrainPattern, Schemas["SecondBrainPatternDTO"]>>,
+    Matches<FieldsMissingFromWire<SecondBrainDriftItem, Schemas["SecondBrainDriftItemDTO"]>>,
+    // Notification preferences: the response is the generated type itself, so only the patch is checked
+    Matches<FieldsMissingFromWire<NotificationPreferencesPatch, Schemas["UpdateNotificationPreferencesDTO"]>>,
     // Mood
     Matches<FieldsMissingFromWire<MoodEntry, Schemas["MoodEntryResponseDTO"]>>,
     // Focus

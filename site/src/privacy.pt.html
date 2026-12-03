@@ -179,12 +179,12 @@ __NAV__
     <ul>
       <li>A mensagem que você escreveu, exatamente como você escreveu.</li>
       <li>As mensagens anteriores daquela conversa, para o assistente acompanhar o fio.</li>
-      <li>As linhas do seu perfil no Segundo Cérebro, se houver alguma. Elas estão descritas em Segundo Cérebro, mais abaixo.</li>
+      <li>As linhas do seu perfil no Segundo Cérebro, se houver alguma, e a linha que você escreveu lá sobre o que quer desta semana. As duas coisas estão descritas em Segundo Cérebro, mais abaixo.</li>
       <li>Os nomes dos seus hábitos, metas, rotinas e categorias que têm notas, para o assistente saber que existe algo a consultar. As notas em si só vão quando uma conversa chega a uma dessas coisas.</li>
       <li>A anotação curta que cada conversa guarda sobre si mesma, e o que restar da anotação que o assistente mantinha sobre você. As duas estão descritas abaixo.</li>
       <li>Seu nome de exibição, seu idioma, seu fuso horário e suas configurações do app.</li>
       <li>A tela do app em que você estava e a data de hoje.</li>
-      <li>Tudo o que ele consultar para responder. O assistente pode ler e alterar seus hábitos, tarefas, metas, rotinas e categorias, suas sessões de foco e os passos delas, e seu caderno de estudos, então os nomes, descrições e notas desses itens chegam ao provedor como parte da resposta. Ele pode ler seu humor como número e se você escreveu uma nota naquele dia, nunca a nota em si.</li>
+      <li>Tudo o que ele consultar para responder. O assistente pode ler e alterar seus hábitos, tarefas, metas, rotinas e categorias, suas sessões de foco e os passos delas, e seu caderno de estudos, então os nomes, descrições e notas desses itens chegam ao provedor como parte da resposta. Ele pode ler seu humor como número e se você escreveu uma nota naquele dia, nunca a nota em si. Ele também pode ler a sua última revisão da semana no Segundo Cérebro, os padrões que aquela página mostra e os sinais de afastamento que ela aponta.</li>
     </ul>
     <p>
       O provedor é a Mistral AI ou o Google Gemini. O Beyou tenta a Mistral
@@ -277,8 +277,9 @@ __NAV__
       guarda um perfil curto que você escreve ou responde, de no máximo 20
       linhas, e notas datadas sobre os seus hábitos, metas, rotinas e categorias,
       no máximo 30 para cada um. Guarda também as perguntas que fez, com as suas
-      respostas, a última visão geral que escreveu e a sua escolha do que ele pode
-      ler.
+      respostas, a última visão geral que escreveu, uma revisão de cada semana
+      que fechou e duas escolhas suas: o que ele pode ler, e se ele pode te
+      mandar e-mail.
     </p>
     <p>
       As notas vêm das suas respostas na página e do assistente. Depois que você
@@ -323,9 +324,63 @@ __NAV__
       ao assistente, que então a trata como qualquer outra mensagem sua.
     </p>
     <p>
-      Nada disso acontece se você não abrir a página. Você pode editar ou apagar
-      qualquer linha do perfil ou nota ali, uma de cada vez, e toda conversa com o
-      assistente lê as linhas do perfil que ficarem.
+      Uma vez por semana o Beyou fecha a semana que terminou no domingo e guarda
+      uma revisão dela. A revisão traz quanto da rotina você marcou, dia a dia e
+      em comparação com a semana anterior, os nomes dos itens que escaparam, se
+      mantiveram firmes ou foram retomados, as metas que você concluiu ou fez
+      avançar, como foi cada categoria e a média do seu humor, como número. A
+      página também lê as suas últimas oito semanas fechadas atrás de padrões,
+      como um hábito que você deixa de fazer sempre no mesmo dia da semana, e
+      aponta sinais de afastamento: um hábito que você vinha mantendo e parou,
+      ou uma meta atrás do ritmo com o prazo perto. O Beyou conta tudo isso
+      sozinho, a partir das mesmas fontes da visão geral, então uma fonte
+      desligada não entra em nada disso. Um hábito ou uma meta de que você está
+      se afastando ganha uma pergunta na página, com texto fixo. Embaixo da
+      revisão mais recente você pode escrever uma linha sobre o que quer da
+      semana seguinte. Ela fica guardada com a revisão, e o assistente a recebe
+      durante essa semana.
+    </p>
+    <p>
+      Se você já pediu uma visão geral, cada revisão ganha também um parágrafo
+      curto escrito pelos mesmos provedores. Ele é escrito uma vez por semana,
+      depois que a semana fecha, mesmo que você não abra a página naquela
+      semana. Para escrevê-lo, o Beyou envia os números e os nomes da revisão,
+      os padrões, os sinais de afastamento, as linhas do seu perfil, as notas
+      sobre as coisas citadas, as suas respostas recentes e a linha que você
+      escreveu para a semana. A visão geral e as perguntas de acompanhamento
+      passam a receber também os padrões, os sinais de afastamento e essa
+      linha. Uma conta que nunca pediu uma visão geral recebe as revisões do
+      mesmo jeito, sem o parágrafo, e para ela a página não envia nada a um
+      provedor.
+    </p>
+    <p>
+      O Segundo Cérebro só te manda e-mail se você ligar isso, na página ou nas
+      configurações do app. A chave começa desligada. Com ela ligada são dois
+      e-mails. Depois que a semana fecha, se você ainda não abriu a revisão,
+      chegam os números dela: o percentual da sua rotina em comparação com a
+      semana anterior, os nomes de até três itens que escaparam, quantos se
+      mantiveram firmes, as metas que você concluiu ou fez avançar e o parágrafo
+      da revisão, quando existe. O segundo e-mail sai quando uma pergunta sobre
+      algo de que você está se afastando ficou dois dias sem resposta. Ele
+      repete o texto de até três dessas perguntas, que citam o hábito ou a
+      meta. O seu humor não aparece em nenhum dos dois. Ambos vão para o e-mail
+      da sua conta, depois de confirmado, pelo provedor de e-mail listado na
+      seção 5, e cada um tem um link de cancelamento que funciona sem entrar na
+      conta.
+    </p>
+    <p>
+      A página tem um controle que desliga de novo o lado de IA. Ele apaga a
+      visão geral, e a partir daí a página não envia nada a um provedor até você
+      pedir uma nova. As linhas do seu perfil, as notas, as perguntas e as
+      revisões ficam, com os parágrafos já escritos.
+    </p>
+    <p>
+      Nada disso começa antes de você abrir a página pela primeira vez. Você
+      pode editar ou apagar qualquer linha do perfil ou nota ali, uma de cada
+      vez. Toda conversa com o assistente lê as linhas do perfil que ficarem e
+      a linha que você escreveu para a semana, e o assistente pode consultar a
+      sua última revisão, os padrões e os sinais de afastamento quando a
+      conversa chegar neles.
     </p>
 
     <h2 id="why">4. Por que é guardado, e com qual base legal</h2>
@@ -339,7 +394,8 @@ __NAV__
           <tr><td>Enviar e-mails da conta: confirmação, redefinição de senha, código de exclusão</td><td>Execução de contrato, artigo 6(1)(b)</td></tr>
           <tr><td>Responder você pelo assistente de IA, um recurso opcional que você escolhe abrir</td><td>Execução de contrato, artigo 6(1)(b)</td></tr>
           <tr><td>Responder você nas ferramentas de estudo do caderno, e escrever o texto do resumo do dia</td><td>Execução de contrato, artigo 6(1)(b)</td></tr>
-          <tr><td>Escrever a visão geral e as perguntas do Segundo Cérebro, numa página que você escolhe abrir e iniciar</td><td>Execução de contrato, artigo 6(1)(b)</td></tr>
+          <tr><td>Escrever a visão geral, as perguntas e as revisões da semana do Segundo Cérebro, numa página que você escolhe abrir e iniciar</td><td>Execução de contrato, artigo 6(1)(b)</td></tr>
+          <tr><td>Enviar os e-mails do Segundo Cérebro, que ficam desligados até você ligar</td><td>Execução de contrato, artigo 6(1)(b)</td></tr>
           <tr><td>Manter a conta segura: hash de senha, controle de sessão, limite de requisições, prevenção de abuso</td><td>Interesse legítimo, artigo 6(1)(f)</td></tr>
           <tr><td>Encontrar e corrigir falhas por meio de relatórios de erro</td><td>Interesse legítimo, artigo 6(1)(f)</td></tr>
           <tr><td>Tratar o feedback que você escolheu enviar</td><td>Interesse legítimo, artigo 6(1)(f)</td></tr>
@@ -364,12 +420,12 @@ __NAV__
           <tr><th>Quem</th><th>O que chega até eles</th><th>Por quê</th></tr>
         </thead>
         <tbody>
-          <tr><td>Mistral AI e Google Gemini</td><td>Suas mensagens ao assistente e o que ele lê para responder, mais seu nome de exibição; aquilo com que as ferramentas de estudo do caderno trabalham, ou seja, suas notas e trechos das suas fontes; e os fatos por trás do resumo do dia, que são nomes de itens e metas, taxas de conclusão, sequências e níveis de humor como números; e aquilo com que a página Segundo Cérebro trabalha, ou seja, o que há nas fontes que você deixou ligadas, as linhas do seu perfil, as suas notas e as suas respostas. A Mistral AI também recebe o texto das fontes que você adiciona ao caderno e suas perguntas na sala de estudo, para indexá-los para busca</td><td>Quando você usa o assistente, a configuração guiada, as ferramentas de estudo do caderno ou a página Segundo Cérebro, e uma vez por dia para o resumo do dia. Veja a seção 3</td></tr>
+          <tr><td>Mistral AI e Google Gemini</td><td>Suas mensagens ao assistente e o que ele lê para responder, mais seu nome de exibição; aquilo com que as ferramentas de estudo do caderno trabalham, ou seja, suas notas e trechos das suas fontes; e os fatos por trás do resumo do dia, que são nomes de itens e metas, taxas de conclusão, sequências e níveis de humor como números; e aquilo com que a página Segundo Cérebro trabalha, ou seja, o que há nas fontes que você deixou ligadas, as linhas do seu perfil, as suas notas, as suas respostas e a linha que você escreveu para a semana. A Mistral AI também recebe o texto das fontes que você adiciona ao caderno e suas perguntas na sala de estudo, para indexá-los para busca</td><td>Quando você usa o assistente, a configuração guiada, as ferramentas de estudo do caderno ou a página Segundo Cérebro, uma vez por dia para o resumo do dia, e uma vez por semana para a revisão do Segundo Cérebro se você pediu uma visão geral. Veja a seção 3</td></tr>
           <tr><td>Tavily</td><td>Os títulos de um tópico e de uma página do caderno e a descrição que você digitou</td><td>Somente quando você pede ao caderno para encontrar fontes. Veja a seção 3</td></tr>
           <tr><td>Google</td><td>O fato de você ter entrado, se usar login com Google. O Google também vê seu endereço IP quando seu navegador ou celular carrega sua foto de perfil do Google</td><td>Login e hospedagem da foto de perfil</td></tr>
           <tr><td>Apple</td><td>O fato de você ter entrado, se usar Iniciar sessão com a Apple, e o pedido para revogar esse login quando você apaga sua conta. E-mails para um endereço privado passam pelo reencaminhamento da Apple</td><td>Login no app do iPhone e entrega de e-mail a um endereço oculto</td></tr>
           <tr><td>Qualquer provedor de login adicional ativado no Beyou</td><td>O fato de você ter entrado, se usar esse provedor. Ele também vê seu endereço IP enquanto você está na página de login dele</td><td>Login, apenas para contas que o conectaram</td></tr>
-          <tr><td>O provedor de e-mail configurado para o Beyou</td><td>Seu e-mail e o conteúdo de todo e-mail que o Beyou te envia: os e-mails da conta, incluindo confirmações de feedback que citam sua mensagem, e os e-mails sobre a rotina descritos na seção 4</td><td>Entrega de e-mail</td></tr>
+          <tr><td>O provedor de e-mail configurado para o Beyou</td><td>Seu e-mail e o conteúdo de todo e-mail que o Beyou te envia: os e-mails da conta, incluindo confirmações de feedback que citam sua mensagem, os e-mails sobre a rotina descritos na seção 4, e os e-mails do Segundo Cérebro descritos na seção 3, se você os ligou</td><td>Entrega de e-mail</td></tr>
           <tr><td>Um coletor de erros hospedado por conta própria</td><td>Relatórios de erro, configurados para excluir sua identidade, IP, cookies e corpo das requisições</td><td>Corrigir falhas</td></tr>
           <tr><td>PostHog (métricas de uso, UE)</td><td>Como o Beyou é usado: páginas e telas visitadas, interações com a interface, uma lista curta de coisas que você fez no app e o estado atual da sua conta. As duas listas estão detalhadas abaixo desta tabela. Dentro do app, as palavras da sua tela são mascaradas antes de qualquer envio, os endereços têm seus tokens removidos, e você é identificado por um id interno da conta e seu nome de exibição, nunca pelo seu email</td><td>Entender quais recursos são usados e quais não são, para decidir o que melhorar</td></tr>
           <tr><td>Cloudflare</td><td>As requisições a este site, e os eventos de métricas acima, que chegam ao PostHog por um relay que o Beyou roda na Cloudflare</td><td>Hospedagem deste site e relay das métricas</td></tr>
@@ -475,7 +531,7 @@ __NAV__
       <li>Seu histórico de checks: por todo o tempo em que a conta existir, de propósito. Uma sequência e um gráfico do último ano são o ponto do app, e os dois precisam do histórico atrás deles.</li>
       <li>Conversas com o assistente, e o que restar da anotação que ele mantinha sobre você: até você apagar, ou apagar a conta. Elas não expiram por conta própria.</li>
       <li>Seu diário, seu caderno de estudos e suas sessões de foco: até você apagar, ou apagar a conta.</li>
-      <li>Seu perfil e as notas do Segundo Cérebro: até você apagar na página, linha por linha e nota por nota, ou apagar a conta. Limpar as conversas com o assistente não mexe neles. Cada coisa guarda as suas 30 notas mais recentes, e uma nota nova além disso tira a mais antiga. As perguntas que ele fez, as suas respostas e a última visão geral: até você apagar a conta. Cada nova visão geral substitui a anterior.</li>
+      <li>Seu perfil e as notas do Segundo Cérebro: até você apagar na página, linha por linha e nota por nota, ou apagar a conta. Limpar as conversas com o assistente não mexe neles. Cada coisa guarda as suas 30 notas mais recentes, e uma nota nova além disso tira a mais antiga. As perguntas que ele fez e as suas respostas: até você apagar a conta. A última visão geral: até você desligar a IA na página ou apagar a conta, e cada nova visão geral substitui a anterior. As revisões da semana: as 52 mais recentes, até você apagar a conta.</li>
       <li>Os textos do resumo do dia: 30 dias, depois uma rotina noturna apaga.</li>
       <li>Feedback que você enviou: até você apagar a conta.</li>
       <li>Relatórios de erro: ficam no coletor pelo tempo em que forem úteis para depuração, e não identificam você.</li>
@@ -505,7 +561,8 @@ __NAV__
       de estudos com as fontes, os cartões e as conversas de estudo, suas sessões
       de foco e os passos delas, seus resumos do dia, qualquer provedor de login
       que você conectou, todas as conversas com o assistente, o seu perfil, as
-      notas, as perguntas e as respostas do Segundo Cérebro, o que restar da
+      notas, as perguntas, as respostas e as revisões da semana do Segundo
+      Cérebro, o que restar da
       anotação que o assistente mantinha sobre você, seus feedbacks e os anexos
       deles, e cada
       sessão ativa e token pendente. Não existe prazo de carência, e nada fica
@@ -534,7 +591,7 @@ __NAV__
       <li>Acesso ao que está guardado sobre você.</li>
       <li>Correção do que estiver errado. A maior parte você mesmo edita no app.</li>
       <li>Exclusão, como descrito na seção 9.</li>
-      <li>Uma cópia dos seus dados para levar embora. O app web e o app Android têm exportação na tela de configuração, no mesmo lugar do botão de apagar a conta. Ela devolve um arquivo com seu perfil, os provedores de login que você conectou, categorias, hábitos, tarefas, metas e como elas se aninham, rotinas e o tipo de cada uma, histórico de checks, sessões de foco e os passos que você anotou para elas, seu diário, seu caderno de estudos (páginas, roteiro, cartões e como foi cada revisão, as fontes que você adicionou, conversas de estudo, quizzes e resumos, rascunhos de roteiro), os resumos do dia ainda guardados, feedbacks, a sua página Segundo Cérebro (linhas do perfil, notas, perguntas com as suas respostas, a última visão geral e as chaves das fontes), e suas conversas com o assistente junto com o que restar da anotação que ele mantinha sobre você. O que fica de fora: as fotos diárias das suas rotinas, o texto lido das fontes do seu caderno (as fontes em si estão listadas), tudo que tem forma de credencial como o hash da sua senha e suas sessões abertas, e os arquivos de imagem que você enviou. Conversas anteriores ao armazenamento atual de mensagens saem como texto puro da janela de memória do assistente, e não completas. Peça por e-mail o que o arquivo não cobrir.</li>
+      <li>Uma cópia dos seus dados para levar embora. O app web e o app Android têm exportação na tela de configuração, no mesmo lugar do botão de apagar a conta. Ela devolve um arquivo com seu perfil, os provedores de login que você conectou, categorias, hábitos, tarefas, metas e como elas se aninham, rotinas e o tipo de cada uma, histórico de checks, sessões de foco e os passos que você anotou para elas, seu diário, seu caderno de estudos (páginas, roteiro, cartões e como foi cada revisão, as fontes que você adicionou, conversas de estudo, quizzes e resumos, rascunhos de roteiro), os resumos do dia ainda guardados, feedbacks, a sua página Segundo Cérebro (linhas do perfil, notas, perguntas com as suas respostas, a última visão geral, as revisões da semana, as chaves das fontes e a chave dos e-mails), e suas conversas com o assistente junto com o que restar da anotação que ele mantinha sobre você. O que fica de fora: as fotos diárias das suas rotinas, o texto lido das fontes do seu caderno (as fontes em si estão listadas), tudo que tem forma de credencial como o hash da sua senha e suas sessões abertas, e os arquivos de imagem que você enviou. Conversas anteriores ao armazenamento atual de mensagens saem como texto puro da janela de memória do assistente, e não completas. Peça por e-mail o que o arquivo não cobrir.</li>
       <li>Limitação do tratamento, e oposição ao tratamento baseado em interesse legítimo. Para os e-mails sobre a rotina, isso é a chave nas configurações do app, ou o link de cancelamento no rodapé de qualquer um deles. Sem precisar entrar na conta, e valendo na hora.</li>
       <li>Retirada de qualquer consentimento que você tenha dado, sem afetar o que já aconteceu antes.</li>
     </ul>
