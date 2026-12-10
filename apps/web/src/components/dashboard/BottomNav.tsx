@@ -19,13 +19,13 @@ import {
     Brain,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { openAgentPanel } from "../agent/agentPanelBus";
+import { hasUnreadNote, pendingCount, useInbox } from "../connections/connectionsStore";
 
 type NavItem = { key: string; to: string; Icon: LucideIcon; tutorial?: string };
 
 // Barra do mobile (lg:hidden). Cinco alvos: Hoje, Rotinas, [Assistente],
-// Habits and More. The assistant takes the middle because it is the ONLY way
-// into the agent, and it exists on every authenticated page.
+// Habits and More. The assistant takes the middle because it is where a person
+// starts: the disc opens the chat as a page (/assistant), from every authenticated page.
 const LEFT: NavItem[] = [
     { key: "NavDashboard", to: "/dashboard", Icon: House },
     { key: "Routines", to: "/routines", Icon: CalendarDays, tutorial: "shortcut-routines" },
@@ -61,6 +61,10 @@ const itemClass = ({ isActive }: { isActive: boolean }) =>
 export default function BottomNav() {
     const { t } = useTranslation();
     const [sheetOpen, setSheetOpen] = useState(false);
+    // Same store as the sidebar's badge, the tray and the chat cards.
+    const inbox = useInbox();
+    const waiting = pendingCount(inbox);
+    const assistantBadge = waiting > 0 || hasUnreadNote(inbox);
 
     const renderLink = ({ key, to, Icon, tutorial }: NavItem) => (
         <NavLink key={key} to={to} data-tutorial-id={tutorial} className={itemClass}>
@@ -122,24 +126,41 @@ export default function BottomNav() {
                     {LEFT.map(renderLink)}
 
                     {/* Rises a little above its neighbours and carries a quiet
-                        halo: the assistant is the only target that is not
-                        navigation. `-translate-y` and not a negative margin — a
+                        halo: the assistant is the target the app is built around.
+                        `-translate-y` and not a negative margin — a
                         margin inside a row with `items-end` was reabsorbed by the
-                        alignment and the disc never rose. */}
+                        alignment and the disc never rose.
+
+                        A link now, to the chat as a page. It used to be a button that
+                        opened the sheet over whatever page was showing; the sheet still
+                        exists for the pages that hand the assistant a draft. */}
                     <span className="relative flex h-12 w-12 shrink-0 -translate-y-2.5 items-center justify-center">
                         <span
                             aria-hidden="true"
                             className="pointer-events-none absolute -inset-1.5 rounded-full bg-accent/20 blur-md"
                         />
-                        <button
-                            type="button"
-                            onClick={openAgentPanel}
+                        <NavLink
+                            to="/assistant"
+                            onClick={() => setSheetOpen(false)}
                             data-tutorial-id="agent-fab"
-                            aria-label={t("OpenAssistant")}
+                            aria-label={assistantBadge ? t("NavAssistantWaiting") : t("NavAssistant")}
                             className="relative flex h-12 w-12 items-center justify-center rounded-full bg-accent text-on-accent shadow-lg shadow-accent/40 transition-transform duration-200 active:scale-95"
                         >
                             <Sparkles size={20} aria-hidden="true" />
-                        </button>
+                            {assistantBadge && (
+                                // A number while approvals wait, a bare dot for an unread note.
+                                <span
+                                    aria-hidden="true"
+                                    data-testid="assistant-badge-mobile"
+                                    data-count={waiting}
+                                    className={`absolute -right-0.5 -top-0.5 flex items-center justify-center rounded-full border-2 border-surface bg-danger text-[10px] font-bold leading-none text-on-accent ${
+                                        waiting > 0 ? "h-5 min-w-5 px-1" : "h-3 w-3"
+                                    }`}
+                                >
+                                    {waiting > 0 ? waiting : ""}
+                                </span>
+                            )}
+                        </NavLink>
                     </span>
 
                     {RIGHT.map(renderLink)}

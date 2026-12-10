@@ -1,6 +1,7 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
+import { useLocation } from "react-router-dom";
 import { useReducedMotion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 import type { RootState } from "@beyou/state/rootReducer";
@@ -9,6 +10,9 @@ import { onAgentPanelOpen } from "./agentPanelBus";
 // Lazy: react-markdown and the whole chat surface stay out of the boot
 // bundle until the first FAB click.
 const AgentPanel = lazy(() => import("./AgentPanel"));
+
+/** The chat as a page. There the page is the conversation, and this widget steps aside. */
+export const ASSISTANT_ROUTE = "/assistant";
 
 /**
  * Global AI assistant entry point, mounted once inside ProtectedRoute so it
@@ -23,11 +27,27 @@ function AgentWidget() {
     );
     const [open, setOpen] = useState(false);
     const [hasOpened, setHasOpened] = useState(false);
+    const onAssistantPage = useLocation().pathname === ASSISTANT_ROUTE;
 
     const openPanel = () => {
         setHasOpened(true);
         setOpen(true);
     };
+
+    /**
+     * On /assistant the page is the chat: no bubble, and nothing opens the panel over it.
+     *
+     * Arriving closes the panel and leaves it mounted, so a reply it was still receiving is
+     * not cut off. Leaving unmounts it. The page and the panel each hold their own copy of the
+     * conversation, and after a visit to the page the panel's copy is the old one; unmounted,
+     * its next open reads the list again and resumes the conversation the page just had.
+     */
+    const wasOnAssistantPage = useRef(onAssistantPage);
+    useEffect(() => {
+        if (onAssistantPage) setOpen(false);
+        else if (wasOnAssistantPage.current) setHasOpened(false);
+        wasOnAssistantPage.current = onAssistantPage;
+    }, [onAssistantPage]);
 
     // The bottom bar's centre button is the phone trigger; it asks for the
     // panel through an event because the state lives here.
@@ -36,9 +56,9 @@ function AgentWidget() {
     // during onboarding used to set `open` silently, and the chat popped by
     // itself the moment the tutorial finished. Mirrors the native widget.
     useEffect(() => {
-        if (!isTutorialCompleted) return;
+        if (!isTutorialCompleted || onAssistantPage) return;
         return onAgentPanelOpen(openPanel);
-    }, [isTutorialCompleted]);
+    }, [isTutorialCompleted, onAssistantPage]);
 
     // Hidden until onboarding finishes: the tutorial (manual or AI) should own
     // the user's attention, and the AI wizard already covers assisted setup.
@@ -54,8 +74,9 @@ function AgentWidget() {
                 </Suspense>
             )}
 
-            {/* The FAB hides while the panel is open so the chat owns that corner. */}
-            {!open && (
+            {/* The FAB hides while the panel is open so the chat owns that corner, and on
+                /assistant, where the page already is the chat. */}
+            {!open && !onAssistantPage && (
                 <button
                     type="button"
                     aria-label={t("OpenAssistant")}
