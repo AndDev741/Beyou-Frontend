@@ -44,6 +44,13 @@ export const READ_TOOLS: ReadonlySet<string> = new Set([
   // Shows a diagram in the chat and saves nothing. The segment carries the diagram, and both
   // apps draw it as a card (see DIAGRAM_TOOLS) before this set is ever asked.
   'showDiagram',
+  // Outside apps. Reading Google Calendar or Gmail changes nothing there or here, and the
+  // approval queue is read the same way. `getGoogleCalendar` has "Calendar" in its name and
+  // would otherwise be sent to Beyou's own calendar page as if something had been written.
+  'getGoogleCalendar',
+  'searchGmail',
+  'readGmailMessage',
+  'getPendingApprovals',
 ]);
 
 /**
@@ -91,6 +98,22 @@ export const FOCUS_TOOLS: ReadonlySet<string> = new Set([
  * out on purpose: neither has a screen to check, so they render as a chip.
  */
 export const SECOND_BRAIN_TOOLS: ReadonlySet<string> = new Set(['rememberAboutUser', 'rememberAboutItem']);
+
+/**
+ * Tools that do nothing yet: they put a Google Calendar event or an email in the approval queue
+ * and return. Their segment carries an `approvalId`, and both apps draw the approval card for it
+ * (Approve / Reject) before the chip-or-card split is ever asked.
+ *
+ * They have no screen to link to, on purpose. Nothing was written, so a card saying "Calendar"
+ * would send the person to look for an event that is still waiting for them, and
+ * `queueGoogleCalendarEvent` matches /Calendar/ below. Without an `approvalId` (a failed call,
+ * an older server) they fall back to a chip.
+ */
+export const APPROVAL_TOOLS: ReadonlySet<string> = new Set(['queueGoogleCalendarEvent', 'queueEmail']);
+
+export function isApprovalTool(tool: string | undefined): boolean {
+  return !!tool && APPROVAL_TOOLS.has(tool);
+}
 
 /** The screens a write card can link to. Each app maps these to its own icon. */
 export type ToolDestinationKey =
@@ -148,6 +171,8 @@ export function toolDestination(tool: string | undefined): ToolDestination | nul
   // this keeps the function honest on its own, because `getItemMicroTasks` matches /Task/ and
   // would otherwise answer "/tasks" to anyone who asked it directly.
   if (READ_TOOLS.has(tool)) return null;
+  // Queued, not done: there is nothing on any page to check yet.
+  if (APPROVAL_TOOLS.has(tool)) return null;
   if (SECOND_BRAIN_TOOLS.has(tool)) return SCREENS.secondBrain;
   if (FOCUS_TOOLS.has(tool)) return SCREENS.focus;
   if (ROUTINE_ITEM_TOOLS.has(tool)) return SCREENS.routines;
@@ -166,4 +191,5 @@ export const KNOWN_TOOLS: readonly string[] = [
   ...ROUTINE_ITEM_TOOLS,
   ...FOCUS_TOOLS,
   ...SECOND_BRAIN_TOOLS,
+  ...APPROVAL_TOOLS,
 ];

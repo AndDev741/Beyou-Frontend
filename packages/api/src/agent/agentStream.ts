@@ -11,6 +11,8 @@ export interface AgentToolEvent {
     error?: string;
     /** Frontend domains touched by the tool — what to refetch. */
     domains?: string[];
+    /** Set when the tool queued something for the person's OK: the chat draws that approval. */
+    approvalId?: string;
 }
 
 /**
@@ -117,6 +119,7 @@ function dispatchEvent(piece: string, handlers: AgentStreamHandlers) {
                     status: data.status === 'started' ? 'started' : 'finished',
                     error: typeof data.error === 'string' ? data.error : undefined,
                     domains: Array.isArray(data.domains) ? (data.domains as string[]) : undefined,
+                    approvalId: typeof data.approvalId === 'string' ? data.approvalId : undefined,
                 });
             } else {
                 getLogger().error('agentStream: malformed tool event');

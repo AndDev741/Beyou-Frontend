@@ -84,6 +84,26 @@ describe('createSseParser', () => {
         });
     });
 
+    /**
+     * A tool that queued something for the person's OK says which approval it made. Without the
+     * id the chat has no card to draw until the turn ends, and a number is not an id.
+     */
+    test('a tool event carries the approval it queued', () => {
+        const handlers = makeHandlers();
+        const parse = createSseParser(handlers);
+
+        parse('event: tool\ndata: {"tool":"queueEmail","status":"finished","domains":["approvals"],"approvalId":"a-1"}\n\n');
+        parse('event: tool\ndata: {"tool":"queueEmail","status":"finished","approvalId":7}\n\n');
+
+        expect(handlers.onTool).toHaveBeenNthCalledWith(1, {
+            tool: 'queueEmail',
+            status: 'finished',
+            domains: ['approvals'],
+            approvalId: 'a-1',
+        });
+        expect(vi.mocked(handlers.onTool).mock.calls[1][0].approvalId).toBeUndefined();
+    });
+
     test('error events dispatch the key', () => {
         const handlers = makeHandlers();
         const parse = createSseParser(handlers);

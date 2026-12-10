@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+    APPROVAL_TOOLS,
     FOCUS_TOOLS,
     KNOWN_TOOLS,
     READ_TOOLS,
     ROUTINE_ITEM_TOOLS,
     SECOND_BRAIN_TOOLS,
+    isApprovalTool,
     isDiagramTool,
     isReadTool,
     toolDestination,
@@ -96,6 +98,32 @@ describe('the shared agent tool registry', () => {
     it('shows reading the Second Brain week as a chip', () => {
         expect(isReadTool('readSecondBrainWeek')).toBe(true);
         expect(toolDestination('readSecondBrainWeek')).toBeNull();
+    });
+
+    /**
+     * Reading Google changes nothing anywhere. `getGoogleCalendar` is the trap: its name matches
+     * /Calendar/, and as a write it would link to Beyou's own calendar page.
+     */
+    it('shows reading Google Calendar, Gmail and the approval queue as chips', () => {
+        for (const tool of ['getGoogleCalendar', 'searchGmail', 'readGmailMessage', 'getPendingApprovals']) {
+            expect(isReadTool(tool)).toBe(true);
+            expect(toolDestination(tool)).toBeNull();
+        }
+    });
+
+    /**
+     * Queued is not done. The chat draws the approval card from the segment's `approvalId`; a
+     * link to a page would send the person to look for an event that is still waiting for them.
+     */
+    it('gives the two tools that queue an outside action no page to link to', () => {
+        expect([...APPROVAL_TOOLS].sort()).toEqual(['queueEmail', 'queueGoogleCalendarEvent']);
+        for (const tool of APPROVAL_TOOLS) {
+            expect(isApprovalTool(tool)).toBe(true);
+            expect(isReadTool(tool)).toBe(false);
+            expect(toolDestination(tool)).toBeNull();
+        }
+        expect(isApprovalTool('createCalendarTask')).toBe(false);
+        expect(isApprovalTool(undefined)).toBe(false);
     });
 
     /**
