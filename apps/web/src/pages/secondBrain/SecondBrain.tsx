@@ -23,6 +23,8 @@ import ProfileBlock from "../../components/secondBrain/ProfileBlock";
 import OldNoteBlock from "../../components/secondBrain/OldNoteBlock";
 import MemoryBlock from "../../components/secondBrain/MemoryBlock";
 import SourcesBlock from "../../components/secondBrain/SourcesBlock";
+import Block from "../../components/secondBrain/Block";
+import ConnectedApps from "../../components/connections/ConnectedApps";
 import { useSecondBrain } from "../../components/secondBrain/useSecondBrain";
 
 /**
@@ -231,6 +233,18 @@ export default function SecondBrain() {
                                     aiInUse={secondBrainAiInUse(overview)}
                                     onTurnAiOff={brain.turnAiOff}
                                 />
+                            </motion.div>
+                            {/* Under the six switches, and apart from them: those say what Second
+                                Brain reads from Beyou, these say what the assistant may do outside
+                                it. The same block opens from the assistant page. */}
+                            <motion.div className="order-[13] lg:order-none" {...rise(12)}>
+                                <Block
+                                    title={t("ConnectionsTitle")}
+                                    hint={t("ConnectionsIntro")}
+                                    testId="second-brain-connected-apps"
+                                >
+                                    <ConnectedApps note={t("ConnectionsSecondBrainNote")} />
+                                </Block>
                             </motion.div>
                         </div>
                     </div>
