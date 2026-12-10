@@ -2848,6 +2848,8 @@
   "SecondBrainVerdictDrifting": "Drifting",
   "SecondBrainVerdictTooEarly": "Too early to tell",
   "SecondBrainPrivacyNotice": "The overview, the weekly review's paragraph and some of the questions are written by an external AI provider, from the sources switched on below, your profile lines, the notes Beyou keeps and your answers. Once you start, the review's paragraph is written each week even with this page closed.",
+  "AgentMobileBackToChat": "Back to the conversation",
+  "GoogleReturnMobileBack": "Back",
   "SecondBrainMobileBack": "Back",
   "SecondBrainQuestionKindDrift": "Drifting",
   "SecondBrainDriftTitle": "What you're drifting from",
