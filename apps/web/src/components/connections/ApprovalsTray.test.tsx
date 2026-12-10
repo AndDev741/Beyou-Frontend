@@ -1,0 +1,244 @@
+/**
+ * "Waiting for you": the queue of things the assistant wants to do outside Beyou.
+ *
+ * Nothing in this queue runs until a person says yes, and the yes runs it at Google before the
+ * server answers. So what these tests hold is what the person is told afterwards: that it went
+ * through, that it did not and why, or that it is held until something is fixed.
+ */
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { toast } from "react-toastify";
+import {
+    approveApproval,
+    getAgentHome,
+    getApprovals,
+    rejectApproval,
+} from "@beyou/api/connections/connectionsApi";
+import type { Approval } from "@beyou/types/connections/connections";
+import { renderWithProviders } from "../../test/test-utils";
+import { eventApproval, homeOf, mailApproval, taskApproval } from "../../test/connectionsFixtures";
+import ApprovalsTray from "./ApprovalsTray";
+import { getConnectionsState, resetConnectionsStore } from "./connectionsStore";
+
+vi.mock("@beyou/api/connections/connectionsApi", () => ({
+    getApprovals: vi.fn(),
+    getAgentHome: vi.fn(),
+    approveApproval: vi.fn(),
+    rejectApproval: vi.fn(),
+}));
+vi.mock("react-toastify", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
+
+const queue = (pending: Approval[], recent: Approval[] = []) => {
+    vi.mocked(getApprovals).mockResolvedValue({ success: { pending, recent } });
+    vi.mocked(getAgentHome).mockResolvedValue({ success: homeOf(pending.length) });
+};
+
+const card = (id: string) => {
+    const found = screen.getAllByTestId("approval-card").find((item) => item.getAttribute("data-approval-id") === id);
+    if (!found) throw new Error(`no approval card for ${id}`);
+    return found;
+};
+
+beforeEach(() => {
+    vi.clearAllMocks();
+    resetConnectionsStore();
+});
+
+describe("ApprovalsTray", () => {
+    it("draws nothing while the queue and the recent list are both empty", async () => {
+        queue([]);
+        const { container } = renderWithProviders(<ApprovalsTray />);
+
+        await waitFor(() => expect(getConnectionsState().approvals).not.toBeNull());
+        expect(container).toBeEmptyDOMElement();
+    });
+
+    it("counts what is waiting and shows each proposal with the detail a person decides on", async () => {
+        queue([mailApproval(), eventApproval(), taskApproval()]);
+        renderWithProviders(<ApprovalsTray />);
+
+        const title = await screen.findByTestId("approvals-tray-title");
+        expect(title).toHaveAttribute("data-count", "3");
+        expect(screen.getAllByTestId("approval-card")).toHaveLength(3);
+
+        const mail = within(card("ap-mail"));
+        expect(mail.getByText("ApprovalKindGMAIL_SEND")).toBeInTheDocument();
+        expect(mail.getByText("ana@example.com")).toBeInTheDocument();
+        expect(mail.getByText("Thursday")).toBeInTheDocument();
+        expect(mail.getByText("You asked me to confirm Thursday.")).toBeInTheDocument();
+
+        expect(within(card("ap-event")).getByText("Rua Augusta 100")).toBeInTheDocument();
+        // A proposal from the assistant's own pass says so: nobody asked for it in a chat.
+        expect(within(card("ap-task")).getByText("ApprovalFromPass")).toBeInTheDocument();
+        expect(within(card("ap-mail")).queryByText("ApprovalFromPass")).not.toBeInTheDocument();
+    });
+
+    /** An email is never approved on its subject alone: the whole text is one press away. */
+    it("keeps an email's text folded until it is asked for", async () => {
+        queue([mailApproval()]);
+        renderWithProviders(<ApprovalsTray />);
+
+        const toggle = await screen.findByTestId("approval-body-toggle");
+        expect(screen.queryByTestId("approval-body")).not.toBeInTheDocument();
+        expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+        fireEvent.click(toggle);
+
+        expect(screen.getByTestId("approval-body")).toHaveTextContent("Hi Ana, Thursday works for me.");
+        expect(toggle).toHaveAttribute("aria-expanded", "true");
+    });
+
+    it("approves: the card stays where it was pressed, says done and links to the result", async () => {
+        queue([eventApproval(), mailApproval()]);
+        vi.mocked(approveApproval).mockResolvedValue({
+            success: eventApproval({ status: "DONE", link: "https://calendar.google.com/event?eid=1" }),
+        });
+        renderWithProviders(<ApprovalsTray />);
+
+        fireEvent.click(within(await waitFor(() => card("ap-event"))).getByTestId("approval-approve"));
+
+        await waitFor(() => expect(card("ap-event")).toHaveAttribute("data-status", "DONE"));
+        expect(approveApproval).toHaveBeenCalledWith("ap-event", expect.any(Function));
+        expect(rejectApproval).not.toHaveBeenCalled();
+
+        const done = within(card("ap-event"));
+        expect(done.getByTestId("approval-status")).toHaveTextContent("ApprovalStatusDONE");
+        expect(done.getByTestId("approval-link")).toHaveAttribute("href", "https://calendar.google.com/event?eid=1");
+        expect(done.queryByTestId("approval-approve")).not.toBeInTheDocument();
+        expect(done.queryByTestId("approval-reject")).not.toBeInTheDocument();
+
+        // Still first, above the one that is still waiting, and the count is the one left.
+        expect(screen.getAllByTestId("approval-card")[0]).toBe(card("ap-event"));
+        expect(screen.getByTestId("approvals-tray-title")).toHaveAttribute("data-count", "1");
+        expect(getConnectionsState().home?.pendingApprovals).toBe(1);
+    });
+
+    it("rejects: nothing runs, and the card says it was rejected", async () => {
+        queue([mailApproval()]);
+        vi.mocked(rejectApproval).mockResolvedValue({ success: mailApproval({ status: "REJECTED" }) });
+        renderWithProviders(<ApprovalsTray />);
+
+        fireEvent.click(await screen.findByTestId("approval-reject"));
+
+        await waitFor(() => expect(card("ap-mail")).toHaveAttribute("data-status", "REJECTED"));
+        expect(rejectApproval).toHaveBeenCalledWith("ap-mail", expect.any(Function));
+        expect(approveApproval).not.toHaveBeenCalled();
+        expect(screen.getByTestId("approval-status")).toHaveTextContent("ApprovalStatusREJECTED");
+        expect(screen.queryByTestId("approval-error")).not.toBeInTheDocument();
+        expect(screen.getByTestId("approvals-tray-title")).toHaveAttribute("data-count", "0");
+    });
+
+    /**
+     * A failed approval is an answer, not a refused request: the approval comes back FAILED
+     * with the server's reason as a key. The card reads that key through the locale files and
+     * stays on screen, because a toast that fades is no place to learn an email was not sent.
+     */
+    it("says why an approved action did not go through, and offers no second try", async () => {
+        queue([mailApproval()]);
+        vi.mocked(approveApproval).mockResolvedValue({
+            success: mailApproval({ status: "FAILED", errorKey: "GOOGLE_REQUEST_FAILED" }),
+        });
+        renderWithProviders(<ApprovalsTray />);
+
+        fireEvent.click(await screen.findByTestId("approval-approve"));
+
+        const error = await screen.findByTestId("approval-error");
+        expect(error).toHaveAttribute("role", "alert");
+        expect(error).toHaveTextContent("ApprovalFailedDetail");
+        expect(error).toHaveTextContent("GOOGLE_REQUEST_FAILED");
+        expect(card("ap-mail")).toHaveAttribute("data-status", "FAILED");
+        expect(screen.getByTestId("approval-status")).toHaveTextContent("ApprovalStatusFAILED");
+        expect(screen.queryByTestId("approval-approve")).not.toBeInTheDocument();
+        expect(screen.queryByTestId("approval-reject")).not.toBeInTheDocument();
+        expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    /**
+     * Approving can come back still PENDING with a reason: nothing ran because Google is not
+     * connected, or a permission is missing. That is not final. The card says what is in the
+     * way and keeps both buttons, so the person can fix it and press Approve again.
+     */
+    it("holds an approval that could not run yet, with the reason and both buttons", async () => {
+        queue([eventApproval()]);
+        vi.mocked(approveApproval)
+            .mockResolvedValueOnce({ success: eventApproval({ errorKey: "CONNECTION_CONSENT_NEEDED" }) })
+            .mockResolvedValueOnce({ success: eventApproval({ status: "DONE", link: "https://calendar.google.com/x" }) });
+        renderWithProviders(<ApprovalsTray />);
+
+        fireEvent.click(await screen.findByTestId("approval-approve"));
+
+        const error = await screen.findByTestId("approval-error");
+        expect(error).toHaveTextContent("ApprovalBlockedDetail");
+        expect(error).toHaveTextContent("CONNECTION_CONSENT_NEEDED");
+        expect(card("ap-event")).toHaveAttribute("data-status", "PENDING");
+        expect(screen.getByTestId("approval-approve")).toBeEnabled();
+        expect(screen.getByTestId("approval-reject")).toBeEnabled();
+        // Still waiting, so still counted.
+        expect(screen.getByTestId("approvals-tray-title")).toHaveAttribute("data-count", "1");
+        expect(getConnectionsState().home?.pendingApprovals).toBe(1);
+
+        fireEvent.click(screen.getByTestId("approval-approve"));
+
+        await waitFor(() => expect(card("ap-event")).toHaveAttribute("data-status", "DONE"));
+        expect(approveApproval).toHaveBeenCalledTimes(2);
+        expect(screen.queryByTestId("approval-error")).not.toBeInTheDocument();
+    });
+
+    it("shows the reason on a held approval that arrives that way in the queue", async () => {
+        queue([mailApproval({ errorKey: "CONNECTION_NOT_CONNECTED" })]);
+        renderWithProviders(<ApprovalsTray />);
+
+        expect(await screen.findByTestId("approval-error")).toHaveTextContent("CONNECTION_NOT_CONNECTED");
+        expect(screen.getByTestId("approval-approve")).toBeEnabled();
+        expect(screen.getByTestId("approval-reject")).toBeEnabled();
+    });
+
+    /**
+     * The server refusing the request is the other kind of failure: the approval on screen was
+     * already decided elsewhere, or it expired. The queue is read again, so the card stops
+     * offering buttons that can only fail.
+     */
+    it("reads the queue again when the server says the card on screen is out of date", async () => {
+        queue([mailApproval()]);
+        vi.mocked(approveApproval).mockResolvedValue({ error: { errorKey: "APPROVAL_CLOSED" } });
+        renderWithProviders(<ApprovalsTray />);
+
+        const approve = await screen.findByTestId("approval-approve");
+        vi.mocked(getApprovals).mockResolvedValue({
+            success: { pending: [], recent: [mailApproval({ status: "DONE", link: null })] },
+        });
+        fireEvent.click(approve);
+
+        await waitFor(() => expect(card("ap-mail")).toHaveAttribute("data-status", "DONE"));
+        expect(toast.error).toHaveBeenCalledTimes(1);
+        expect(getApprovals).toHaveBeenCalledTimes(2);
+    });
+
+    it("keeps what was decided before this visit folded under 'recent'", async () => {
+        queue([mailApproval()], [eventApproval({ status: "EXPIRED" })]);
+        renderWithProviders(<ApprovalsTray />);
+
+        const toggle = await screen.findByTestId("approvals-recent-toggle");
+        expect(screen.getAllByTestId("approval-card")).toHaveLength(1);
+
+        fireEvent.click(toggle);
+
+        const recent = within(screen.getByTestId("approvals-recent"));
+        expect(recent.getByTestId("approval-card")).toHaveAttribute("data-approval-id", "ap-event");
+        expect(recent.getByText("ApprovalExpiredDetail")).toBeInTheDocument();
+    });
+
+    it("says the queue could not be read, and reads it again on request", async () => {
+        vi.mocked(getApprovals).mockResolvedValue({ error: { message: "down" } });
+        vi.mocked(getAgentHome).mockResolvedValue({ error: { message: "down" } });
+        renderWithProviders(<ApprovalsTray />);
+
+        const failed = await screen.findByTestId("approvals-failed");
+        expect(failed).toHaveTextContent("ApprovalsLoadFailed");
+
+        queue([mailApproval()]);
+        fireEvent.click(within(failed).getByRole("button", { name: "TryAgain" }));
+
+        expect(await screen.findByTestId("approval-card")).toBeInTheDocument();
+        expect(screen.queryByTestId("approvals-failed")).not.toBeInTheDocument();
+    });
+});
