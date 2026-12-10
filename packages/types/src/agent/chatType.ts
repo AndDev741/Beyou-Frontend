@@ -25,6 +25,8 @@ export interface agentSegment {
     /** type === 'tool', addStudyDiagram: the page the diagram went to. */
     pageId?: string;
     pageTitle?: string;
+    /** A tool that queued something for the person's OK: the id of that approval. */
+    approvalId?: string;
 }
 
 export interface agentMessage {
