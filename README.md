@@ -104,6 +104,10 @@ repository.
 - **AI assistant** — a streaming chat whose tools call the same API the buttons do, so it passes the
   same ownership checks and validation. It can read your mood levels. It cannot read your journal.
   It can put a task on your calendar, and the calendar on screen picks it up without a reload.
+  On the web it has a page of its own, `/assistant`, where signing in lands once the tutorial is
+  done. Connect Google there and it can read your calendar and your mail, each one only as far as
+  you allow. Whatever it wants to do in Google, such as a new event or an email, waits in a queue
+  on that page until you approve it.
 - **Theming & i18n as data** — two bases × five accent packs as design tokens, plus `en`/`pt`
   resources, shared across both apps.
 - **Type-safe backend contract** — backend types are generated from the OpenAPI spec and guarded
