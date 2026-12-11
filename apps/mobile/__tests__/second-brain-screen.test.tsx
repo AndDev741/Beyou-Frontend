@@ -70,6 +70,8 @@ jest.mock('@beyou/api', () => ({
   updateNotificationPreferences: jest.fn(),
 }));
 jest.mock('../src/ui/agent/agentPanelBus', () => ({ openAgentPanelWithDraft: jest.fn() }));
+// The Connected apps block under the source switches reads these.
+jest.mock('@beyou/api/connections/connectionsApi');
 
 import { StrictMode } from 'react';
 import { Alert, StyleSheet } from 'react-native';
@@ -97,6 +99,7 @@ import {
   updateNotificationPreferences,
   writeSecondBrainReview,
 } from '@beyou/api';
+import { getAgentHome, getApprovals, getConnections } from '@beyou/api/connections/connectionsApi';
 import { refreshSecondBrain } from '@beyou/state';
 import { tutorialCompletedEnter } from '@beyou/state/user/perfilSlice';
 import {
@@ -123,6 +126,7 @@ import { BeyouThemeProvider } from '../src/theme/ThemeProvider';
 import { openAgentPanelWithDraft } from '../src/ui/agent/agentPanelBus';
 import { useSecondBrain } from '../src/secondBrain/useSecondBrain';
 import SecondBrainScreen from '../app/(app)/second-brain';
+import { connected, home, notConnected, queue } from './fixtures/connections';
 
 const mocked = {
   get: getSecondBrain as jest.Mock,
@@ -504,6 +508,10 @@ beforeEach(() => {
   mocked.writeReview.mockReset().mockResolvedValue({ success: null });
   mocked.reviews.mockReset().mockResolvedValue({ success: [] });
   mocked.seen.mockReset().mockResolvedValue({ success: true });
+  // What the Connected apps block reads as it mounts.
+  (getConnections as jest.Mock).mockReset().mockResolvedValue({ success: notConnected });
+  (getApprovals as jest.Mock).mockReset().mockResolvedValue({ success: queue() });
+  (getAgentHome as jest.Mock).mockReset().mockResolvedValue({ success: home() });
 });
 
 afterEach(() => {
@@ -2233,6 +2241,49 @@ describe("the assistant's old note", () => {
     expect(mocked.clearOldNote).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId('second-brain-old-note')).toBeNull();
     alert.mockRestore();
+  });
+});
+
+/**
+ * The apps the assistant may use sit under the six source switches, and are not one of them:
+ * the switches decide what this page reads, the levels decide what the assistant may use in a
+ * chat. The block says so, since the two look alike.
+ */
+describe('connected apps under the source switches', () => {
+  it('draws the block last, after the sources, with the line that tells the two apart', async () => {
+    (getConnections as jest.Mock).mockResolvedValue({ success: connected({ gmail: 'ACT' }) });
+    mockLoad(overview());
+    await renderScreen();
+
+    const block = await screen.findByTestId('second-brain-connected-apps');
+    await waitFor(() => expect(within(block).getByTestId('connections-account')).toHaveTextContent('Connected as person@gmail.com'));
+    expect(
+      within(block).getByText('These are for the assistant in chat. The switches above still decide what Second Brain reads.'),
+    ).toBeTruthy();
+    expect(within(block).getByTestId('connections-level-GMAIL-ACT')).toBeSelected();
+
+    const order = screen
+      .getAllByTestId(/^second-brain-(memory|sources|connected-apps)$/)
+      .map((item) => item.props.testID);
+    expect(order).toEqual(['second-brain-memory', 'second-brain-sources', 'second-brain-connected-apps']);
+    expect(getConnections).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the source switches as they were, whatever the assistant may use', async () => {
+    mockLoad(overview());
+    await renderScreen();
+
+    await screen.findByTestId('second-brain-connected-apps');
+    for (const source of SECOND_BRAIN_SOURCES) expect(switchOf(source)).toBeTruthy();
+    expect(mocked.setSource).not.toHaveBeenCalled();
+  });
+
+  it('is not drawn while the page is still loading', async () => {
+    mocked.get.mockReturnValue(new Promise(() => {}));
+    await renderScreen();
+
+    expect(screen.queryByTestId('second-brain-connected-apps')).toBeNull();
+    expect(getConnections).not.toHaveBeenCalled();
   });
 });
 
