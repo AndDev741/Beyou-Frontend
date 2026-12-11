@@ -1,8 +1,8 @@
 /**
  * The assistant sheet, now that the assistant reaches outside Beyou.
  *
- * On the web these sit on the assistant page next to the chat. A phone has no room next to
- * anything, so the sheet has two more panes: what waits for the person's OK, and the
+ * On the web these sit in the assistant's panel, above the thread and behind a header button.
+ * A phone has less room, so the sheet has two more panes: what waits for the person's OK, and the
  * connected apps. The conversation itself says, in one row each and only while it is true,
  * that Google was just connected, that a note was left, and that something waits.
  *
@@ -593,5 +593,61 @@ describe('an older conversation that queued something', () => {
     await waitFor(() => expect(screen.getByText('Routines checked')).toBeTruthy());
 
     expect(approvals).toHaveBeenCalledTimes(1);
+  });
+});
+
+/**
+ * The server's hints once linked `/assistant` for the queue and for the connected apps, when
+ * the web had a page by that name. The phone never had that screen, so the link used to close
+ * the sheet and push a route nobody answers. It means this sheet, so it stays in it.
+ */
+describe('a reply that links the assistant itself', () => {
+  const reply = (label: string) => ({
+    success: [{ role: 'ASSISTANT', segments: [{ type: 'text', text: `See [${label}](/assistant).` }] }],
+  });
+
+  beforeEach(() => {
+    chats.getAgentChats.mockResolvedValue({ success: [chat('c1', 'Reply to Ana')] });
+  });
+
+  it('shows the queue while something waits, without leaving the sheet', async () => {
+    serve({ lists: queue([mailApproval()]) });
+    chats.getAgentMessages.mockResolvedValue(reply('Waiting for you'));
+    await mount();
+    await open();
+
+    await act(async () => {
+      fireEvent.press(await screen.findByText('Waiting for you'));
+    });
+
+    expect(within(screen.getByTestId('agent-waiting-pane')).getByTestId('approval-card-mail-1')).toBeTruthy();
+    expect(mockRouterPush).not.toHaveBeenCalled();
+  });
+
+  it('shows the connected apps when nothing waits', async () => {
+    chats.getAgentMessages.mockResolvedValue(reply('Connected apps'));
+    await mount();
+    await open();
+
+    await act(async () => {
+      fireEvent.press(await screen.findByText('Connected apps'));
+    });
+
+    expect(screen.getByTestId('agent-apps-pane')).toBeTruthy();
+    expect(mockRouterPush).not.toHaveBeenCalled();
+  });
+
+  it('still closes the sheet and goes there for any other page', async () => {
+    chats.getAgentMessages.mockResolvedValue({
+      success: [{ role: 'ASSISTANT', segments: [{ type: 'text', text: 'See [your routines](/routines).' }] }],
+    });
+    await mount();
+    await open();
+
+    await act(async () => {
+      fireEvent.press(await screen.findByText('your routines'));
+    });
+
+    expect(mockRouterPush).toHaveBeenCalledWith('/routines');
   });
 });

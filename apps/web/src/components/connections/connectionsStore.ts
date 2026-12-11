@@ -23,9 +23,9 @@ import { leaveTo } from "../../utils/leaveTo";
  * What the assistant has outside the conversation: the approval queue, the "home" summary
  * (how many are waiting, the state of its own pass) and the connected apps.
  *
- * One store for all of it because four places read it at once and have to agree: the tray on
- * the assistant page, the approval cards inside a chat, the Connected apps block (also on the
- * Second Brain page) and the count on the Assistant item of the sidebar and the bottom bar.
+ * One store for all of it because four places read it at once and have to agree: the tray in
+ * the assistant's panel, the approval cards inside a chat, the Connected apps block (also on the
+ * Second Brain page) and the count on the assistant's bubble and on the bottom bar's button.
  * With a copy in each, approving a card in the chat would leave the tray and the badge showing
  * it for the rest of the visit.
  *

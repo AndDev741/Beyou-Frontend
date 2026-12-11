@@ -156,7 +156,7 @@ type ApprovalCardProps = {
 /**
  * One thing the assistant wants to do outside Beyou, waiting for a yes or a no.
  *
- * The same card in the tray on the assistant page and inside the conversation that queued it,
+ * The same card in the tray above the thread and inside the conversation that queued it,
  * reading the same store, so deciding in one place settles the other. Once decided it keeps
  * its place and says how it ended: done with a link, rejected, expired, or failed with the
  * reason.

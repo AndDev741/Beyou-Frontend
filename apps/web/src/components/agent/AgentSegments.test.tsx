@@ -230,8 +230,8 @@ describe("diagram tools", () => {
 
 /**
  * A tool that queued something for the person's OK. The segment carries only the id of the
- * approval; the card is whatever the queue says about it now, in the store the tray on the
- * assistant page and the count on the nav read too.
+ * approval; the card is whatever the queue says about it now, in the store the tray in the
+ * assistant's panel and the count on the bubble read too.
  */
 describe("a tool that queued an approval", () => {
     const queued = (over: Partial<agentSegment> = {}) =>

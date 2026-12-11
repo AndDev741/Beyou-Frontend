@@ -1,7 +1,6 @@
 // functions
 import loginRequest from "./request/loginRequest";
 import { hydratePerfil } from "../user/hydratePerfil";
-import { landingRoute } from "./landingRoute";
 // types
 import { TFunction } from "i18next";
 import { Dispatch, UnknownAction } from "@reduxjs/toolkit";
@@ -29,7 +28,7 @@ export default async function handleLogin(
     if (response.success) {
         const data = response.success as UserType;
         hydratePerfil(dispatch, data);
-        navigate(landingRoute(data));
+        navigate("/dashboard");
         return null;
     }
     return t("UnknownError");

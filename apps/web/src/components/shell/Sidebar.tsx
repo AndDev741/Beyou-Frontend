@@ -17,17 +17,13 @@ import {
     PanelLeft,
     StickyNote,
     Brain,
-    Sparkles,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { RootState } from "@beyou/state/rootReducer";
 import BrandMark from "../brand/BrandMark";
 import { resolvePhotoUrl } from "../../services/photoUrl";
-import { hasUnreadNote, pendingCount, useInbox } from "../connections/connectionsStore";
 
 type Item = { key: string; to: string; Icon: LucideIcon; tutorial?: string };
-
-const ASSISTANT_ROUTE = "/assistant";
 
 /**
  * Order confirmed in the mockup: Today, Categories, Habits, Tasks, Routines,
@@ -35,9 +31,6 @@ const ASSISTANT_ROUTE = "/assistant";
  * goal is why.
  */
 const MAIN: Item[] = [
-    // First: the chat is where a person starts, and where signing in lands. It carries a
-    // count while the assistant has something waiting for a yes or a no.
-    { key: "NavAssistant", to: ASSISTANT_ROUTE, Icon: Sparkles },
     { key: "NavDashboard", to: "/dashboard", Icon: House },
     // Right under Today: Today is the day, this is the life the day belongs to.
     { key: "SecondBrain", to: "/second-brain", Icon: Brain },
@@ -75,11 +68,6 @@ const STORAGE_KEY = "beyou-sidebar-collapsed";
 export default function Sidebar() {
     const { t } = useTranslation();
     const perfil = useSelector((state: RootState) => state.perfil);
-    // What is waiting in the assistant: approvals to decide, or a note nobody opened. Read
-    // from the store the tray and the chat cards use, so the number here is theirs.
-    const inbox = useInbox();
-    const waiting = pendingCount(inbox);
-    const assistantBadge = waiting > 0 || hasUnreadNote(inbox);
     // Guarded like every sibling write: a browser with storage blocked throws
     // SecurityError here, and an unguarded read in the initializer takes down
     // every authenticated page through the error boundary.
@@ -103,49 +91,30 @@ export default function Sidebar() {
         });
     };
 
-    const renderItem = ({ key, to, Icon, tutorial }: Item) => {
-        const badge = to === ASSISTANT_ROUTE && assistantBadge;
-        return (
-            <NavLink
-                key={key}
-                to={to}
-                data-tutorial-id={tutorial}
-                title={collapsed ? t(key) : undefined}
-                // With something waiting the link says so. The name still starts with
-                // "Assistant", which is how a test or a voice command finds it.
-                aria-label={badge ? t("NavAssistantWaiting") : undefined}
-                className={({ isActive }) =>
-                    `relative flex items-center gap-3 rounded-control px-3 py-2 text-sm font-semibold transition-colors duration-200 ${
-                        isActive
-                            ? "bg-accent-soft text-accent"
-                            : "text-text-2 hover:bg-surface-2 hover:text-text"
-                    } ${collapsed ? "justify-center px-0" : ""}`
-                }
-            >
-                {({ isActive }) => (
-                    <>
-                        <Icon size={18} className={isActive ? "text-accent" : "text-text-3"} aria-hidden="true" />
-                        {/* Collapsed, the label leaves the flow but stays in the DOM: e2e
-                            selects the links by accessible name. */}
-                        <span className={collapsed ? "sr-only" : ""}>{t(key)}</span>
-                        {badge && (
-                            // A number while approvals wait, a bare dot for an unread note.
-                            <span
-                                aria-hidden="true"
-                                data-testid="assistant-badge"
-                                data-count={waiting}
-                                className={`flex items-center justify-center rounded-full bg-accent text-[10.5px] font-bold leading-none text-on-accent ${
-                                    collapsed ? "absolute right-1.5 top-1" : "ml-auto"
-                                } ${waiting > 0 ? "h-[18px] min-w-[18px] px-1" : "h-2 w-2"}`}
-                            >
-                                {waiting > 0 ? waiting : ""}
-                            </span>
-                        )}
-                    </>
-                )}
-            </NavLink>
-        );
-    };
+    const renderItem = ({ key, to, Icon, tutorial }: Item) => (
+        <NavLink
+            key={key}
+            to={to}
+            data-tutorial-id={tutorial}
+            title={collapsed ? t(key) : undefined}
+            className={({ isActive }) =>
+                `flex items-center gap-3 rounded-control px-3 py-2 text-sm font-semibold transition-colors duration-200 ${
+                    isActive
+                        ? "bg-accent-soft text-accent"
+                        : "text-text-2 hover:bg-surface-2 hover:text-text"
+                } ${collapsed ? "justify-center px-0" : ""}`
+            }
+        >
+            {({ isActive }) => (
+                <>
+                    <Icon size={18} className={isActive ? "text-accent" : "text-text-3"} aria-hidden="true" />
+                    {/* Collapsed, the label leaves the flow but stays in the DOM: e2e
+                        selects the links by accessible name. */}
+                    <span className={collapsed ? "sr-only" : ""}>{t(key)}</span>
+                </>
+            )}
+        </NavLink>
+    );
 
     return (
         <aside

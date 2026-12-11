@@ -84,8 +84,8 @@ beforeEach(() => {
 describe("useAgentRefresh", () => {
   /**
    * The assistant queued something for the person's OK during the turn. The queue and the home
-   * summary are read again together, so the card in the chat, the tray on the assistant page
-   * and the count on the nav all come from the same answer.
+   * summary are read again together, so the card in the chat, the tray in the assistant's panel
+   * and the count on the bubble all come from the same answer.
    */
   test("approvals re-reads the queue and the home summary, into the store every reader shares", async () => {
     resetConnectionsStore();

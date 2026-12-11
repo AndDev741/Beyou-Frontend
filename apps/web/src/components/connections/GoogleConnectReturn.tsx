@@ -9,12 +9,11 @@ import { leaveTo } from "../../utils/leaveTo";
 import AuthShell from "../authentication/AuthShell";
 import { setConnections } from "./connectionsStore";
 import { googleConnectDeepLink, isDenied, type GoogleConnectAnswer } from "./googleConnectReturn";
-
-const ASSISTANT = "/assistant";
+import { ASSISTANT_ROUTE as ASSISTANT } from "../agent/assistantRoute";
 
 /**
  * A browser back from Google: finish the connection with this session, then go to the
- * assistant.
+ * assistant, which is the dashboard with the assistant's panel open in full screen.
  *
  * "Wait for the session" is already done by the time this renders. `App` mounts no route
  * until the boot refresh has answered, so the access token is either back in the axios

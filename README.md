@@ -82,9 +82,9 @@ repository.
   a drift item can go to the assistant as a draft too. Six switches say what the page may read, the
   first overview is written only when you ask for it, and the AI side can be turned off again on
   the page.
-- **An assistant that sees your calendar and your mail.** On the web the assistant is a page of
-  its own and the first screen after signing in; on the phone it sits one tap away, with a card
-  on the dashboard. Under Connected apps you connect a Google account and pick a
+- **An assistant that sees your calendar and your mail.** The assistant is one tap away on
+  every screen: the bubble on the web, which opens a side panel you can grow to full screen, and
+  the chat sheet on the phone, with a card on the dashboard. Under Connected apps you connect a Google account and pick a
   level for Google Calendar and one for Gmail: off, read, or read and act. It can then read your
   day next to your Beyou routine and say where they collide, find the mail that needs an answer,
   and turn what it reads into tasks. Anything it wants to do in your Google account, a new event
@@ -114,10 +114,6 @@ repository.
 - **AI assistant** — a streaming chat whose tools call the same API the buttons do, so it passes the
   same ownership checks and validation. It can read your mood levels. It cannot read your journal.
   It can put a task on your calendar, and the calendar on screen picks it up without a reload.
-  On the web it has a page of its own, `/assistant`, where signing in lands once the tutorial is
-  done. Connect Google there and it can read your calendar and your mail, each one only as far as
-  you allow. Whatever it wants to do in Google, such as a new event or an email, waits in a queue
-  on that page until you approve it.
 - **Theming & i18n as data** — two bases × five accent packs as design tokens, plus `en`/`pt`
   resources, shared across both apps.
 - **Type-safe backend contract** — backend types are generated from the OpenAPI spec and guarded
@@ -170,7 +166,7 @@ beyou-app/
 | Notebook diagrams | SVG drawn from the shared `layoutDiagram` scene (`@beyou/state`) | The same scene through `react-native-svg` |
 | Ideas board | React Flow with sticky-note nodes; Alt+N captures from any page | A free board on `PanResponder` (no gesture library): hold a note to drag it, pinch to zoom |
 | Second Brain | Two columns: reading on the left, the questions, profile and switches on the right. At phone width one column, in the phone's order. The review's and the patterns' bars are plain elements coloured by theme variables | One column: overview, drift, weekly review, patterns, then the questions |
-| Assistant | A page at `/assistant` and the side panel on every other page, one conversation in both (`useAgentChat` + `AgentChatView`). The approval queue and Connected apps read one store (`components/connections/connectionsStore.ts`) | The chat sheet, with the queue and Connected apps inside it, plus a card on the dashboard for the unread note and the queue. Connected apps also sits on Second Brain. Google's answer comes back through the `beyou://google-connected` deep link |
+| Assistant | The panel behind the bubble on every page, in two sizes: a side panel and full screen (`AgentWidget`, `AgentPanel`, `useAgentChat` + `AgentChatView`). The approval queue, the unread note and Connected apps sit inside it (`useAssistantInbox`) and read one store (`components/connections/connectionsStore.ts`). `/assistant` is an address with no page: it lands on the dashboard with the panel in full screen | The chat sheet, with the queue and Connected apps inside it, plus a card on the dashboard for the unread note and the queue. Connected apps also sits on Second Brain. Google's answer comes back through the `beyou://google-connected` deep link |
 | Tests | Vitest + Testing Library | Jest (`jest-expo`) + Testing Library |
 
 ## Prerequisites

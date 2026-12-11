@@ -19,6 +19,7 @@ import type { RootState } from "@beyou/state/rootReducer";
 import { selectedFocusGroupId } from "@beyou/state";
 import { useAgentRefresh } from "../../hooks/useAgentRefresh";
 import { onAgentDraft, takeAgentDraft } from "./agentPanelBus";
+import { isAssistantAddress } from "./assistantRoute";
 
 const VISIBLE_ROLES = ["USER", "ASSISTANT"];
 const AUTO_TITLE_MAX = 40;
@@ -38,10 +39,10 @@ export type AgentChatOptions = {
  * The conversation with the assistant: the chat list, the open thread, the reply being
  * streamed and everything a person can do to them.
  *
- * It is a hook and not a component because the chat has two shells. The side panel
+ * It is a hook and not a component so the shell stays apart from the chat. The panel
  * (`AgentPanel`) keeps this state alive while it is closed, so the conversation survives page
- * changes; the `/assistant` page holds it for as long as the page is mounted. Both draw it
- * with `AgentChatView`, and neither owns a line of chat logic.
+ * changes, and it is the same state in both of the panel's sizes. `AgentChatView` draws it and
+ * the shell owns no line of chat logic.
  */
 export function useAgentChat({ visible, beforeNavigate }: AgentChatOptions) {
     const { t } = useTranslation();
@@ -51,9 +52,16 @@ export function useAgentChat({ visible, beforeNavigate }: AgentChatOptions) {
 
     const beforeNavigateRef = useRef(beforeNavigate);
     beforeNavigateRef.current = beforeNavigate;
-    /** An internal link the agent suggested. */
+    /**
+     * An internal link the agent suggested.
+     *
+     * A link to `/assistant` goes nowhere: that address is this panel. Replies written while
+     * the chat had a page of its own still carry it ("Waiting for you", "Connected apps"), and
+     * following one would close the conversation and open it again over the dashboard.
+     */
     const goToPage = useCallback(
         (href: string) => {
+            if (isAssistantAddress(href)) return;
             beforeNavigateRef.current?.();
             navigate(href);
         },
@@ -211,7 +219,7 @@ export function useAgentChat({ visible, beforeNavigate }: AgentChatOptions) {
             }
             setChats(response.success);
             // `activeChatIdRef` is already set when something opened a chat while the list was
-            // still coming (the unread note's button on the assistant page): that one stays.
+            // still coming (the unread note's button above the thread): that one stays.
             if (response.success.length > 0 && !draftClaimedRef.current && activeChatIdRef.current === null) {
                 openChat(response.success[0].id);
             }

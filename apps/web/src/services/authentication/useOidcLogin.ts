@@ -8,7 +8,6 @@ import { UserType } from "@beyou/types/user/UserType";
 import axios from "../axiosConfig";
 import { hydratePerfil } from "../user/hydratePerfil";
 import { completeOidcLogin } from "./oidcPkce";
-import { landingRoute } from "./landingRoute";
 import i18next from "i18next";
 import { shownLanguage } from "@beyou/api/user/appLanguage";
 import { detectTimezone } from "../user/reconcileTimezone";
@@ -66,9 +65,8 @@ function useOidcLogin(
                     if (result.accessToken) {
                         axios.defaults.headers.common.Authorization = `Bearer ${result.accessToken}`;
                     }
-                    const user = result.user as unknown as UserType;
-                    hydratePerfil(dispatch, user);
-                    navigate(landingRoute(user));
+                    hydratePerfil(dispatch, result.user as unknown as UserType);
+                    navigate('/dashboard');
                 } else if (result.kind === 'linkRequired') {
                     onLinkRequired?.(result.reason, result.provider);
                 } else {

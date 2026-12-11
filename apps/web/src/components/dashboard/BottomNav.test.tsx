@@ -5,6 +5,7 @@ import type { AgentHome, Approval } from "@beyou/types/connections/connections";
 import BottomNav from "./BottomNav";
 import { AUTHENTICATED_ROUTES } from "../../test/authenticatedRoutes";
 import { resetConnectionsStore } from "../connections/connectionsStore";
+import { onAgentPanelOpen } from "../agent/agentPanelBus";
 
 // The disc in the middle carries a count from the assistant's queue.
 vi.mock("@beyou/api/connections/connectionsApi", () => ({
@@ -44,17 +45,22 @@ describe("Bottom nav", () => {
     });
 
     /**
-     * The disc in the middle is a link to the chat as a page. It used to be a button that
-     * opened the sheet over the current page; a button here now would mean the bar no longer
-     * leads to /assistant, which on a phone is the only way in.
+     * The disc in the middle is a button that opens the assistant over the page that is
+     * showing. On a phone it is the only way in, so a disc that stopped asking for the panel
+     * would leave the assistant unreachable there. It is not a link: the assistant has no page.
      */
     it("carries the three links, the assistant and the More trigger", () => {
         renderAt("/dashboard");
         const nav = screen.getByRole("navigation", { name: "Shortcuts" });
-        expect(within(nav).getAllByRole("link")).toHaveLength(4);
-        expect(within(nav).getByRole("link", { name: "NavAssistant" })).toHaveAttribute("href", "/assistant");
-        expect(within(nav).queryByRole("button", { name: "OpenAssistant" })).not.toBeInTheDocument();
+        expect(within(nav).getAllByRole("link")).toHaveLength(3);
+        expect(within(nav).queryByRole("link", { name: /Assistant/ })).not.toBeInTheDocument();
         expect(within(nav).getByText("More")).toBeInTheDocument();
+
+        const asked = vi.fn();
+        const stop = onAgentPanelOpen(asked);
+        fireEvent.click(within(nav).getByRole("button", { name: "OpenAssistant" }));
+        stop();
+        expect(asked).toHaveBeenCalledTimes(1);
     });
 
     it("counts what is waiting for the person on the assistant's disc", async () => {
@@ -65,7 +71,8 @@ describe("Bottom nav", () => {
 
         const badge = await screen.findByTestId("assistant-badge-mobile");
         expect(badge).toHaveTextContent("2");
-        expect(screen.getByRole("link", { name: "NavAssistantWaiting" })).toHaveAttribute("href", "/assistant");
+        // The count is for the eye; the name says it for a screen reader.
+        expect(screen.getByRole("button", { name: "NavAssistantWaiting" })).toContainElement(badge);
     });
 
     it("shows a bare dot for a note nobody opened, and nothing when all is quiet", async () => {
@@ -79,7 +86,7 @@ describe("Bottom nav", () => {
         resetConnectionsStore();
         vi.mocked(getAgentHome).mockResolvedValue({ success: home() });
         renderAt("/dashboard");
-        expect(await screen.findByRole("link", { name: "NavAssistant" })).toBeInTheDocument();
+        expect(await screen.findByRole("button", { name: "OpenAssistant" })).toBeInTheDocument();
         expect(screen.queryByTestId("assistant-badge-mobile")).not.toBeInTheDocument();
     });
 
@@ -143,8 +150,6 @@ describe("Bottom nav active item", () => {
         ["/habits", "Habits"],
         ["/routines", "Routines"],
         ["/dashboard", "Dashboard"],
-        // The disc has no text of its own: its name is its label.
-        ["/assistant", "NavAssistant"],
         ["/tasks", null],
         ["/goals", null],
     ])("on %s highlights %s", (route, expected) => {

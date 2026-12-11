@@ -1,23 +1,47 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSelector } from "react-redux";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useReducedMotion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 import type { RootState } from "@beyou/state/rootReducer";
+import { hasUnreadNote, pendingCount, useInbox } from "../connections/connectionsStore";
 import { onAgentPanelOpen } from "./agentPanelBus";
+import { wantsAssistantFullScreen } from "./assistantRoute";
 
 // Lazy: react-markdown and the whole chat surface stay out of the boot
 // bundle until the first FAB click.
 const AgentPanel = lazy(() => import("./AgentPanel"));
 
-/** The chat as a page. There the page is the conversation, and this widget steps aside. */
-export const ASSISTANT_ROUTE = "/assistant";
+/** The size the person last chose for the panel, so the bubble opens it the same way again. */
+const FULL_SCREEN_KEY = "beyou-assistant-fullscreen";
+
+// Guarded like the sidebar's: a browser with storage blocked throws SecurityError, and an
+// unguarded read in a state initializer takes down every authenticated page.
+const readFullScreen = (): boolean => {
+    try {
+        return window.localStorage.getItem(FULL_SCREEN_KEY) === "1";
+    } catch {
+        return false;
+    }
+};
+
+const writeFullScreen = (value: boolean) => {
+    try {
+        window.localStorage.setItem(FULL_SCREEN_KEY, value ? "1" : "0");
+    } catch {
+        // The choice then lasts for this visit only.
+    }
+};
 
 /**
- * Global AI assistant entry point, mounted once inside ProtectedRoute so it
- * follows the user across every authenticated page. The panel stays mounted
- * after the first open — navigating or closing never loses the conversation.
+ * The assistant's one entry point, mounted once inside ProtectedRoute so it follows the
+ * person across every authenticated page. The panel stays mounted after the first open, so
+ * navigating or closing never loses the conversation.
+ *
+ * It opens three ways: the bubble (desktop), the bottom bar's centre button (phones, through
+ * `agentPanelBus`), and the `/assistant` address, which lands on the dashboard and asks for
+ * the panel in full screen (`assistantRoute`).
  */
 function AgentWidget() {
     const { t } = useTranslation();
@@ -27,27 +51,40 @@ function AgentWidget() {
     );
     const [open, setOpen] = useState(false);
     const [hasOpened, setHasOpened] = useState(false);
-    const onAssistantPage = useLocation().pathname === ASSISTANT_ROUTE;
+    const [fullScreen, setFullScreen] = useState(readFullScreen);
+    const location = useLocation();
+    const navigate = useNavigate();
 
-    const openPanel = () => {
+    // What waits in the assistant, on the bubble itself: approvals to decide, or a note
+    // nobody opened. The same store the tray and the chat cards read.
+    const inbox = useInbox();
+    const waiting = pendingCount(inbox);
+    const badge = waiting > 0 || hasUnreadNote(inbox);
+
+    const openPanel = useCallback(() => {
         setHasOpened(true);
         setOpen(true);
-    };
+    }, []);
 
-    /**
-     * On /assistant the page is the chat: no bubble, and nothing opens the panel over it.
-     *
-     * Arriving closes the panel and leaves it mounted, so a reply it was still receiving is
-     * not cut off. Leaving unmounts it. The page and the panel each hold their own copy of the
-     * conversation, and after a visit to the page the panel's copy is the old one; unmounted,
-     * its next open reads the list again and resumes the conversation the page just had.
-     */
-    const wasOnAssistantPage = useRef(onAssistantPage);
+    const toggleFullScreen = useCallback(() => {
+        setFullScreen((current) => {
+            writeFullScreen(!current);
+            return !current;
+        });
+    }, []);
+
+    // Someone came through `/assistant`. The request rides in the navigation state, which is
+    // still there whichever of the two components commits first. It is spent here: cleared at
+    // once, so a reload or the back button does not open the assistant again. This open does
+    // not overwrite the remembered size, which is the person's own choice with the button.
+    const fullScreenRequested = wantsAssistantFullScreen(location.state);
     useEffect(() => {
-        if (onAssistantPage) setOpen(false);
-        else if (wasOnAssistantPage.current) setHasOpened(false);
-        wasOnAssistantPage.current = onAssistantPage;
-    }, [onAssistantPage]);
+        if (!fullScreenRequested) return;
+        navigate(`${location.pathname}${location.search}${location.hash}`, { replace: true, state: null });
+        if (!isTutorialCompleted) return;
+        setFullScreen(true);
+        openPanel();
+    }, [fullScreenRequested, isTutorialCompleted, location.pathname, location.search, location.hash, navigate, openPanel]);
 
     // The bottom bar's centre button is the phone trigger; it asks for the
     // panel through an event because the state lives here.
@@ -56,9 +93,9 @@ function AgentWidget() {
     // during onboarding used to set `open` silently, and the chat popped by
     // itself the moment the tutorial finished. Mirrors the native widget.
     useEffect(() => {
-        if (!isTutorialCompleted || onAssistantPage) return;
+        if (!isTutorialCompleted) return;
         return onAgentPanelOpen(openPanel);
-    }, [isTutorialCompleted, onAssistantPage]);
+    }, [isTutorialCompleted, openPanel]);
 
     // Hidden until onboarding finishes: the tutorial (manual or AI) should own
     // the user's attention, and the AI wizard already covers assisted setup.
@@ -70,16 +107,20 @@ function AgentWidget() {
         <>
             {hasOpened && (
                 <Suspense fallback={null}>
-                    <AgentPanel open={open} onClose={() => setOpen(false)} />
+                    <AgentPanel
+                        open={open}
+                        onClose={() => setOpen(false)}
+                        fullScreen={fullScreen}
+                        onToggleFullScreen={toggleFullScreen}
+                    />
                 </Suspense>
             )}
 
-            {/* The FAB hides while the panel is open so the chat owns that corner, and on
-                /assistant, where the page already is the chat. */}
-            {!open && !onAssistantPage && (
+            {/* The FAB hides while the panel is open so the chat owns that corner. */}
+            {!open && (
                 <button
                     type="button"
-                    aria-label={t("OpenAssistant")}
+                    aria-label={badge ? t("NavAssistantWaiting") : t("OpenAssistant")}
                     onClick={openPanel}
                     data-tutorial-id="agent-fab"
                     className="fixed bottom-20 right-4 z-[60] hidden h-14 w-14 items-center
@@ -96,6 +137,19 @@ function AgentWidget() {
                     <span className="relative">
                         <Sparkles size={24} />
                     </span>
+                    {badge && (
+                        // A number while approvals wait, a bare dot for an unread note.
+                        <span
+                            aria-hidden="true"
+                            data-testid="assistant-badge"
+                            data-count={waiting}
+                            className={`absolute -right-0.5 -top-0.5 flex items-center justify-center rounded-full border-2 border-surface bg-danger text-[11px] font-bold leading-none text-on-accent ${
+                                waiting > 0 ? "h-5 min-w-5 px-1" : "h-3.5 w-3.5"
+                            }`}
+                        >
+                            {waiting > 0 ? waiting : ""}
+                        </span>
+                    )}
                 </button>
             )}
         </>

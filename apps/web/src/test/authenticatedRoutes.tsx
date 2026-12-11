@@ -10,7 +10,6 @@ import { renderWithProviders } from "./test-utils";
  * page that happens to render the component.
  */
 export const AUTHENTICATED_ROUTES = [
-    "/assistant",
     "/dashboard",
     "/categories",
     "/habits",

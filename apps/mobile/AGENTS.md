@@ -479,6 +479,10 @@ types and the calls are shared (`@beyou/types/connections/connections`,
   `openAgentPanelAt({ pane?, chatId? })` on the bus opens it somewhere; the target is parked
   for a minute at most, for a deep link that arrives before the widget subscribes. The note
   counts as read once its conversation is on screen (`markNoteSeen`).
+- **A link to `/assistant` stays in the sheet.** The phone has no such route, and replies
+  stored on 2026-12-11 link it for the queue and for Connected apps. `goToPage` in
+  `AgentChatModal` shows the `waiting` pane while something waits and the `apps` pane
+  otherwise. Any other path closes the sheet and pushes the route, as before.
 - **Tests** share `__tests__/fixtures/connections.ts`. Live tool events are drawn on the next
   animation frame, so a test fires the event and awaits a frame inside `act`. Two taps in one
   render need the handler off the fiber (`pressHandler` in `ApprovalCard.test.tsx`):
