@@ -56,3 +56,41 @@ export const onAgentDraft = (handler: OpenHandler): (() => void) => {
     draftHandlers.delete(handler);
   };
 };
+
+/**
+ * Where the sheet should open: on a pane other than the conversation, or on one conversation.
+ * The dashboard's "Waiting for you" opens the queue, "Read it" opens the assistant's notes,
+ * and the screen Google returns to opens the sheet once the connection is made.
+ *
+ * Parked like the draft, because the asker and the holder do not always exist at the same
+ * time: a deep link can open the app cold, and the widget only subscribes once the profile
+ * says onboarding is over. Unlike the draft it goes stale. A request nobody collected within
+ * a minute was for a moment that has passed, and opening the sheet for it later (at the end
+ * of the tutorial, say) would be the app acting on its own.
+ */
+export type AgentPanelPane = 'waiting' | 'apps';
+export type AgentPanelTarget = { pane?: AgentPanelPane; chatId?: string };
+
+const TARGET_TTL_MS = 60_000;
+let pendingTarget: { target: AgentPanelTarget; at: number } | null = null;
+
+/** Target first, then open: the holder reads the target as it opens. */
+export const openAgentPanelAt = (target: AgentPanelTarget): void => {
+  pendingTarget = { target, at: Date.now() };
+  openAgentPanel();
+};
+
+const freshTarget = (): AgentPanelTarget | null => {
+  if (pendingTarget && Date.now() - pendingTarget.at > TARGET_TTL_MS) pendingTarget = null;
+  return pendingTarget?.target ?? null;
+};
+
+/** Whether a request is waiting for whoever holds the sheet. */
+export const hasAgentPanelTarget = (): boolean => freshTarget() !== null;
+
+/** Hands the parked target over once. A second call gets nothing. */
+export const takeAgentPanelTarget = (): AgentPanelTarget | null => {
+  const target = freshTarget();
+  pendingTarget = null;
+  return target;
+};

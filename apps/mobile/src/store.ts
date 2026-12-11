@@ -17,6 +17,7 @@ import studyCycles from '@beyou/state/notebook/studyCycleSlice';
 import quickNotes from '@beyou/state/quickNote/quickNotesSlice';
 import viewFilters from '@beyou/state/viewFilters/viewFiltersSlice';
 import tutorial from './tutorial/tutorialSlice';
+import connections from './connections/connectionsSlice';
 
 // Factory so tests can spin up an isolated store per test (Redux state is not
 // reset between Jest cases). App code uses the singleton `store` below.
@@ -43,6 +44,9 @@ const combinedReducer = combineReducers({
   quickNotes,
   viewFilters,
   tutorial,
+  // Phone-local, like `tutorial`: the approval queue, the assistant's home summary and the
+  // connected apps. In memory only, and emptied by the logout reset below.
+  connections,
 });
 
 // On logout, reset EVERY slice to its initial state. Mobile redux is in-memory
