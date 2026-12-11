@@ -48,15 +48,21 @@ import { makeStore } from '../src/store';
 import { BeyouThemeProvider } from '../src/theme/ThemeProvider';
 import BottomNav from '../src/ui/dashboard/BottomNav';
 import { onAgentPanelOpen } from '../src/ui/agent/agentPanelBus';
+import { approvalAnswered, homeLoaded, inboxLoaded } from '../src/connections/connectionsSlice';
+import { eventApproval, home, queue } from './fixtures/connections';
 
 /** The four labelled destinations in the bar, in bar order. */
 const BAR_KEYS = ['navdashboard', 'routines', 'habits', 'more'] as const;
 /** What moved into the sheet — same i18n keys as before the redesign. */
 const SHEET_KEYS = ['secondbrain', 'tasks', 'goals', 'calendar', 'categories', 'ideas', 'config', 'feedbackshortcutlabel'] as const;
 
+/** The store of the bar on screen, for a test that moves the approval queue under it. */
+let navStore: ReturnType<typeof makeStore>;
+
 const renderNav = async (pathname = '/', { isTutorialCompleted = true } = {}) => {
   mockPathname = pathname;
   const store = makeStore();
+  navStore = store;
   store.dispatch(tutorialCompletedEnter(isTutorialCompleted));
   return render(
     <Provider store={store}>
@@ -150,6 +156,83 @@ describe('BottomNav assistant button', () => {
     await renderNav('/', { isTutorialCompleted: false });
     expect(screen.queryByTestId('nav-agent')).toBeNull();
     expect(screen.getByTestId('nav-more')).toBeTruthy();
+  });
+});
+
+/**
+ * The assistant can want the person while its sheet is closed: something it queued waits for
+ * a yes or a no, or it left a note on its own. The bar is on every screen, so its centre
+ * button says so, with a dot for the eye and a longer label for a screen reader. The bar only
+ * reads the slice. It asks the server for nothing.
+ */
+describe('BottomNav assistant button when something waits', () => {
+  it('shows no dot and keeps its plain label on a quiet day', async () => {
+    await renderNav();
+
+    expect(screen.queryByTestId('nav-agent-dot')).toBeNull();
+    expect(screen.getByTestId('nav-agent').props.accessibilityLabel).toBe('Open assistant');
+  });
+
+  it('shows the dot and says so while an approval waits, and drops both once it is answered', async () => {
+    await renderNav();
+
+    await act(async () => {
+      navStore.dispatch(inboxLoaded({ approvals: queue([eventApproval()]), home: home({}, 1) }));
+    });
+    expect(screen.getByTestId('nav-agent-dot')).toBeTruthy();
+    expect(screen.getByTestId('nav-agent').props.accessibilityLabel).toBe('Assistant, something is waiting for you');
+
+    await act(async () => {
+      navStore.dispatch(approvalAnswered(eventApproval({ status: 'DONE' })));
+    });
+    expect(screen.queryByTestId('nav-agent-dot')).toBeNull();
+    expect(screen.getByTestId('nav-agent').props.accessibilityLabel).toBe('Open assistant');
+  });
+
+  it('counts from the summary while the list itself has not been read', async () => {
+    await renderNav();
+
+    await act(async () => {
+      navStore.dispatch(homeLoaded(home({}, 2)));
+    });
+
+    expect(screen.getByTestId('nav-agent-dot')).toBeTruthy();
+  });
+
+  it('shows the dot for a note the assistant left on its own', async () => {
+    await renderNav();
+
+    await act(async () => {
+      navStore.dispatch(homeLoaded(home({ unread: true, updatesChatId: 'u1' })));
+    });
+    expect(screen.getByTestId('nav-agent-dot')).toBeTruthy();
+
+    await act(async () => {
+      navStore.dispatch(homeLoaded(home({ unread: false, updatesChatId: 'u1' })));
+    });
+    expect(screen.queryByTestId('nav-agent-dot')).toBeNull();
+  });
+
+  it('lets a tap through the dot to the button, and is drawn above it on Android', async () => {
+    await renderNav();
+    await act(async () => {
+      navStore.dispatch(homeLoaded(home({}, 1)));
+    });
+
+    const dot = screen.getByTestId('nav-agent-dot');
+    expect(dot.props.pointerEvents).toBe('none');
+    const discElevation = StyleSheet.flatten(screen.getByTestId('nav-agent').props.style)?.elevation ?? 0;
+    expect(StyleSheet.flatten(dot.props.style)?.elevation).toBeGreaterThan(discElevation);
+  });
+
+  it('shows nothing during onboarding, whatever waits', async () => {
+    await renderNav('/', { isTutorialCompleted: false });
+
+    await act(async () => {
+      navStore.dispatch(homeLoaded(home({ unread: true, updatesChatId: 'u1' }, 3)));
+    });
+
+    expect(screen.queryByTestId('nav-agent-dot')).toBeNull();
   });
 });
 

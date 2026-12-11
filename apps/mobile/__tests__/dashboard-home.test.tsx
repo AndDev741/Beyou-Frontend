@@ -113,6 +113,75 @@ describe('AppHome (dashboard)', () => {
   });
 
   /**
+   * The dashboard is still the first screen after sign-in, and the assistant's sheet shows
+   * nothing until it is opened. So the way into it, and what it is waiting for a yes or a no
+   * on, are on the dashboard itself, right under the header.
+   */
+  it('shows the assistant and what waits for the person, once onboarding is over', async () => {
+    const waiting = {
+      id: 'a1', kind: 'CALENDAR_TASK', status: 'PENDING', title: 'Pay the rent', reason: null, origin: 'PASS',
+      detail: { title: 'Pay the rent', date: '2026-12-12', time: null, note: null },
+      createdAt: '2026-12-10T22:00:00Z', expiresAt: '2026-12-11T18:00:00Z', decidedAt: null, errorKey: null, link: null,
+    };
+    const get = jest.fn(async (url: string) => {
+      if (url === '/user') return { data: { ...user, isTutorialCompleted: true } };
+      if (url === '/routine/today') return { data: null };
+      if (url === '/agent/approvals') return { data: { pending: [waiting], recent: [] } };
+      if (url === '/agent/home') {
+        return {
+          data: {
+            pendingApprovals: 1,
+            proactive: { available: true, enabled: true, lastRunAt: null, updatesChatId: 'u1', unread: true },
+          },
+        };
+      }
+      return { data: [] };
+    });
+    const noop = async () => ({ data: null });
+    setHttpClient({ get, post: noop, put: noop, delete: noop } as never);
+
+    await render(
+      <Provider store={makeStore()}>
+        <BeyouThemeProvider>
+          <AppHome />
+        </BeyouThemeProvider>
+      </Provider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('approval-card-a1')).toBeTruthy());
+    expect(screen.getByTestId('assistant-home-open')).toBeTruthy();
+    expect(screen.getByTestId('approvals-title').props.children).toBe('Waiting for you (1)');
+    expect(screen.getByTestId('assistant-home-note')).toBeTruthy();
+    // Under the header and above the day's routine.
+    const order = screen
+      .getAllByTestId(/^(dashboard-greeting|assistant-home)$/)
+      .map((item) => item.props.testID);
+    expect(order).toEqual(['dashboard-greeting', 'assistant-home']);
+  });
+
+  it('keeps the assistant off the dashboard while onboarding runs', async () => {
+    const get = jest.fn(async (url: string) => {
+      if (url === '/user') return { data: user };
+      if (url === '/routine/today') return { data: null };
+      return { data: [] };
+    });
+    const noop = async () => ({ data: null });
+    setHttpClient({ get, post: noop, put: noop, delete: noop } as never);
+
+    await render(
+      <Provider store={makeStore()}>
+        <BeyouThemeProvider>
+          <AppHome />
+        </BeyouThemeProvider>
+      </Provider>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('dashboard-greeting').props.children).toContain('Alice'));
+    expect(screen.queryByTestId('assistant-home')).toBeNull();
+    expect(get.mock.calls.some(([url]) => String(url).startsWith('/agent/'))).toBe(false);
+  });
+
+  /**
    * The bottom bar moved to the (app) layout so every authenticated screen has
    * it. This screen was its only host; leaving the mount behind would render
    * two bars stacked on the dashboard alone. The layout's own coverage lives in
