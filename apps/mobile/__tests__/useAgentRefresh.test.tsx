@@ -34,6 +34,10 @@ jest.mock('@beyou/api/notebook', () => ({
   getStudyCycles: jest.fn(),
   getStudyCycle: jest.fn(),
 }));
+jest.mock('@beyou/api/connections/connectionsApi', () => ({
+  getApprovals: jest.fn(),
+  getAgentHome: jest.fn(),
+}));
 
 import type { ReactNode } from 'react';
 import { act, renderHook } from '@testing-library/react-native';
@@ -50,6 +54,7 @@ import getProfile from '@beyou/api/user/getProfile';
 import { listFocusMicroTasks } from '@beyou/api/focus/focusApi';
 import { getArchivedQuickNotes, getQuickNotes } from '@beyou/api/quickNote/quickNoteApi';
 import { getBoard, getNotebookHome, getPage, getStudyCycle, getStudyCycles, getStudyToday, getTopicTree } from '@beyou/api/notebook';
+import { getAgentHome, getApprovals } from '@beyou/api/connections/connectionsApi';
 import { onCalendarChange, onSecondBrainRefresh } from '@beyou/state';
 import '../src/i18n';
 import { makeStore } from '../src/store';
@@ -70,6 +75,7 @@ const BACKEND_DOMAINS = [
   'quickNotes',
   'calendar',
   'secondBrain',
+  'approvals',
 ];
 
 const mockedMood = getMoodEntries as jest.Mock;
@@ -89,6 +95,7 @@ const FETCHERS = [
   getHabits, getCategories, getTasks, getGoals, getRoutines, getTodayRoutine, getProfile,
   listFocusMicroTasks, getNotebookHome, getPage, getBoard, getTopicTree,
   getStudyToday, getStudyCycles, getStudyCycle, getQuickNotes, getArchivedQuickNotes,
+  getApprovals, getAgentHome,
 ] as unknown as jest.Mock[];
 
 beforeEach(() => {
@@ -176,6 +183,34 @@ test('something the assistant remembered makes an open Second Brain screen read 
 
   await runRefresh(['secondBrain']);
   expect(screenOpen).toHaveBeenCalledTimes(1);
+});
+
+/**
+ * `queueGoogleCalendarEvent` and `queueEmail` put something in the approval queue while the
+ * chat is open. The tray, the card inside the conversation and the dot on the bar all draw
+ * from one slice, so one read of the queue and the home summary moves the three together.
+ */
+test('something the assistant queued for an OK reaches the queue and the count the bar reads', async () => {
+  const waiting = {
+    id: 'a1', kind: 'GMAIL_SEND', status: 'PENDING', title: 'Reply to Ana', reason: null, origin: 'CHAT',
+    detail: { to: ['ana@example.com'], subject: 'Re: Report', body: 'Hi', replyToMessageId: null },
+    createdAt: '2026-12-10T22:00:00Z', expiresAt: '2026-12-11T18:00:00Z', decidedAt: null, errorKey: null, link: null,
+  };
+  (getApprovals as jest.Mock).mockResolvedValue({ success: { pending: [waiting], recent: [] } });
+  (getAgentHome as jest.Mock).mockResolvedValue({
+    success: {
+      pendingApprovals: 1,
+      proactive: { available: true, enabled: false, lastRunAt: null, updatesChatId: null, unread: false },
+    },
+  });
+
+  const store = await runRefresh(['approvals']);
+
+  expect(getApprovals).toHaveBeenCalledTimes(1);
+  expect(getAgentHome).toHaveBeenCalledTimes(1);
+  expect(store.getState().connections.approvals?.pending).toEqual([waiting]);
+  expect(store.getState().connections.home?.pendingApprovals).toBe(1);
+  expect(mockLogger.error).not.toHaveBeenCalled();
 });
 
 test.each(BACKEND_DOMAINS)('knows the "%s" domain', async (domain) => {

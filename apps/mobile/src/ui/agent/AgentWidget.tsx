@@ -2,12 +2,13 @@ import { useContext, useEffect, useState } from 'react';
 import { Pressable } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { Sparkles } from 'lucide-react-native';
-import type { RootState } from '../../store';
+import type { AppDispatch, RootState } from '../../store';
 import { useBeyouTheme } from '../../theme/ThemeProvider';
-import AgentChatModal from './AgentChatModal';
-import { onAgentPanelOpen } from './agentPanelBus';
+import { ensureConnections, refreshInbox } from '../../connections/connectionsActions';
+import AgentChatModal, { type AgentPane } from './AgentChatModal';
+import { hasAgentPanelTarget, onAgentPanelOpen, takeAgentPanelTarget } from './agentPanelBus';
 import { useAgentChat } from './useAgentChat';
 
 interface AgentWidgetProps {
@@ -34,11 +35,23 @@ export default function AgentWidget({ showFab = true }: AgentWidgetProps) {
   const isTutorialCompleted = useSelector(
     (state: RootState) => state.perfil.isTutorialCompleted
   );
+  const dispatch = useDispatch<AppDispatch>();
   const [open, setOpen] = useState(false);
+  const [paneRequest, setPaneRequest] = useState<{ pane: AgentPane; seq: number }>({ pane: 'thread', seq: 0 });
   const chat = useAgentChat();
 
   const openPanel = () => {
-    chat.ensureLoaded();
+    // Whoever asked may have said where: the queue, the connected apps, or one conversation
+    // (the assistant's notes). With nothing said it is the conversation, as it always was.
+    const target = takeAgentPanelTarget();
+    setPaneRequest((current) => ({ pane: target?.pane ?? 'thread', seq: current.seq + 1 }));
+    if (target?.chatId) chat.openChatFromOutside(target.chatId);
+    else chat.ensureLoaded();
+    // The sheet shows what waits for the person and whether Google is connected. Both are read
+    // here and not by the sheet, so the sheet stays something a test can render with no network.
+    // The queue is read on every open: it moves while the app is closed, and nothing pushes it.
+    void dispatch(refreshInbox(t));
+    dispatch(ensureConnections(t));
     setOpen(true);
   };
 
@@ -47,10 +60,14 @@ export default function AgentWidget({ showFab = true }: AgentWidgetProps) {
   // the same gate as the bubble: during onboarding nothing opens.
   // Deps are the gate alone: `openPanel` is recreated every render, and
   // resubscribing every render would change nothing — the closure only uses
-  // `setOpen` and `chat.ensureLoaded`, both stable (useCallback with no mutable
-  // deps).
+  // the state setters, `dispatch`, `t` and the chat's `ensureLoaded` /
+  // `openChatFromOutside`. Those only change with the language, and one kept
+  // from before a switch does the same work and words an error in the old one.
   useEffect(() => {
     if (!isTutorialCompleted) return;
+    // A request made before this subscribed: the screen Google returns to can ask while the
+    // app is still starting. The bus drops one that has waited too long.
+    if (hasAgentPanelTarget()) openPanel();
     return onAgentPanelOpen(openPanel);
   }, [isTutorialCompleted]);
 
@@ -83,7 +100,7 @@ export default function AgentWidget({ showFab = true }: AgentWidgetProps) {
         </Pressable>
       ) : null}
 
-      <AgentChatModal visible={open} onClose={() => setOpen(false)} chat={chat} />
+      <AgentChatModal visible={open} onClose={() => setOpen(false)} chat={chat} paneRequest={paneRequest} />
     </>
   );
 }

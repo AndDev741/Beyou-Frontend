@@ -11,6 +11,12 @@ import {
   setLogger,
   writeSecondBrainReview,
 } from '@beyou/api';
+import {
+  AGENT_PASS_TIMEOUT_MS,
+  APPROVAL_DECISION_TIMEOUT_MS,
+  approveApproval,
+  runAgentPass,
+} from '@beyou/api/connections/connectionsApi';
 import type { TFunction } from 'i18next';
 import { nativeHttpClient, setAccessToken, __setBaseUrl, setOnUnauthenticated, setRefreshHandler } from './nativeHttpClient';
 
@@ -195,9 +201,12 @@ describe('nativeHttpClient (a call that waits on a model)', () => {
   });
 
   /**
-   * The four Second Brain calls that can end in a model call, sent through this client as
-   * the app sends them. Each has to outlive the default and stop at its own constant
-   * (`packages/api/src/secondBrain/secondBrainApi.ts`). A new call of this kind belongs in
+   * The calls that can outlast the default, sent through this client as the app sends them:
+   * the four Second Brain calls that can end in a model call, approving something the
+   * assistant queued (the server runs it at Google before it answers) and the assistant's
+   * pass on demand. Each has to outlive the default and stop at its own constant
+   * (`packages/api/src/secondBrain/secondBrainApi.ts`,
+   * `packages/api/src/connections/connectionsApi.ts`). A new call of this kind belongs in
    * this table.
    */
   describe('through the shared API', () => {
@@ -212,6 +221,8 @@ describe('nativeHttpClient (a call that waits on a model)', () => {
       ['the weekly review', SECOND_BRAIN_REVIEW_TIMEOUT_MS, '/second-brain/reviews/write', () => writeSecondBrainReview(t)],
       ['the question refill', SECOND_BRAIN_REFILL_TIMEOUT_MS, '/second-brain/questions/refill', () => refillSecondBrainQuestions(t)],
       ['an answer', SECOND_BRAIN_ANSWER_TIMEOUT_MS, '/second-brain/questions/q1/answer', () => answerSecondBrainQuestion('q1', 'Fine', t)],
+      ['an approval', APPROVAL_DECISION_TIMEOUT_MS, '/agent/approvals/a1/approve', () => approveApproval('a1', t)],
+      ["the assistant's pass", AGENT_PASS_TIMEOUT_MS, '/agent/proactive/run', () => runAgentPass(t)],
     ];
 
     it.each(calls)('%s is still out after the default and answers when the server does', async (_name, limit, path, send) => {

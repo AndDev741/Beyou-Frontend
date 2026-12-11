@@ -30,6 +30,7 @@ import {
 import { useBeyouTheme } from '../../theme/ThemeProvider';
 import IconTile from '../IconTile';
 import AgentMarkdown from './AgentMarkdown';
+import { ApprovalInline } from '../../connections/ApprovalCard';
 import DiagramCard from '../../notebook/diagram/DiagramCard';
 import DiagramNative from '../../notebook/diagram/DiagramNative';
 
@@ -208,6 +209,27 @@ function AddedDiagram({
   );
 }
 
+/** The approval card for a tool segment, at the width a card inside a bubble can take. */
+function QueuedApproval({
+  approvalId,
+  segment,
+  onInternalLink,
+}: {
+  approvalId: string;
+  segment: agentSegment;
+  onInternalLink?: OnInternalLink;
+}) {
+  const width = useBubbleCardWidth();
+  return (
+    <ApprovalInline
+      approvalId={approvalId}
+      fallback={<ToolChip segment={segment} />}
+      onInternalLink={onInternalLink}
+      width={width}
+    />
+  );
+}
+
 function ToolSegment({
   segment,
   onInternalLink,
@@ -222,6 +244,16 @@ function ToolSegment({
       <AddedDiagram segment={segment} diagram={segment.diagram} onInternalLink={onInternalLink} />
     ) : (
       <ShownDiagram diagram={segment.diagram} />
+    );
+  }
+
+  // A tool that queued something for the person's OK carries the id of that approval, whatever
+  // the tool is called: the assistant's own pass stores segments under names the registry has
+  // never heard of. The card is drawn right here with what the queue says about it now, waiting
+  // with its two buttons or how it ended. Until the queue knows the id it is the tool's chip.
+  if (segment.approvalId && !segment.error && segment.status !== 'started') {
+    return (
+      <QueuedApproval approvalId={segment.approvalId} segment={segment} onInternalLink={onInternalLink} />
     );
   }
 
@@ -246,9 +278,9 @@ function ToolSegment({
 
 /**
  * Renders an assistant turn as its ordered segments — text as markdown, tools
- * as chips (reads, in-flight, failures) or action cards (writes), interleaved
- * as they happened, and the two diagram tools as diagram cards. Live streaming
- * and persisted.
+ * as chips (reads, in-flight, failures), action cards (writes) or approval cards
+ * (something queued for the person's OK), interleaved as they happened, and the
+ * two diagram tools as diagram cards. Live streaming and persisted.
  */
 export default function AgentSegments({
   segments,
