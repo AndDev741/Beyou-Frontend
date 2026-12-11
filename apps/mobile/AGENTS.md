@@ -432,6 +432,60 @@ column, in that order, which is the order the web page takes below its two-colum
   neither. Its button calls the sheet's `onOpenSecondBrain`; the dashboard closes the sheet
   first (that is what records the briefing as seen) and then pushes `/second-brain`.
 
+## Outside apps (Google, approvals, the assistant's own pass)
+
+Contract: `docs/plans/2026-12-10-001-feat-agent-connections-plan.md` in the workspace root. The
+types and the calls are shared (`@beyou/types/connections/connections`,
+`@beyou/api/connections/connectionsApi`); everything else is in `src/connections/`.
+
+- **The dashboard is still the first screen.** It is what loads the profile, starts the
+  tutorial and shows the briefing, and the chat lives in a sheet held by `AgentWidget`. So the
+  assistant is reached where it always was (the bar's centre button), and
+  `AssistantHomeCard` under the dashboard header carries what a closed sheet cannot show: the
+  way in, the note the assistant left (`proactive.unread`) and the approvals tray. The bar's
+  button gets a dot (`nav-agent-dot`) and the label `NavAssistantWaiting` while either is true.
+- **One slice, `connections`** (`connectionsSlice.ts`, phone-local like `tutorial`): the
+  approval queue, the home summary and the connected apps. The thunks are in
+  `connectionsActions.ts`. `refreshInbox` reads the queue and the summary together and shares
+  one request between everyone asking; an answer that lands after the account changed is
+  dropped (`auth.profile` identity). Bodies are shape-checked before they reach a render. The
+  bar and the sheet only read the slice. The dashboard card, `AgentWidget` on every open and
+  the `approvals` refresh domain are what fetch.
+- **`ApprovalCard`** is the same card in the tray and inside a conversation. `PENDING` with an
+  `errorKey` means approved and held (not connected, consent missing, API off): the card says
+  why and keeps both buttons. `FAILED` is final. Approve passes a 45 s timeout
+  (`APPROVAL_DECISION_TIMEOUT_MS`) and a ref blocks the second tap, since state is too late
+  for a double tap. A `link` starting with `/` goes through `onInternalLink`; anything else is
+  opened only as http(s).
+- **Any tool segment with `approvalId` draws the card**, whatever the tool is called
+  (`AgentSegments` → `ApprovalInline`). The assistant's pass stores `queueCalendarTask`, which
+  is no registered tool. An id the queue does not hold gets one fresh read, then the chip
+  with `ApprovalOld`. `useAgentChat` passes `approvalId` through and refreshes `approvals` as
+  the tool finishes, before the turn ends, and again when a stored turn lists that domain.
+- **`ApprovalsTray`** keeps a card answered in it where it was, now saying how it ended, until
+  the tray is drawn anew. The dashboard remounts it on blur. `full` is the sheet's pane: it
+  also says "nothing waits", "did not load" and lists what was decided lately.
+- **`ConnectedApps`** is one block, in the sheet's apps pane and on the Second Brain screen
+  under the source switches. Connecting calls `startGoogleConnection({ …, client: 'MOBILE' })`
+  and hands `authUrl` to `Linking.openURL` only when it is http(s); a relative one (a server
+  with no Google client) shows `CONNECTION_UNAVAILABLE`. A level past what Google granted
+  comes back 409 `CONNECTION_CONSENT_NEEDED` and starts the same trip. The sheet closes as
+  the browser opens (`onLeaving`), or it would cover the screen Google returns to.
+- **The return** is `app/(app)/google-connected.tsx` (`beyou://google-connected?code&state`,
+  or `?error=`). The ticket is good for one call: a ref covers strict effects and
+  `googleReturn.ts` keeps one promise per `state` for a link opened twice. Signed out, it
+  calls nothing and the root gate sends the person to sign-in.
+- **The sheet has four panes** (`AgentPane`): thread, history, `waiting` and `apps`.
+  `openAgentPanelAt({ pane?, chatId? })` on the bus opens it somewhere; the target is parked
+  for a minute at most, for a deep link that arrives before the widget subscribes. The note
+  counts as read once its conversation is on screen (`markNoteSeen`).
+- **Tests** share `__tests__/fixtures/connections.ts`. Live tool events are drawn on the next
+  animation frame, so a test fires the event and awaits a frame inside `act`. Two taps in one
+  render need the handler off the fiber (`pressHandler` in `ApprovalCard.test.tsx`):
+  `fireEvent.press` is async in RNTL 14 and renders between presses.
+- Not checked on a device: the dot's position on the disc, the sheet closing under the
+  browser, and the deep link itself. Jest cannot see any of the three.
+
 ## iOS (App Store build)
 
 Bundle id `com.beyou.mobile`, same as Android. `app.json` carries the iOS block; `app.config.ts`
