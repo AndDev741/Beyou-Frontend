@@ -82,8 +82,9 @@ repository.
   a drift item can go to the assistant as a draft too. Six switches say what the page may read, the
   first overview is written only when you ask for it, and the AI side can be turned off again on
   the page.
-- **An assistant that sees your calendar and your mail.** The assistant is a page of its own and
-  the first screen after signing in. Under Connected apps you connect a Google account and pick a
+- **An assistant that sees your calendar and your mail.** On the web the assistant is a page of
+  its own and the first screen after signing in; on the phone it sits one tap away, with a card
+  on the dashboard. Under Connected apps you connect a Google account and pick a
   level for Google Calendar and one for Gmail: off, read, or read and act. It can then read your
   day next to your Beyou routine and say where they collide, find the mail that needs an answer,
   and turn what it reads into tasks. Anything it wants to do in your Google account, a new event
@@ -169,7 +170,7 @@ beyou-app/
 | Notebook diagrams | SVG drawn from the shared `layoutDiagram` scene (`@beyou/state`) | The same scene through `react-native-svg` |
 | Ideas board | React Flow with sticky-note nodes; Alt+N captures from any page | A free board on `PanResponder` (no gesture library): hold a note to drag it, pinch to zoom |
 | Second Brain | Two columns: reading on the left, the questions, profile and switches on the right. At phone width one column, in the phone's order. The review's and the patterns' bars are plain elements coloured by theme variables | One column: overview, drift, weekly review, patterns, then the questions |
-| Assistant | A page at `/assistant` and the side panel on every other page, one conversation in both (`useAgentChat` + `AgentChatView`). The approval queue and Connected apps read one store (`components/connections/connectionsStore.ts`) | The chat sheet, with the queue and Connected apps inside it; Google's answer comes back through the `beyou://google-connected` deep link |
+| Assistant | A page at `/assistant` and the side panel on every other page, one conversation in both (`useAgentChat` + `AgentChatView`). The approval queue and Connected apps read one store (`components/connections/connectionsStore.ts`) | The chat sheet, with the queue and Connected apps inside it, plus a card on the dashboard for the unread note and the queue. Connected apps also sits on Second Brain. Google's answer comes back through the `beyou://google-connected` deep link |
 | Tests | Vitest + Testing Library | Jest (`jest-expo`) + Testing Library |
 
 ## Prerequisites
