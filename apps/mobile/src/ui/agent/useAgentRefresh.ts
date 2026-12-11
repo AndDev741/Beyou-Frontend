@@ -32,6 +32,7 @@ import {
 import type { RootState } from '@beyou/state/rootReducer';
 import { hydratePerfil } from '@beyou/state/user/perfilSlice';
 import type { AppDispatch } from '../../store';
+import { refreshInbox } from '../../connections/connectionsActions';
 
 /**
  * Refetches exactly the Redux slices an agent turn changed. The write tools
@@ -111,6 +112,12 @@ export function useAgentRefresh() {
           // it is told to read itself again. With the screen closed nobody is listening and
           // nothing is fetched.
           refreshSecondBrain();
+        },
+        approvals: async () => {
+          // The assistant queued something for the person's OK, or read the queue after one
+          // was decided. The queue and the home summary are read again together, so the tray,
+          // the cards in the chat and the dot on the bar's assistant button move at once.
+          await dispatch(refreshInbox(t));
         },
         calendar: async () => {
           // No slice to refetch: the calendar screen and the today widget each hold the range

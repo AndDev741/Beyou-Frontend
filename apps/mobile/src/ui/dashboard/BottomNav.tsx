@@ -25,6 +25,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBeyouTheme } from '../../theme/ThemeProvider';
 import { useTutorialTarget } from '../../tutorial/useTutorialTarget';
 import { openAgentPanel } from '../agent/agentPanelBus';
+import { hasUnreadNote, pendingCount } from '../../connections/connectionsActions';
 import IconTile from '../IconTile';
 import type { RootState } from '../../store';
 
@@ -150,6 +151,12 @@ export default function BottomNav() {
   // Same gate as AgentWidget: during onboarding the spotlight owns the screen,
   // and a button that opens nothing would be noise.
   const isTutorialCompleted = useSelector((state: RootState) => state.perfil.isTutorialCompleted);
+  // Something on the assistant's side wants the person: an approval waiting for a yes or a no,
+  // or a note it left on its own. Read from the slice and never fetched here. The bar is on
+  // every screen, and the dashboard and the sheet already keep the queue current.
+  const assistantWaiting = useSelector(
+    (state: RootState) => pendingCount(state.connections) > 0 || hasUnreadNote(state.connections),
+  );
 
   // "More" lights up when the sheet is open OR when the current screen lives in
   // it — otherwise the bar went mute on /tasks, /goals, /categories and
@@ -303,7 +310,7 @@ export default function BottomNav() {
               <Pressable
                 onPress={openAgentPanel}
                 accessibilityRole="button"
-                accessibilityLabel={t('OpenAssistant')}
+                accessibilityLabel={t(assistantWaiting ? 'NavAssistantWaiting' : 'OpenAssistant')}
                 testID="nav-agent"
                 className="h-14 w-14 items-center justify-center rounded-full bg-accent active:opacity-80"
                 style={{
@@ -316,6 +323,21 @@ export default function BottomNav() {
               >
                 <Sparkles size={22} color={theme.onAccent} />
               </Pressable>
+              {/* A dot on the disc's shoulder. No number: the count is one tap away, and a digit
+                  this small would be the least readable thing on the bar. The label above says
+                  the same to a screen reader.
+                  The strip centres it like the halos; the left margin then moves it half its
+                  size, 20dp right of centre, onto the edge of the 56dp disc. The elevation is
+                  one above the disc's: on Android elevation decides who is drawn on top, and
+                  without it the dot would sit under the button. */}
+              {assistantWaiting ? (
+                <View
+                  pointerEvents="none"
+                  testID="nav-agent-dot"
+                  className="h-3.5 w-3.5 rounded-full border-2 border-surface bg-danger"
+                  style={{ position: 'absolute', top: 0, marginLeft: 40, elevation: 9 }}
+                />
+              ) : null}
             </View>
           ) : null}
         </View>

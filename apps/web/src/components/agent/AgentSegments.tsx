@@ -24,6 +24,7 @@ import {
 } from "@beyou/state/agent/toolRegistry";
 import AgentMarkdown from "./AgentMarkdown";
 import { AgentDiagramAdded, AgentDiagramShown } from "./AgentDiagram";
+import { ApprovalInline } from "../connections/ApprovalCard";
 
 type OnInternalLink = (href: string) => void;
 
@@ -143,6 +144,18 @@ function ToolSegment({
             ? <AgentDiagramAdded segment={segment} onInternalLink={onInternalLink} />
             : <AgentDiagramShown segment={segment} />;
     }
+    // A tool that queued something for the person's OK carries the id of that approval. The
+    // card is drawn right here, with whatever the queue says about it now: waiting with its two
+    // buttons, or how it ended. Until the queue knows the id it is the tool's chip.
+    if (segment.approvalId && !segment.error && segment.status !== "started") {
+        return (
+            <ApprovalInline
+                approvalId={segment.approvalId}
+                fallback={<ToolChip segment={segment} />}
+                onInternalLink={onInternalLink}
+            />
+        );
+    }
     const destination = destinationFor(segment.tool);
     const isWrite =
         !!segment.tool &&
@@ -164,8 +177,8 @@ function ToolSegment({
 
 /**
  * Renders an assistant turn as its ordered segments: text runs as markdown,
- * tools as chips (reads, in-flight, failures) or action cards (writes),
- * interleaved exactly as they happened. Used for both the live-streaming bubble
+ * tools as chips (reads, in-flight, failures), action cards (writes) or approval
+ * cards (something queued for the person's OK), interleaved exactly as they happened. Used for both the live-streaming bubble
  * and persisted history.
  */
 function AgentSegments({

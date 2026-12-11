@@ -1,7 +1,27 @@
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { getAgentHome, getApprovals } from "@beyou/api/connections/connectionsApi";
+import type { AgentHome, Approval } from "@beyou/types/connections/connections";
 import BottomNav from "./BottomNav";
 import { AUTHENTICATED_ROUTES } from "../../test/authenticatedRoutes";
+import { resetConnectionsStore } from "../connections/connectionsStore";
+
+// The disc in the middle carries a count from the assistant's queue.
+vi.mock("@beyou/api/connections/connectionsApi", () => ({
+    getApprovals: vi.fn(),
+    getAgentHome: vi.fn(),
+}));
+
+const home = (patch: Partial<AgentHome["proactive"]> = {}, pendingApprovals = 0): AgentHome => ({
+    pendingApprovals,
+    proactive: { available: true, enabled: false, lastRunAt: null, updatesChatId: null, unread: false, ...patch },
+});
+
+beforeEach(() => {
+    resetConnectionsStore();
+    vi.mocked(getApprovals).mockResolvedValue({ success: { pending: [], recent: [] } });
+    vi.mocked(getAgentHome).mockResolvedValue({ success: home() });
+});
 
 /**
  * The mobile bar after the redesign: five targets (Today, Routines, [Assistant],
@@ -23,12 +43,44 @@ describe("Bottom nav", () => {
         expect(screen.getByRole("navigation", { name: "Shortcuts" })).toBeInTheDocument();
     });
 
+    /**
+     * The disc in the middle is a link to the chat as a page. It used to be a button that
+     * opened the sheet over the current page; a button here now would mean the bar no longer
+     * leads to /assistant, which on a phone is the only way in.
+     */
     it("carries the three links, the assistant and the More trigger", () => {
         renderAt("/dashboard");
         const nav = screen.getByRole("navigation", { name: "Shortcuts" });
-        expect(within(nav).getAllByRole("link")).toHaveLength(3);
-        expect(within(nav).getByRole("button", { name: "OpenAssistant" })).toBeInTheDocument();
+        expect(within(nav).getAllByRole("link")).toHaveLength(4);
+        expect(within(nav).getByRole("link", { name: "NavAssistant" })).toHaveAttribute("href", "/assistant");
+        expect(within(nav).queryByRole("button", { name: "OpenAssistant" })).not.toBeInTheDocument();
         expect(within(nav).getByText("More")).toBeInTheDocument();
+    });
+
+    it("counts what is waiting for the person on the assistant's disc", async () => {
+        const waiting = [{ id: "a-1" }, { id: "a-2" }] as unknown as Approval[];
+        vi.mocked(getApprovals).mockResolvedValue({ success: { pending: waiting, recent: [] } });
+        vi.mocked(getAgentHome).mockResolvedValue({ success: home({}, 2) });
+        renderAt("/dashboard");
+
+        const badge = await screen.findByTestId("assistant-badge-mobile");
+        expect(badge).toHaveTextContent("2");
+        expect(screen.getByRole("link", { name: "NavAssistantWaiting" })).toHaveAttribute("href", "/assistant");
+    });
+
+    it("shows a bare dot for a note nobody opened, and nothing when all is quiet", async () => {
+        vi.mocked(getAgentHome).mockResolvedValue({ success: home({ unread: true }) });
+        const first = renderAt("/dashboard");
+        const badge = await screen.findByTestId("assistant-badge-mobile");
+        expect(badge).toHaveTextContent("");
+        expect(badge).toHaveAttribute("data-count", "0");
+        first.unmount();
+
+        resetConnectionsStore();
+        vi.mocked(getAgentHome).mockResolvedValue({ success: home() });
+        renderAt("/dashboard");
+        expect(await screen.findByRole("link", { name: "NavAssistant" })).toBeInTheDocument();
+        expect(screen.queryByTestId("assistant-badge-mobile")).not.toBeInTheDocument();
     });
 
     it("reaches the remaining destinations through the More sheet", () => {
@@ -91,6 +143,8 @@ describe("Bottom nav active item", () => {
         ["/habits", "Habits"],
         ["/routines", "Routines"],
         ["/dashboard", "Dashboard"],
+        // The disc has no text of its own: its name is its label.
+        ["/assistant", "NavAssistant"],
         ["/tasks", null],
         ["/goals", null],
     ])("on %s highlights %s", (route, expected) => {
@@ -103,7 +157,7 @@ describe("Bottom nav active item", () => {
             expect(active).toHaveLength(0);
         } else {
             expect(active).toHaveLength(1);
-            expect(active[0]).toHaveTextContent(expected);
+            expect(`${active[0].textContent}${active[0].getAttribute("aria-label") ?? ""}`).toContain(expected);
         }
     });
 });

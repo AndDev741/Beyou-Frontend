@@ -19,6 +19,7 @@ vi.mock("@beyou/api", () => ({ getLogger: () => ({ error: logError }) }));
 vi.mock("@beyou/api/focus/focusApi", () => ({ listFocusMicroTasks: vi.fn() }));
 vi.mock("@beyou/api/quickNote/quickNoteApi", () => ({ getQuickNotes: vi.fn(), getArchivedQuickNotes: vi.fn() }));
 vi.mock("../components/calendar/reminderPreferenceBus", () => ({ requestReminderResync: vi.fn() }));
+vi.mock("@beyou/api/connections/connectionsApi", () => ({ getApprovals: vi.fn(), getAgentHome: vi.fn() }));
 vi.mock("@beyou/api/notebook", () => ({
   getNotebookHome: vi.fn(),
   getPage: vi.fn(),
@@ -36,6 +37,8 @@ import { listFocusMicroTasks } from "@beyou/api/focus/focusApi";
 import { getNotebookHome, getPage, getStudyCycle, getStudyCycles, getStudyToday } from "@beyou/api/notebook";
 import { getArchivedQuickNotes, getQuickNotes } from "@beyou/api/quickNote/quickNoteApi";
 import { onCalendarChange, onSecondBrainRefresh } from "@beyou/state";
+import { getAgentHome, getApprovals } from "@beyou/api/connections/connectionsApi";
+import { getConnectionsState, resetConnectionsStore } from "../components/connections/connectionsStore";
 import { requestReminderResync } from "../components/calendar/reminderPreferenceBus";
 
 const dispatch = vi.fn();
@@ -79,6 +82,30 @@ beforeEach(() => {
 });
 
 describe("useAgentRefresh", () => {
+  /**
+   * The assistant queued something for the person's OK during the turn. The queue and the home
+   * summary are read again together, so the card in the chat, the tray on the assistant page
+   * and the count on the nav all come from the same answer.
+   */
+  test("approvals re-reads the queue and the home summary, into the store every reader shares", async () => {
+    resetConnectionsStore();
+    const waiting = { id: "ap-1", status: "PENDING" };
+    (getApprovals as unknown as Mock).mockResolvedValue({ success: { pending: [waiting], recent: [] } });
+    (getAgentHome as unknown as Mock).mockResolvedValue({
+      success: { pendingApprovals: 1, proactive: { available: true, enabled: false, lastRunAt: null, updatesChatId: null, unread: false } },
+    });
+
+    run(["approvals"]);
+
+    await waitFor(() => expect(getConnectionsState().approvals?.pending).toEqual([waiting]));
+    expect(getApprovals).toHaveBeenCalledTimes(1);
+    expect(getAgentHome).toHaveBeenCalledTimes(1);
+    expect(getConnectionsState().home?.pendingApprovals).toBe(1);
+    // Nothing else was asked for, so nothing else is read.
+    expect(getHabits).not.toHaveBeenCalled();
+    expect(logError).not.toHaveBeenCalled();
+  });
+
   test("calendar tells the open calendar to read its range again, and the reminders to resync", async () => {
     const calendarOnScreen = vi.fn();
     const stop = onCalendarChange(calendarOnScreen);

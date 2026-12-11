@@ -14,6 +14,7 @@ import OnboardingTutorial from '../../src/ui/tutorial/OnboardingTutorial';
 import AiOnboardingWizard from '../../src/ui/aiOnboarding/AiOnboardingWizard';
 import TutorialFinale from '../../src/ui/tutorial/TutorialFinale';
 import DailyBriefingSheet from '../../src/ui/briefing/DailyBriefingSheet';
+import AssistantHomeCard from '../../src/connections/AssistantHomeCard';
 import { useDailyBriefing } from '../../src/dashboard/useDailyBriefing';
 import { useSpotlightSlot } from '../../src/tutorial/TutorialOverlaySlot';
 import { useDashboardTutorial } from '../../src/tutorial/hooks/useDashboardTutorial';
@@ -108,6 +109,9 @@ export default function AppHome() {
         testID="dashboard-screen"
       >
         <ProfileHeader />
+        {/* The way into the assistant, the note it left and what waits for a yes or a no.
+            One row on a quiet day, and nothing at all during onboarding. */}
+        <AssistantHomeCard />
         <RoutineDay />
         <DashboardWidgets />
         <DashboardGoals />

@@ -53,3 +53,4 @@ export * from './tasks/taskType';
 // User types
 export * from './user/EditUser';
 export * from './user/UserType';
+export * from './connections/connections';

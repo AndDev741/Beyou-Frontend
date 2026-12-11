@@ -7,9 +7,9 @@ import GoogleIcon from "../../../components/authentication/googleIcon";
 import OidcButtons from "../../../components/authentication/OidcButtons";
 // Functions
 import { useTranslation } from "react-i18next";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "react-toastify";
@@ -22,6 +22,8 @@ import { loginSchema } from "@beyou/validation/forms/authSchemas";
 import { successRegisterEnter } from "@beyou/state/authentication/registerSlice";
 import type { OidcLinkRequiredReason } from "@beyou/api";
 import { RootState } from "@beyou/state/rootReducer";
+import GoogleConnectReturn from "../../../components/connections/GoogleConnectReturn";
+import { readGoogleConnectAnswer } from "../../../components/connections/googleConnectReturn";
 // Assets
 import EmailIcon from "../../../assets/authentication/emailIcon.svg?react";
 import PasswordIcon from "../../../assets/authentication/passwordIcon.svg?react";
@@ -33,7 +35,7 @@ type LoginFormValues = {
     password: string;
 };
 
-function Login() {
+function LoginForm() {
     const { t, i18n } = useTranslation();
     const navigate = useNavigate();
     const dispatch = useDispatch();
@@ -229,6 +231,23 @@ function Login() {
             <OidcButtons />
         </AuthShell>
     );
+}
+
+/**
+ * `/` is the sign-in page, and it is also the one address Google is allowed to send a browser
+ * back to. Two different trips return here with the same `?code=&state=`: signing in with
+ * Google, and connecting Google to the assistant (Connected apps).
+ *
+ * The connection's `state` carries a prefix a sign-in's never has, so it is checked first and
+ * handled apart, and the form with its sign-in hooks is not mounted at all for it. That is
+ * what keeps the sign-in flow untouched: `useGoogleLogin` never sees a state it would report
+ * as a forgery, and never spends a code that was not meant for it.
+ */
+function Login() {
+    const { search } = useLocation();
+    const answer = useMemo(() => readGoogleConnectAnswer(search), [search]);
+    if (answer) return <GoogleConnectReturn answer={answer} />;
+    return <LoginForm />;
 }
 
 export default Login;

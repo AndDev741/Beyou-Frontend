@@ -14,6 +14,7 @@ __NAV__
         <li>Sua conta precisa de um nome, um e-mail e uma senha. Nada além disso é obrigatório.</li>
         <li>Todo o resto guardado sobre você é o que você mesmo colocou no app: hábitos, tarefas, rotinas, metas, categorias, o histórico do que você marcou, seu diário, seu caderno de estudos, suas sessões de foco e o que você conta à página Segundo Cérebro.</li>
         <li>Alguns recursos enviam texto a um provedor de IA externo: o assistente, a configuração guiada, as ferramentas de estudo do caderno, o texto curto do resumo do dia e a página Segundo Cérebro. A seção 3 lista o que cada um envia. O que você escreve no diário nunca é enviado.</li>
+        <li>O assistente pode ler o seu Google Agenda e o seu Gmail depois que você conecta a sua conta do Google a ele, no nível que você escolher para cada um. O que ele lê para responder vai para o provedor de IA. Seus e-mails e seus eventos não ficam guardados, e um evento só é criado ou um e-mail enviado depois que você aprova. A seção 3 traz os detalhes.</li>
         <li>Você apaga sua conta de dentro do app, e ela é excluída na hora. Não existe prazo de espera nem como desfazer.</li>
       </ul>
     </div>
@@ -46,6 +47,8 @@ __NAV__
       Se você entrar com o Google, o Google entrega ao Beyou seu e-mail, seu nome e
       o endereço da sua foto de perfil do Google. O Beyou guarda isso e nada mais,
       e nunca recebe sua senha do Google, seus contatos, sua agenda ou seu Drive.
+      Entrar assim não dá ao assistente acesso à sua conta do Google. Conectar
+      a conta ao assistente é um passo à parte, descrito mais abaixo.
     </p>
     <p>
       Se você entrar com a Apple no app do iPhone, a Apple entrega ao Beyou um
@@ -65,6 +68,26 @@ __NAV__
       é sempre algo que você inicia, de dentro de uma conta em que já está logado; um
       provedor nunca consegue reivindicar uma conta que já existe só por dizer que
       conhece o e-mail dela.
+    </p>
+
+    <h3>Uma conta do Google conectada ao assistente</h3>
+    <p>
+      Na página Assistente você pode conectar a sua conta do Google e deixar o
+      assistente ler o seu Google Agenda, o seu Gmail ou os dois. Você escolhe
+      um nível para cada um: desligado, só ler, ou ler e agir. Se você conectar,
+      o Beyou guarda:
+    </p>
+    <ul>
+      <li>O endereço da conta do Google que você conectou.</li>
+      <li>O acesso que o Google concedeu, como um token criptografado, e quais permissões ele cobre.</li>
+      <li>O nível que você escolheu para o Google Agenda e para o Gmail.</li>
+      <li>O que o assistente sugeriu fazer na sua conta do Google, com o texto completo de cada proposta e a sua resposta.</li>
+      <li>Se você ligou a checagem que o assistente faz por conta própria, quando ela rodou pela última vez e até que horário ela já olhou os seus e-mails.</li>
+    </ul>
+    <p>
+      Seus e-mails e seus eventos da agenda não ficam guardados. O Beyou pede
+      ao Google quando o assistente precisa e não guarda cópia depois. A seção
+      3 descreve o que o assistente faz com eles.
     </p>
 
     <h3>O que você cria no app</h3>
@@ -150,7 +173,9 @@ __NAV__
       Nenhuma data de nascimento, nenhum gênero, nenhum telefone, nenhum endereço,
       nenhum CPF ou documento. Nenhuma localização de qualquer tipo. Nenhum
       identificador de publicidade, nenhum identificador de dispositivo, nenhum
-      contato, nenhuma agenda, nenhum microfone e nenhuma câmera. Nenhum dado de
+      contato, nenhum microfone e nenhuma câmera. O seu Google Agenda e o seu
+      Gmail só são lidos se você conectar a sua conta do Google ao assistente,
+      como a seção 3 descreve. Nenhum dado de
       pagamento ou cartão, porque não há nada a pagar. O Beyou não tem SDK de
       publicidade nem rastreador de terceiros, na web ou no Android. A única
       ferramenta de métricas que ele usa, o PostHog, está descrita na seção 5,
@@ -183,6 +208,7 @@ __NAV__
       <li>Os nomes dos seus hábitos, metas, rotinas e categorias que têm notas, para o assistente saber que existe algo a consultar. As notas em si só vão quando uma conversa chega a uma dessas coisas.</li>
       <li>A anotação curta que cada conversa guarda sobre si mesma, e o que restar da anotação que o assistente mantinha sobre você. As duas estão descritas abaixo.</li>
       <li>Seu nome de exibição, seu idioma, seu fuso horário e suas configurações do app.</li>
+      <li>Se você conectou a sua conta do Google: o nível que você deu ao assistente no Google Agenda e no Gmail, e o que ele lê lá para responder. A parte depois desta descreve isso.</li>
       <li>A tela do app em que você estava e a data de hoje.</li>
       <li>Tudo o que ele consultar para responder. O assistente pode ler e alterar seus hábitos, tarefas, metas, rotinas e categorias, suas sessões de foco e os passos delas, e seu caderno de estudos, então os nomes, descrições e notas desses itens chegam ao provedor como parte da resposta. Ele pode ler seu humor como número e se você escreveu uma nota naquele dia, nunca a nota em si. Ele também pode ler a sua última revisão da semana no Segundo Cérebro, os padrões que aquela página mostra e os sinais de afastamento que ela aponta.</li>
     </ul>
@@ -213,6 +239,54 @@ __NAV__
       apagar uma conversa específica, e pode limpar todas de uma vez. Limpar apaga
       todas as conversas e deixa as linhas do perfil e as notas onde estão; essas
       você apaga na página Segundo Cérebro. As duas opções estão no app.
+    </p>
+
+    <h3>Google Agenda e Gmail no assistente</h3>
+    <p>
+      Esta parte só vale se você conectou a sua conta do Google na página
+      Assistente. Você escolhe um nível para o Google Agenda e outro para o
+      Gmail: desligado, só ler, ou ler e agir. Dá para mudar um nível ou
+      desconectar a qualquer momento na mesma página.
+    </p>
+    <p>
+      Com o Google Agenda ligado, o assistente pode ler os eventos dos dias
+      que você perguntar: título, horário, local, descrição e quantas pessoas
+      foram convidadas. Com o Gmail ligado, ele pode pesquisar os seus e-mails
+      e recebe de cada mensagem o remetente, o assunto, a data e um trecho
+      curto. Ele lê o texto completo de uma mensagem quando a conversa precisa
+      daquela, e nunca um anexo. O que ele lê vai para o provedor de IA como
+      parte da resposta, do mesmo jeito que o resto do seu Beyou. O Beyou não
+      guarda cópia dos seus e-mails nem dos seus eventos. A conversa guarda o
+      que o assistente escreveu sobre eles, como qualquer outra resposta.
+    </p>
+    <p>
+      No nível ler e agir, o assistente pode propor um evento novo na sua
+      agenda ou um e-mail saindo do seu endereço. A proposta espera numa fila
+      na página Assistente com o texto completo, e o Beyou cria o evento ou
+      envia o e-mail quando você toca em Aprovar. O Beyou nunca altera nem
+      apaga um evento, e nunca apaga, arquiva ou marca e-mails.
+    </p>
+    <p>
+      E-mails e convites são escritos por outras pessoas, e alguns são escritos
+      para enganar um assistente. Depois que o assistente leu e-mails ou o seu
+      Google Agenda em uma resposta, o Beyou impede que ele edite, apague ou
+      conclua qualquer coisa na sua conta, e que escreva na memória dele, até
+      você mandar a próxima mensagem.
+    </p>
+    <p>
+      A checagem que o assistente faz por conta própria é um botão separado, e
+      começa desligada. Com ela ligada, uma vez por dia o Beyou lê o remetente,
+      o assunto e o trecho dos e-mails que chegaram desde a última checagem e
+      três dias do seu Google Agenda, contando hoje. Ele envia isso ao
+      provedor de IA junto com a sua rotina e as suas tarefas do calendário do
+      Beyou nesses dias. Quando alguma coisa merece a sua atenção, o
+      assistente escreve um recado numa conversa chamada Novidades do
+      assistente, e o que ele propuser espera na mesma fila pela sua resposta.
+      Na maioria dos dias ele não escreve nada.
+    </p>
+    <p>
+      Desconectar encerra o acesso no Google e apaga o token guardado e o
+      endereço da conta. Apagar a sua conta do Beyou faz o mesmo.
     </p>
 
     <h3>A configuração guiada</h3>
@@ -420,9 +494,9 @@ __NAV__
           <tr><th>Quem</th><th>O que chega até eles</th><th>Por quê</th></tr>
         </thead>
         <tbody>
-          <tr><td>Mistral AI e Google Gemini</td><td>Suas mensagens ao assistente e o que ele lê para responder, mais seu nome de exibição; aquilo com que as ferramentas de estudo do caderno trabalham, ou seja, suas notas e trechos das suas fontes; e os fatos por trás do resumo do dia, que são nomes de itens e metas, taxas de conclusão, sequências e níveis de humor como números; e aquilo com que a página Segundo Cérebro trabalha, ou seja, o que há nas fontes que você deixou ligadas, as linhas do seu perfil, as suas notas, as suas respostas e a linha que você escreveu para a semana. A Mistral AI também recebe o texto das fontes que você adiciona ao caderno e suas perguntas na sala de estudo, para indexá-los para busca</td><td>Quando você usa o assistente, a configuração guiada, as ferramentas de estudo do caderno ou a página Segundo Cérebro, uma vez por dia para o resumo do dia, e uma vez por semana para a revisão do Segundo Cérebro se você pediu uma visão geral. Veja a seção 3</td></tr>
+          <tr><td>Mistral AI e Google Gemini</td><td>Suas mensagens ao assistente e o que ele lê para responder, mais seu nome de exibição; aquilo com que as ferramentas de estudo do caderno trabalham, ou seja, suas notas e trechos das suas fontes; e os fatos por trás do resumo do dia, que são nomes de itens e metas, taxas de conclusão, sequências e níveis de humor como números; e aquilo com que a página Segundo Cérebro trabalha, ou seja, o que há nas fontes que você deixou ligadas, as linhas do seu perfil, as suas notas, as suas respostas e a linha que você escreveu para a semana. Se você conectou a sua conta do Google ao assistente, eles também recebem os eventos da agenda e os e-mails que ele lê para responder, e o que a checagem por conta própria lê depois que você a ligou. A Mistral AI também recebe o texto das fontes que você adiciona ao caderno e suas perguntas na sala de estudo, para indexá-los para busca</td><td>Quando você usa o assistente, a configuração guiada, as ferramentas de estudo do caderno ou a página Segundo Cérebro, uma vez por dia para o resumo do dia, e uma vez por semana para a revisão do Segundo Cérebro se você pediu uma visão geral, e uma vez por dia para a checagem que o assistente faz por conta própria se você a ligou. Veja a seção 3</td></tr>
           <tr><td>Tavily</td><td>Os títulos de um tópico e de uma página do caderno e a descrição que você digitou</td><td>Somente quando você pede ao caderno para encontrar fontes. Veja a seção 3</td></tr>
-          <tr><td>Google</td><td>O fato de você ter entrado, se usar login com Google. O Google também vê seu endereço IP quando seu navegador ou celular carrega sua foto de perfil do Google</td><td>Login e hospedagem da foto de perfil</td></tr>
+          <tr><td>Google</td><td>O fato de você ter entrado, se usar login com Google. O Google também vê seu endereço IP quando seu navegador ou celular carrega sua foto de perfil do Google. Se você conectou a sua conta do Google ao assistente, o Google recebe os pedidos do Beyou pelos seus eventos e e-mails, os eventos e e-mails que você aprovou, e o pedido para encerrar o acesso quando você desconecta ou apaga a conta</td><td>Login, hospedagem da foto de perfil, e Google Agenda e Gmail para o assistente</td></tr>
           <tr><td>Apple</td><td>O fato de você ter entrado, se usar Iniciar sessão com a Apple, e o pedido para revogar esse login quando você apaga sua conta. E-mails para um endereço privado passam pelo reencaminhamento da Apple</td><td>Login no app do iPhone e entrega de e-mail a um endereço oculto</td></tr>
           <tr><td>Qualquer provedor de login adicional ativado no Beyou</td><td>O fato de você ter entrado, se usar esse provedor. Ele também vê seu endereço IP enquanto você está na página de login dele</td><td>Login, apenas para contas que o conectaram</td></tr>
           <tr><td>O provedor de e-mail configurado para o Beyou</td><td>Seu e-mail e o conteúdo de todo e-mail que o Beyou te envia: os e-mails da conta, incluindo confirmações de feedback que citam sua mensagem, os e-mails sobre a rotina descritos na seção 4, e os e-mails do Segundo Cérebro descritos na seção 3, se você os ligou</td><td>Entrega de e-mail</td></tr>
@@ -530,6 +604,7 @@ __NAV__
       <li>Sua conta e tudo dentro dela: até você apagar a conta.</li>
       <li>Seu histórico de checks: por todo o tempo em que a conta existir, de propósito. Uma sequência e um gráfico do último ano são o ponto do app, e os dois precisam do histórico atrás deles.</li>
       <li>Conversas com o assistente, e o que restar da anotação que ele mantinha sobre você: até você apagar, ou apagar a conta. Elas não expiram por conta própria.</li>
+      <li>Uma conta do Google conectada ao assistente: o acesso guardado e o endereço da conta até você desconectar ou apagar a sua conta. Uma proposta sem resposta espera até o momento dela passar, que é de sete dias para um e-mail e o início do evento para um evento da agenda. Propostas respondidas e vencidas são apagadas depois de 30 dias, na próxima vez que a fila é aberta.</li>
       <li>Seu diário, seu caderno de estudos e suas sessões de foco: até você apagar, ou apagar a conta.</li>
       <li>Seu perfil e as notas do Segundo Cérebro: até você apagar na página, linha por linha e nota por nota, ou apagar a conta. Limpar as conversas com o assistente não mexe neles. Cada coisa guarda as suas 30 notas mais recentes, e uma nota nova além disso tira a mais antiga. As perguntas que ele fez e as suas respostas: até você apagar a conta. A última visão geral: até você desligar a IA na página ou apagar a conta, e cada nova visão geral substitui a anterior. As revisões da semana: as 52 mais recentes, até você apagar a conta.</li>
       <li>Os textos do resumo do dia: 30 dias, depois uma rotina noturna apaga.</li>
@@ -560,7 +635,9 @@ __NAV__
       fotos diárias de rotina, seu diário com todas as notas, todo o seu caderno
       de estudos com as fontes, os cartões e as conversas de estudo, suas sessões
       de foco e os passos delas, seus resumos do dia, qualquer provedor de login
-      que você conectou, todas as conversas com o assistente, o seu perfil, as
+      que você conectou, a conta do Google que você conectou ao assistente
+      com o acesso guardado e todas as propostas, todas as conversas com o
+      assistente, o seu perfil, as
       notas, as perguntas, as respostas e as revisões da semana do Segundo
       Cérebro, o que restar da
       anotação que o assistente mantinha sobre você, seus feedbacks e os anexos

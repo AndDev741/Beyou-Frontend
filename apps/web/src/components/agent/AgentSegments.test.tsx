@@ -20,6 +20,16 @@ vi.mock("@beyou/api/notebook", () => ({
 }));
 import { appendDiagramToPage, getNotebookHome, searchPages } from "@beyou/api/notebook";
 
+vi.mock("@beyou/api/connections/connectionsApi", () => ({
+    getApprovals: vi.fn(),
+    getAgentHome: vi.fn(),
+    approveApproval: vi.fn(),
+    rejectApproval: vi.fn(),
+}));
+import { approveApproval, getAgentHome, getApprovals } from "@beyou/api/connections/connectionsApi";
+import { eventApproval, homeOf, mailApproval } from "../../test/connectionsFixtures";
+import { getConnectionsState, resetConnectionsStore } from "../connections/connectionsStore";
+
 const tool = (over: Partial<agentSegment> = {}): agentSegment =>
     ({ type: "tool", tool: "createRoutine", status: "finished", ...over }) as agentSegment;
 
@@ -218,3 +228,120 @@ describe("diagram tools", () => {
     });
 });
 
+/**
+ * A tool that queued something for the person's OK. The segment carries only the id of the
+ * approval; the card is whatever the queue says about it now, in the store the tray on the
+ * assistant page and the count on the nav read too.
+ */
+describe("a tool that queued an approval", () => {
+    const queued = (over: Partial<agentSegment> = {}) =>
+        tool({ tool: "queueEmail", domains: ["approvals"], approvalId: "ap-mail", ...over });
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        resetConnectionsStore();
+        vi.mocked(getApprovals).mockResolvedValue({ success: { pending: [mailApproval()], recent: [] } });
+        vi.mocked(getAgentHome).mockResolvedValue({ success: homeOf(1) });
+    });
+
+    test("draws the approval card in the conversation, with its two buttons", async () => {
+        renderWithProviders(<AgentSegments segments={[queued()]} onInternalLink={vi.fn()} />);
+
+        const card = await screen.findByTestId("approval-card");
+        expect(card).toHaveAttribute("data-approval-id", "ap-mail");
+        expect(card).toHaveAttribute("data-status", "PENDING");
+        expect(screen.getByTestId("approval-approve")).toBeEnabled();
+        expect(screen.getByTestId("approval-reject")).toBeEnabled();
+    });
+
+    /** Approving in the chat settles it for the tray and the nav count as well. */
+    test("approving in the chat settles it in the shared queue", async () => {
+        vi.mocked(approveApproval).mockResolvedValue({
+            success: mailApproval({ status: "DONE", link: "https://mail.google.com/mail/#sent/1" }),
+        });
+        renderWithProviders(<AgentSegments segments={[queued()]} onInternalLink={vi.fn()} />);
+
+        fireEvent.click(await screen.findByTestId("approval-approve"));
+
+        await waitFor(() => expect(screen.getByTestId("approval-card")).toHaveAttribute("data-status", "DONE"));
+        expect(approveApproval).toHaveBeenCalledWith("ap-mail", expect.any(Function));
+        const state = getConnectionsState();
+        expect(state.approvals?.pending).toEqual([]);
+        expect(state.approvals?.recent.map((approval) => approval.id)).toEqual(["ap-mail"]);
+        expect(state.home?.pendingApprovals).toBe(0);
+    });
+
+    /**
+     * An old conversation, read again long after: the card shows how it ended, and offers
+     * nothing to press. The state is the queue's, never a copy taken when the tool ran.
+     */
+    test("shows how an approval ended when the conversation is read again later", async () => {
+        vi.mocked(getApprovals).mockResolvedValue({
+            success: { pending: [], recent: [mailApproval({ status: "REJECTED" })] },
+        });
+        renderWithProviders(<AgentSegments segments={[queued()]} onInternalLink={vi.fn()} />);
+
+        const card = await screen.findByTestId("approval-card");
+        expect(card).toHaveAttribute("data-status", "REJECTED");
+        expect(screen.queryByTestId("approval-approve")).not.toBeInTheDocument();
+    });
+
+    test("a result inside Beyou closes the panel on its way, like every other link in a turn", async () => {
+        vi.mocked(getApprovals).mockResolvedValue({
+            success: {
+                pending: [],
+                recent: [eventApproval({ id: "ap-mail", status: "DONE", link: "/calendar?date=2026-12-11" })],
+            },
+        });
+        const onInternalLink = vi.fn();
+        renderWithProviders(<AgentSegments segments={[queued()]} onInternalLink={onInternalLink} />);
+
+        await userEvent.click(await screen.findByTestId("approval-link"));
+
+        expect(onInternalLink).toHaveBeenCalledWith("/calendar?date=2026-12-11");
+    });
+
+    test("stays the tool's chip while the tool is still running, and when it failed", async () => {
+        renderWithProviders(
+            <AgentSegments
+                segments={[queued({ status: "started" }), queued({ error: "boom" })]}
+                onInternalLink={vi.fn()}
+            />
+        );
+
+        expect(screen.getAllByText(/AgentTool\.queueEmail/)).toHaveLength(2);
+        await waitFor(() => expect(getApprovals).not.toHaveBeenCalled());
+        expect(screen.queryByTestId("approval-card")).not.toBeInTheDocument();
+    });
+
+    /**
+     * The queue only keeps a week of decided approvals. An id it no longer holds gets one
+     * fresh read, then the chip with a line saying it was settled long ago. One read, however
+     * many times the bubble re-renders.
+     */
+    test("falls back to the chip for an approval the queue no longer holds, after one fresh read", async () => {
+        vi.mocked(getApprovals).mockResolvedValue({ success: { pending: [], recent: [] } });
+        const view = renderWithProviders(<AgentSegments segments={[queued()]} onInternalLink={vi.fn()} />);
+
+        expect(await screen.findByText("ApprovalOld")).toBeInTheDocument();
+        expect(screen.getByText(/AgentTool\.queueEmail/)).toBeInTheDocument();
+        expect(screen.queryByTestId("approval-card")).not.toBeInTheDocument();
+        // Once for the store's first read, once more because the id was not in it.
+        expect(getApprovals).toHaveBeenCalledTimes(2);
+
+        view.rerender(<AgentSegments segments={[queued()]} onInternalLink={vi.fn()} />);
+        await screen.findByText("ApprovalOld");
+        expect(getApprovals).toHaveBeenCalledTimes(2);
+    });
+
+    /** The tool hands over its id during the turn, before anything told the queue to read. */
+    test("finds an approval queued a moment ago with that one fresh read", async () => {
+        vi.mocked(getApprovals)
+            .mockResolvedValueOnce({ success: { pending: [], recent: [] } })
+            .mockResolvedValue({ success: { pending: [mailApproval()], recent: [] } });
+        renderWithProviders(<AgentSegments segments={[queued()]} onInternalLink={vi.fn()} />);
+
+        expect(await screen.findByTestId("approval-card")).toHaveAttribute("data-status", "PENDING");
+        expect(screen.queryByText("ApprovalOld")).not.toBeInTheDocument();
+    });
+});

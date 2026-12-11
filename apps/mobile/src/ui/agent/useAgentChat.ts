@@ -131,11 +131,17 @@ export function useAgentChat() {
       const response = await getAgentMessages(chatId, t);
       if (response.success) {
         setMessages(response.success.filter((m) => VISIBLE_ROLES.includes(m.role)));
+        // A stored turn that queued something draws its card from the queue, and the queue may
+        // have moved since it was last read: decided on the web, or expired overnight.
+        const queued = response.success.some((m) =>
+          (m.segments ?? []).some((s) => s.type === 'tool' && s.domains?.includes('approvals')),
+        );
+        if (queued) void refreshDomains(['approvals'], currentPageRef.current);
       } else {
         notify.error(getFriendlyErrorMessage(t, response.error));
       }
     },
-    [t, clearStreaming],
+    [t, clearStreaming, refreshDomains],
   );
 
   /** First open only: load the list and resume the most recent conversation. */
@@ -151,6 +157,21 @@ export function useAgentChat() {
     setChats(response.success);
     if (response.success.length > 0 && !draftClaimedRef.current) openChat(response.success[0].id);
   }, [t, openChat]);
+
+  /**
+   * Opens one conversation because something outside the sheet asked for it: the assistant's
+   * note on the dashboard, "open its notes" under the proactive switch. It claims the first
+   * load the way a draft does, or the list arriving a moment later would resume the last
+   * conversation over the one that was asked for.
+   */
+  const openChatFromOutside = useCallback(
+    (chatId: string) => {
+      draftClaimedRef.current = true;
+      void openChat(chatId);
+      void ensureLoaded();
+    },
+    [openChat, ensureLoaded],
+  );
 
   const startNewChat = useCallback(() => {
     // No server round-trip: the chat row is only created with the first message.
@@ -284,6 +305,13 @@ export function useAgentChat() {
               scheduleStreamFlush();
             },
             onTool: (event) => {
+              // A tool that queued something for the person's OK: the queue is read again as
+              // soon as the tool is done, not at the end of the turn. The card is drawn from
+              // the queue, and the assistant can go on talking for a while after queueing.
+              // Whichever chat is on screen, since the tray and the bar's dot read it too.
+              if (event.status === 'finished' && event.domains?.includes('approvals')) {
+                void refreshDomains(['approvals'], currentPageRef.current);
+              }
               if (!onThisChat()) return;
               applyToolEvent({
                 type: 'tool',
@@ -291,6 +319,7 @@ export function useAgentChat() {
                 status: event.status,
                 error: event.error,
                 domains: event.domains,
+                approvalId: event.approvalId,
               });
               scheduleStreamFlush();
             },
@@ -333,6 +362,7 @@ export function useAgentChat() {
     isSending,
     ensureLoaded,
     openChat,
+    openChatFromOutside,
     startNewChat,
     removeChat,
     renameChat,

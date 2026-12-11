@@ -87,6 +87,43 @@ describe('useOidcLogin — captures the access token from the login response', (
         expect(mockHydratePerfil).toHaveBeenCalledWith(dispatch, expect.any(Object));
     });
 
+    /**
+     * The landing rule, for the third way in (`landingRoute.test.ts` holds the other two).
+     * The users above carry no `isTutorialCompleted`, which is why they land on the
+     * dashboard: nothing says the tutorial is done. This one says so.
+     */
+    it('lands on the assistant once the tutorial is done, and on the dashboard until then', async () => {
+        const t = ((key: string) => key) as unknown as TFunction;
+        const user = { id: 'u1', name: 'A', email: 'a@b.com', timezoneSource: 'DETECTED' };
+
+        mockOidcLogin.mockResolvedValue({
+            kind: 'success',
+            user: { ...user, isTutorialCompleted: true },
+            accessToken: 'jwt-abc',
+        });
+        setCallbackUrl('?code=abc&state=xyz');
+        const done = vi.fn();
+        const first = renderHook(() => useOidcLogin(done, vi.fn(), t));
+        await waitFor(() => {
+            expect(done).toHaveBeenCalledWith('/assistant');
+        });
+        expect(done).toHaveBeenCalledTimes(1);
+        first.unmount();
+
+        mockOidcLogin.mockResolvedValue({
+            kind: 'success',
+            user: { ...user, isTutorialCompleted: false },
+            accessToken: 'jwt-abc',
+        });
+        setCallbackUrl('?code=def&state=xyz');
+        const fresh = vi.fn();
+        renderHook(() => useOidcLogin(fresh, vi.fn(), t));
+        await waitFor(() => {
+            expect(fresh).toHaveBeenCalledWith('/dashboard');
+        });
+        expect(fresh).toHaveBeenCalledTimes(1);
+    });
+
     it('does not set a malformed "Bearer undefined" when the header is absent', async () => {
         mockOidcLogin.mockResolvedValue({
             kind: 'success',

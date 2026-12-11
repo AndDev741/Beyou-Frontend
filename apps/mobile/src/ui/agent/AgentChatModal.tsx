@@ -1,4 +1,5 @@
 import { useContext, useEffect, useRef, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
 import {
   ActivityIndicator,
   Alert,
@@ -17,8 +18,11 @@ import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
   Check,
+  ChevronRight,
   History,
+  Hourglass,
   Pencil,
+  Plug,
   Plus,
   Send,
   Sparkles,
@@ -32,6 +36,16 @@ import AgentSegments from './AgentSegments';
 import AgentPrivacyNotice from './AgentPrivacyNotice';
 import type { AgentChatState } from './useAgentChat';
 import { ModalToastHost } from '../BeyouToast';
+import type { AppDispatch } from '../../store';
+import ApprovalsTray from '../../connections/ApprovalsTray';
+import ConnectedApps from '../../connections/ConnectedApps';
+import {
+  hasUnreadNote,
+  markNoteSeen,
+  pendingCount,
+  selectConnections,
+} from '../../connections/connectionsActions';
+import { connectedNoticeSet } from '../../connections/connectionsSlice';
 
 // The agent links web-canonical routes; the mobile dashboard lives at '/'.
 const WEB_TO_MOBILE_ROUTE: Record<string, string> = { '/dashboard': '/' };
@@ -42,25 +56,41 @@ const WEB_TO_MOBILE_ROUTE: Record<string, string> = { '/dashboard': '/' };
 // At 86% a strip of background was left doing nothing and fewer messages fit.
 const SHEET_HEIGHT = '92%';
 
+/**
+ * The sheet's panes. The conversation and its history were the first two. "Waiting" is the
+ * approval queue and "apps" is the Connected apps block: on the web both sit on the assistant
+ * page next to the chat, and a phone has no room next to anything.
+ */
+export type AgentPane = 'thread' | 'history' | 'waiting' | 'apps';
+
 interface AgentChatModalProps {
   visible: boolean;
   onClose: () => void;
   chat: AgentChatState;
+  /**
+   * The pane to show, from whoever opened the sheet. `seq` changes with every request, so
+   * asking for the same pane twice still moves a sheet the person has since navigated in.
+   */
+  paneRequest?: { pane: AgentPane; seq: number };
 }
 
 /**
  * Chat surface behind the bottom bar's centre button: a sheet at 86% of the
- * screen (expandable to full height). Two panes: the thread and the
- * conversation history. State lives in useAgentChat (held by AgentWidget),
- * so dismissing the sheet never loses the conversation.
+ * screen (expandable to full height). Four panes: the thread, the conversation
+ * history, what waits for the person's OK, and the connected apps. State lives
+ * in useAgentChat (held by AgentWidget), so dismissing the sheet never loses
+ * the conversation.
  */
-export default function AgentChatModal({ visible, onClose, chat }: AgentChatModalProps) {
+export default function AgentChatModal({ visible, onClose, chat, paneRequest }: AgentChatModalProps) {
   const { t, i18n } = useTranslation();
   const { theme } = useBeyouTheme();
   const insets = useContext(SafeAreaInsetsContext);
   const router = useRouter();
   const reduceMotion = useReducedMotion();
-  const [pane, setPane] = useState<'thread' | 'history'>('thread');
+  const dispatch = useDispatch<AppDispatch>();
+  // Read, never fetched from here: whoever opens the sheet asks for the queue (AgentWidget).
+  const outside = useSelector(selectConnections);
+  const [pane, setPane] = useState<AgentPane>('thread');
   const [editingChatId, setEditingChatId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
   const scrollRef = useRef<ScrollView>(null);
@@ -90,9 +120,32 @@ export default function AgentChatModal({ visible, onClose, chat }: AgentChatModa
     ]);
   };
 
+  const requestedPane = paneRequest?.pane ?? 'thread';
+  const requestSeq = paneRequest?.seq ?? 0;
   useEffect(() => {
-    if (visible) setPane('thread');
-  }, [visible]);
+    if (visible) setPane(requestedPane);
+  }, [visible, requestedPane, requestSeq]);
+
+  const waiting = pendingCount(outside);
+  const updatesChatId = outside.home?.proactive.updatesChatId ?? null;
+  const unreadNote = hasUnreadNote(outside) && updatesChatId !== null;
+  const readingNote = visible && pane === 'thread' && unreadNote && activeChatId === updatesChatId;
+
+  // The note counts as read once its conversation is the one on screen, however the person
+  // got there: the banner, the history list, or the sheet resuming it as the latest chat.
+  useEffect(() => {
+    if (readingNote) void dispatch(markNoteSeen(t));
+  }, [readingNote, dispatch, t]);
+
+  // "Google is connected" is said once. Sending a message or closing the sheet is the end of it.
+  const connectedNotice = outside.connectedNotice;
+  useEffect(() => {
+    if (isSending && connectedNotice) dispatch(connectedNoticeSet(false));
+  }, [isSending, connectedNotice, dispatch]);
+  const closeSheet = () => {
+    if (connectedNotice) dispatch(connectedNoticeSet(false));
+    onClose();
+  };
 
   // RN Modal mounts children even when hidden (and always under jest) — the
   // early return keeps the hidden tree out and closed-modal tests deterministic.
@@ -108,11 +161,26 @@ export default function AgentChatModal({ visible, onClose, chat }: AgentChatModa
     ]);
   };
 
-  const suggestions = [t('AgentSuggestion1'), t('AgentSuggestion2'), t('AgentSuggestion3')];
+  // With Google connected and something switched on, the first screen talks about mail and
+  // calendar. Until then it is the one it always was.
+  const google = outside.connections?.google;
+  const reachesGoogle = !!google?.connected && google.sources.some((source) => source.level !== 'OFF');
+  const canConnect = !!outside.connections?.available && !!google && !google.connected;
+  const suggestions = reachesGoogle
+    ? [t('AssistantSuggestion1'), t('AssistantSuggestion2'), t('AssistantSuggestion3')]
+    : [t('AgentSuggestion1'), t('AgentSuggestion2'), t('AgentSuggestion3')];
   const headerButton = 'h-9 w-9 items-center justify-center rounded-control active:bg-surface-2';
   // The thread's subject in mono, under the assistant's name (mockup): it is data,
   // not a title — the mono is what tells the two apart at a glance.
-  const subject = pane === 'history' ? t('AgentChats') : activeChat?.title;
+  const subject =
+    pane === 'history'
+      ? t('AgentChats')
+      : pane === 'waiting'
+        ? t('ApprovalsTitle')
+        : pane === 'apps'
+          ? t('ConnectionsTitle')
+          : activeChat?.title;
+  const sidePane = pane === 'waiting' || pane === 'apps';
 
   return (
     <Modal
@@ -120,7 +188,7 @@ export default function AgentChatModal({ visible, onClose, chat }: AgentChatModa
       transparent
       // No slide under `prefers-reduced-motion`: the sheet arrives as a fade.
       animationType={reduceMotion ? 'fade' : 'slide'}
-      onRequestClose={onClose}
+      onRequestClose={closeSheet}
     >
       <View
         className="flex-1 justify-end"
@@ -130,7 +198,7 @@ export default function AgentChatModal({ visible, onClose, chat }: AgentChatModa
       >
         <Pressable
           accessibilityLabel={t('CloseAssistant')}
-          onPress={onClose}
+          onPress={closeSheet}
           style={StyleSheet.absoluteFill}
           className="bg-black/40"
           testID="agent-backdrop"
@@ -160,6 +228,16 @@ export default function AgentChatModal({ visible, onClose, chat }: AgentChatModa
               >
                 <ArrowLeft size={20} color={theme.text2} />
               </Pressable>
+            ) : sidePane ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('AgentMobileBackToChat')}
+                onPress={() => setPane('thread')}
+                className={headerButton}
+                testID="agent-pane-back"
+              >
+                <ArrowLeft size={20} color={theme.text2} />
+              </Pressable>
             ) : (
               <IconTile size={32}>
                 <Sparkles size={16} color={theme.accent} />
@@ -176,6 +254,17 @@ export default function AgentChatModal({ visible, onClose, chat }: AgentChatModa
               ) : null}
             </View>
 
+            {pane === 'thread' && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('ConnectionsOpen')}
+                onPress={() => setPane('apps')}
+                className={headerButton}
+                testID="agent-apps"
+              >
+                <Plug size={18} color={theme.text2} />
+              </Pressable>
+            )}
             {pane === 'thread' && (
               <Pressable
                 accessibilityLabel={t('ChatHistory')}
@@ -199,7 +288,7 @@ export default function AgentChatModal({ visible, onClose, chat }: AgentChatModa
             </Pressable>
             <Pressable
               accessibilityLabel={t('CloseAssistant')}
-              onPress={onClose}
+              onPress={closeSheet}
               className={headerButton}
               testID="agent-close"
             >
@@ -293,8 +382,75 @@ export default function AgentChatModal({ visible, onClose, chat }: AgentChatModa
                 </Pressable>
               )}
             </View>
+          ) : pane === 'waiting' ? (
+            <ScrollView
+              className="flex-1"
+              contentContainerStyle={{ padding: 16, paddingBottom: 28 }}
+              testID="agent-waiting-pane"
+            >
+              <ApprovalsTray full onInternalLink={goToPage} testID="agent-approvals" />
+            </ScrollView>
+          ) : pane === 'apps' ? (
+            <ScrollView
+              className="flex-1"
+              contentContainerStyle={{ padding: 12, paddingBottom: 28 }}
+              testID="agent-apps-pane"
+            >
+              {/* The sheet is a window of its own. Left open it would cover the screen Google
+                  hands the person back to, so it closes as the browser takes over. */}
+              <ConnectedApps onLeaving={closeSheet} testID="agent-connected-apps" />
+            </ScrollView>
           ) : (
             <>
+              {/* What is going on outside the conversation, above it: Google just connected,
+                  a note the assistant left, things waiting for a yes or a no. Each is one row
+                  and only there while it is true, so a quiet day costs the thread nothing. */}
+              {outside.connectedNotice ? (
+                <View
+                  className="flex-row items-center gap-2 border-b border-border bg-accent-soft px-4 py-2.5"
+                  testID="agent-connected-notice"
+                >
+                  <Check size={15} color={theme.accent} />
+                  <Text className="min-w-0 flex-1 text-[13px] leading-[18px] text-text">
+                    {t('AssistantConnectedOnce')}
+                  </Text>
+                </View>
+              ) : null}
+              {unreadNote && activeChatId !== updatesChatId ? (
+                <View
+                  className="flex-row items-center gap-2 border-b border-border px-4 py-1.5"
+                  testID="agent-unread-note"
+                >
+                  <Text className="min-w-0 flex-1 text-[13px] leading-[18px] text-text">
+                    {t('ProactiveUnreadBanner')}
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      if (updatesChatId) openChat(updatesChatId);
+                    }}
+                    className="min-h-[36px] justify-center rounded-control px-2 active:bg-surface-2"
+                    testID="agent-unread-open"
+                  >
+                    <Text className="text-[13px] font-semibold text-accent">{t('ProactiveUnreadOpen')}</Text>
+                  </Pressable>
+                </View>
+              ) : null}
+              {waiting > 0 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => setPane('waiting')}
+                  className="min-h-[44px] flex-row items-center gap-2 border-b border-border px-4 active:bg-surface-2"
+                  testID="agent-waiting-strip"
+                >
+                  <Hourglass size={15} color={theme.accent} />
+                  <Text className="min-w-0 flex-1 text-[13px] font-semibold text-text">
+                    {t('ApprovalsTitleCount', { count: waiting })}
+                  </Text>
+                  <ChevronRight size={16} color={theme.text3} />
+                </Pressable>
+              ) : null}
+
               {/* Messages / empty state */}
               {messages.length === 0 && !isSending ? (
                 <View className="flex-1 items-center justify-center gap-3 px-6">
@@ -302,10 +458,10 @@ export default function AgentChatModal({ visible, onClose, chat }: AgentChatModa
                     <Sparkles size={24} color={theme.accent} />
                   </IconTile>
                   <Text className="text-center text-xl font-semibold text-text">
-                    {t('AgentEmptyTitle')}
+                    {t(reachesGoogle ? 'AssistantEmptyTitle' : 'AgentEmptyTitle')}
                   </Text>
                   <Text className="text-center text-sm text-text-2">
-                    {t('AgentEmptySubtitle')}
+                    {t(reachesGoogle ? 'AssistantEmptySubtitle' : 'AgentEmptySubtitle')}
                   </Text>
                   <View className="mt-1 flex-row flex-wrap justify-center gap-2">
                     {suggestions.map((suggestion) => (
@@ -319,6 +475,19 @@ export default function AgentChatModal({ visible, onClose, chat }: AgentChatModa
                       </Pressable>
                     ))}
                   </View>
+                  {/* Not connected yet, and it could be: the one place a person who has never
+                      heard of it finds out the assistant can read mail and calendar. */}
+                  {canConnect ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => setPane('apps')}
+                      className="min-h-[44px] flex-row items-center gap-2 rounded-full bg-accent-soft px-4 active:opacity-80"
+                      testID="agent-connect-prompt"
+                    >
+                      <Plug size={15} color={theme.accent} />
+                      <Text className="shrink text-[13px] font-semibold text-accent">{t('AssistantConnectTitle')}</Text>
+                    </Pressable>
+                  ) : null}
                   <AgentPrivacyNotice />
                 </View>
               ) : (

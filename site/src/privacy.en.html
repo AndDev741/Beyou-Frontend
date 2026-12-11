@@ -14,6 +14,7 @@ __NAV__
         <li>Your account needs a name, an email address and a password. Nothing else is required.</li>
         <li>Everything else stored about you is what you put into the app: habits, tasks, routines, goals, categories, the history of what you checked off, your diary, your study notebook, your focus sessions and what you tell the Second Brain page.</li>
         <li>A few features send text to an external AI provider: the assistant, the guided setup, the notebook's study tools, the short summary in the daily briefing and the Second Brain page. Section 3 lists what each one sends. What you write in your diary is never sent.</li>
+        <li>The assistant can read your Google Calendar and your Gmail once you connect your Google account to it, at the level you choose for each. What it reads to answer you goes to the AI provider. Your mail and your events are not stored, and an event is created or an email sent only after you approve it. Section 3 has the details.</li>
         <li>You can delete your account from inside the app, and it is erased immediately. There is no waiting period and no way to undo it.</li>
       </ul>
     </div>
@@ -47,7 +48,9 @@ __NAV__
       If you sign in with Google, Google hands Beyou your email address, your name
       and the address of your Google profile picture. Beyou stores those and
       nothing more, and never receives your Google password, your contacts, your
-      calendar or your Drive.
+      calendar or your Drive. Signing in this way gives the assistant no access
+      to your Google account. Connecting it to the assistant is a separate step,
+      described further down.
     </p>
     <p>
       If you sign in with Apple on the iPhone app, Apple hands Beyou an identifier
@@ -66,6 +69,26 @@ __NAV__
       is always something you start yourself, from an account you are already signed
       in to; a provider can never claim an account that already exists just because
       it says it knows the email address on it.
+    </p>
+
+    <h3>A Google account connected to the assistant</h3>
+    <p>
+      On the Assistant page you can connect your Google account and let the
+      assistant read your Google Calendar, your Gmail, or both. You choose a
+      level for each: off, read only, or read and act. If you connect, Beyou
+      stores:
+    </p>
+    <ul>
+      <li>The address of the Google account you connected.</li>
+      <li>The access Google granted, as an encrypted token, and which permissions it covers.</li>
+      <li>The level you chose for Google Calendar and for Gmail.</li>
+      <li>What the assistant proposed to do in your Google account, with the full text of each proposal and your answer to it.</li>
+      <li>Whether you switched on the assistant's own check, when it last ran, and the time up to which it has looked at your mail.</li>
+    </ul>
+    <p>
+      Your emails and your calendar events are not stored. Beyou asks Google
+      for them when the assistant needs them and keeps no copy afterwards.
+      Section 3 describes what the assistant does with them.
     </p>
 
     <h3>What you create in the app</h3>
@@ -146,7 +169,9 @@ __NAV__
     <p>
       No date of birth, no gender, no phone number, no postal address, no national
       identity or tax number. No location of any kind. No advertising identifier,
-      no device identifier, no contacts, no calendar, no microphone and no camera.
+      no device identifier, no contacts, no microphone and no camera.
+      Your Google Calendar and your Gmail are read only if you connect your
+      Google account to the assistant, as section 3 describes.
       No payment or card data, because there is nothing to pay for. Beyou contains
       no advertising SDK and no third-party tracker, on the web or on Android.
       The one analytics tool it does use, PostHog, is described in section 5,
@@ -179,6 +204,7 @@ __NAV__
       <li>The names of your habits, goals, routines and categories that have notes, so the assistant knows there is something to look up. The notes themselves go only when a conversation comes to one of those things.</li>
       <li>The short note each conversation keeps about itself, and what is left of the note the assistant used to keep about you. Both are described below.</li>
       <li>Your display name, your language, your time zone and your app settings.</li>
+      <li>If you connected your Google account: the level you gave the assistant in Google Calendar and in Gmail, and what it reads there to answer you. The part after this one describes it.</li>
       <li>The screen of the app you were on, and today's date.</li>
       <li>Whatever it looks up to answer you. The assistant can read and change your habits, tasks, goals, routines and categories, your focus sessions and their steps, and your study notebook, so the names, descriptions and notes in them reach the provider as part of answering. It can read your mood as a number and whether you wrote a note that day, never the note itself. It can also read your last weekly review from Second Brain, the patterns that page shows and what it says you are drifting from.</li>
     </ul>
@@ -210,6 +236,53 @@ __NAV__
       once. Clearing them deletes every conversation and leaves your profile
       lines and notes where they are; those you delete on the Second Brain page.
       Both are in the app.
+    </p>
+
+    <h3>Google Calendar and Gmail in the assistant</h3>
+    <p>
+      This part applies only if you connected your Google account on the
+      Assistant page. You pick a level for Google Calendar and one for Gmail:
+      off, read only, or read and act. You can change a level or disconnect at
+      any time on the same page.
+    </p>
+    <p>
+      With Google Calendar on, the assistant can read the events of the days
+      you ask about: title, time, place, description and how many people are
+      invited. With Gmail on, it can search your mail and gets back each
+      message's sender, subject, date and a short preview. It reads the full
+      text of a message when the conversation needs that one, and never an
+      attachment. What it reads goes to the AI provider as part of answering
+      you, the same way the rest of your Beyou does. Beyou keeps no copy of
+      your mail or your events. The conversation keeps what the assistant
+      wrote about them, like any other reply.
+    </p>
+    <p>
+      At the level read and act, the assistant can propose a new event for
+      your calendar or an email from your address. A proposal waits in a queue
+      on the Assistant page with its full text, and Beyou creates the event or
+      sends the email when you press Approve. Beyou never changes or deletes
+      an event, and never deletes, archives or labels mail.
+    </p>
+    <p>
+      Mail and invitations are written by other people, and some are written
+      to trick an assistant. After the assistant has read mail or your Google
+      Calendar in a turn, Beyou stops it from editing, deleting or completing
+      anything in your account, and from writing to its memory, until you send
+      your next message.
+    </p>
+    <p>
+      The assistant's own check is a separate switch, and it starts off. With
+      it on, once a day Beyou reads the sender, subject and preview of the mail
+      that arrived since the last check and three days of your Google
+      Calendar, today included. It sends them to the AI provider with your
+      routine and your Beyou calendar tasks for those days. When something
+      deserves your attention, the assistant writes you a note in a
+      conversation called Assistant updates, and anything it proposes waits in
+      the same queue for your answer. On most days it writes nothing.
+    </p>
+    <p>
+      Disconnecting ends the access at Google and deletes the stored token and
+      the address of the account. Deleting your Beyou account does the same.
     </p>
 
     <h3>The guided setup</h3>
@@ -409,9 +482,9 @@ __NAV__
           <tr><th>Who</th><th>What reaches them</th><th>Why</th></tr>
         </thead>
         <tbody>
-          <tr><td>Mistral AI and Google Gemini</td><td>Your assistant messages and what the assistant reads to answer, plus your display name; what the notebook's study tools work from, which is your notes and passages from your sources; and the facts behind the daily briefing, which are item and goal names, completion rates, streaks and mood levels as numbers; and what the Second Brain page works from, which is what the sources you left switched on hold, your profile lines, your notes, your answers and the line you wrote for the week. Mistral AI also receives the text of the notebook sources you add and your study-room questions, to index them for search</td><td>When you use the assistant, the guided setup, the notebook's study tools or the Second Brain page, once a day for the daily briefing, and once a week for the Second Brain review if you asked for an overview. See section 3</td></tr>
+          <tr><td>Mistral AI and Google Gemini</td><td>Your assistant messages and what the assistant reads to answer, plus your display name; what the notebook's study tools work from, which is your notes and passages from your sources; and the facts behind the daily briefing, which are item and goal names, completion rates, streaks and mood levels as numbers; and what the Second Brain page works from, which is what the sources you left switched on hold, your profile lines, your notes, your answers and the line you wrote for the week. If you connected your Google account to the assistant, they also receive the calendar events and the mail it reads to answer you, and what its own check reads once you switched that on. Mistral AI also receives the text of the notebook sources you add and your study-room questions, to index them for search</td><td>When you use the assistant, the guided setup, the notebook's study tools or the Second Brain page, once a day for the daily briefing, and once a week for the Second Brain review if you asked for an overview, and once a day for the assistant's own check if you switched it on. See section 3</td></tr>
           <tr><td>Tavily</td><td>The titles of a notebook topic and page and the description you typed</td><td>Only when you ask the notebook to find sources. See section 3</td></tr>
-          <tr><td>Google</td><td>The fact that you signed in, if you use Google sign-in. Google also sees your IP address when your browser or phone loads your Google profile picture</td><td>Sign-in and profile picture hosting</td></tr>
+          <tr><td>Google</td><td>The fact that you signed in, if you use Google sign-in. Google also sees your IP address when your browser or phone loads your Google profile picture. If you connected your Google account to the assistant, Google receives Beyou's requests for your events and your mail, the events and emails you approved, and the request to end the access when you disconnect or delete your account</td><td>Sign-in, profile picture hosting, and Google Calendar and Gmail for the assistant</td></tr>
           <tr><td>Apple</td><td>The fact that you signed in, if you use Sign in with Apple, and the request to revoke that sign-in when you delete your account. Mail to a private relay address passes through Apple's relay</td><td>Sign-in on the iPhone app, and delivering email to a hidden address</td></tr>
           <tr><td>Any additional sign-in provider switched on for Beyou</td><td>The fact that you signed in, if you use it. It also sees your IP address while you are on its own sign-in page</td><td>Sign-in, only for accounts that connected it</td></tr>
           <tr><td>The email provider configured for Beyou</td><td>Your email address and the contents of every email Beyou sends you: the account emails, including feedback confirmations that quote your message, the routine emails described in section 4, and the Second Brain emails described in section 3 if you switched them on</td><td>Delivering email</td></tr>
@@ -518,6 +591,7 @@ __NAV__
       <li>Your account and everything in it: until you delete your account.</li>
       <li>Your check-in history: for as long as the account exists, on purpose. A streak and a chart of last year are the point of the app, and both need the history behind them.</li>
       <li>Assistant conversations, and what is left of the note the assistant used to keep about you: until you delete them or delete your account. They do not expire on their own.</li>
+      <li>A Google account connected to the assistant: the stored access and the account's address until you disconnect or delete your account. A proposal you have not answered waits until its moment passes, which is seven days for an email and the start of the event for a calendar event. Answered and expired proposals are deleted after 30 days, the next time the queue is opened.</li>
       <li>Your diary, your study notebook and your focus sessions: until you delete them or delete your account.</li>
       <li>Your Second Brain profile and notes: until you delete them on the page, line by line and note by note, or delete your account. Clearing your assistant conversations leaves them in place. A thing keeps its 30 most recent notes, and a new one past that removes the oldest. The questions it asked and your answers: until you delete your account. Its last overview: until you turn the AI off on the page or delete your account, and each new overview replaces the one before. Its weekly reviews: the 52 most recent, until you delete your account.</li>
       <li>The daily briefing's summaries: 30 days, after which a nightly job deletes them.</li>
@@ -548,7 +622,9 @@ __NAV__
       history, your routine snapshots, your diary with every note in it, your
       whole study notebook with its sources, flashcards and study conversations,
       your focus sessions and their steps, your daily briefings, any sign-in
-      provider you connected, every assistant conversation, your Second Brain
+      provider you connected, the Google account you connected to the
+      assistant with its stored access and every proposal, every assistant
+      conversation, your Second Brain
       profile, notes, questions, answers and weekly reviews, what is left of the note the
       assistant used to keep about you, your feedback and its attachments, and every
       active session and pending token. There is no grace period, and nothing is

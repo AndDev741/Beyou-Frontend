@@ -24,6 +24,7 @@ import Skeleton from '../../src/secondBrain/Skeleton';
 import SourcesBlock from '../../src/secondBrain/SourcesBlock';
 import WeeklyReviewBlock from '../../src/secondBrain/WeeklyReviewBlock';
 import { useSecondBrain } from '../../src/secondBrain/useSecondBrain';
+import ConnectedApps from '../../src/connections/ConnectedApps';
 import type { RootState } from '../../src/store';
 import { useScreenTopPadding } from '../../src/ui/useScreenTopPadding';
 
@@ -165,6 +166,9 @@ export default function SecondBrainScreen() {
               aiInUse={secondBrainAiInUse(overview)}
               onTurnAiOff={brain.turnAiOff}
             />
+            {/* Under the switches and apart from them: these decide what the assistant may
+                use in a chat, and the six above still decide what this page reads. */}
+            <ConnectedApps secondBrainNote testID="second-brain-connected-apps" />
           </>
         ) : null}
       </ScrollView>

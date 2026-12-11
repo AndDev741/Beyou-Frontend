@@ -67,6 +67,26 @@ vi.mock("@beyou/api/notification/notificationPreferences", () => ({
     updateNotificationPreferences: vi.fn(),
 }));
 
+// The Connected apps block sits under the sources and reads its own endpoints through its own
+// store. It is answered here as "this server has no Google client", its quietest state, so
+// nothing this file asserts about the page (its alerts, its seven switches) is about that block.
+// Plain functions and not vi.fn: `clearAllMocks` must not be able to empty them.
+vi.mock("@beyou/api/connections/connectionsApi", () => ({
+    getConnections: async () => ({
+        success: {
+            available: false,
+            google: { connected: false, account: null, needsReconnect: false, sources: [] },
+        },
+    }),
+    getApprovals: async () => ({ success: { pending: [], recent: [] } }),
+    getAgentHome: async () => ({
+        success: {
+            pendingApprovals: 0,
+            proactive: { available: false, enabled: false, lastRunAt: null, updatesChatId: null, unread: false },
+        },
+    }),
+}));
+
 vi.mock("../../components/useAuthGuard", () => ({ default: () => {} }));
 
 vi.mock("../../components/agent/agentPanelBus", () => ({
@@ -257,6 +277,23 @@ describe("SecondBrain", () => {
         expect(screen.getByText("Cooking on Sundays")).toBeInTheDocument();
         // The six sources, and the email switch under them.
         expect(screen.getAllByRole("switch")).toHaveLength(7);
+    });
+
+    /**
+     * Connected apps is its own block, placed after the sources. The six switches say what
+     * Second Brain reads from Beyou; the levels in this block say what the assistant may do
+     * outside it, and the note under it tells the two apart.
+     */
+    it("puts Connected apps after the source switches, as a block of its own", async () => {
+        mockLoad(overview());
+        renderPage();
+
+        const sources = await screen.findByTestId("second-brain-sources");
+        const apps = screen.getByRole("region", { name: "ConnectionsTitle" });
+        expect(apps).toHaveAttribute("data-testid", "second-brain-connected-apps");
+        expect(sources.compareDocumentPosition(apps) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(within(sources).queryByText("ConnectionsTitle")).not.toBeInTheDocument();
+        expect(await within(apps).findByTestId("connections-unavailable")).toHaveTextContent("ConnectionsUnavailable");
     });
 
     it("names only the two ends of the ranking", async () => {
