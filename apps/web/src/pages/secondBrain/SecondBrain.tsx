@@ -236,7 +236,7 @@ export default function SecondBrain() {
                             </motion.div>
                             {/* Under the six switches, and apart from them: those say what Second
                                 Brain reads from Beyou, these say what the assistant may do outside
-                                it. The same block opens from the assistant page. */}
+                                it. The same block opens from the assistant's header. */}
                             <motion.div className="order-[13] lg:order-none" {...rise(12)}>
                                 <Block
                                     title={t("ConnectionsTitle")}

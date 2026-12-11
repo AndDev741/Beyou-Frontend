@@ -4,7 +4,6 @@ import googleRequest from "./request/googleRequest";
 //Redux
 import { successRegisterEnter } from "@beyou/state/authentication/registerSlice";
 import { hydratePerfil } from "../user/hydratePerfil";
-import { landingRoute } from "./landingRoute";
 //Types
 import { UserType } from "@beyou/types/user/UserType";
 import { TFunction } from "i18next";
@@ -55,7 +54,7 @@ function useGoogleLogin(
                 }else if(response.success){
                     const data = response.success as UserType;
                     hydratePerfil(dispatch, data);
-                    navigate(landingRoute(data));
+                    navigate("/dashboard");
                 }else if(response.error === "EMAIL_NOT_VERIFIED"){
                     onEmailNotVerified?.();
                 }else if(response.error){

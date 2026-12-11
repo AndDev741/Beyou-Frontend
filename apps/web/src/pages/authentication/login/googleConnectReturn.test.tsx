@@ -6,6 +6,7 @@
  * leak into each other, picked by the `state` Google hands back:
  *
  *   gconn.w.…   a browser connected Google: finish it with this session, go to /assistant
+ *               (the address that opens the assistant's panel in full screen)
  *   gconn.m.…   the phone app did: hand the answer to the app and do nothing else here
  *   anything else   the sign-in page, exactly as before
  */

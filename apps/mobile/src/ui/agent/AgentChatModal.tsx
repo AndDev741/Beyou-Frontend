@@ -50,6 +50,9 @@ import { connectedNoticeSet } from '../../connections/connectionsSlice';
 // The agent links web-canonical routes; the mobile dashboard lives at '/'.
 const WEB_TO_MOBILE_ROUTE: Record<string, string> = { '/dashboard': '/' };
 
+/** `/assistant`, whatever query or hash follows. The web answers that address; no screen here does. */
+const isAssistantAddress = (path: string) => path.split(/[?#]/, 1)[0].replace(/\/+$/, '') === '/assistant';
+
 // Sheet height from the mockup: nearly the whole screen, but with the top strip
 // still visible — you never lose sight of where you came from.
 // 92%: the conversation is the whole screen minus the edge that says "sheet".
@@ -58,8 +61,8 @@ const SHEET_HEIGHT = '92%';
 
 /**
  * The sheet's panes. The conversation and its history were the first two. "Waiting" is the
- * approval queue and "apps" is the Connected apps block: on the web both sit on the assistant
- * page next to the chat, and a phone has no room next to anything.
+ * approval queue and "apps" is the Connected apps block: on the web the queue sits above the
+ * thread and the block opens in a dialog, and a phone has no room for either beside the chat.
  */
 export type AgentPane = 'thread' | 'history' | 'waiting' | 'apps';
 
@@ -97,7 +100,17 @@ export default function AgentChatModal({ visible, onClose, chat, paneRequest }: 
   const { lift, onLayout } = useKeyboardLift();
 
   // Agent-suggested in-app link: the sheet covers the screen, so close first.
+  //
+  // A link to `/assistant` means this sheet. The server's hints linked it for "Waiting for you"
+  // and for "Connected apps" while the web had a page by that name, the phone never had that
+  // route, and stored replies keep the link. It stays in the sheet: the queue while something
+  // waits (the hint that says "answer the waiting ones"), the connected apps otherwise (the
+  // hint that says nothing is connected yet).
   const goToPage = (path: string) => {
+    if (isAssistantAddress(path)) {
+      setPane(pendingCount(outside) > 0 ? 'waiting' : 'apps');
+      return;
+    }
     onClose();
     router.push((WEB_TO_MOBILE_ROUTE[path] ?? path) as never);
   };

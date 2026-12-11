@@ -19,13 +19,14 @@ import {
     Brain,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { openAgentPanel } from "../agent/agentPanelBus";
 import { hasUnreadNote, pendingCount, useInbox } from "../connections/connectionsStore";
 
 type NavItem = { key: string; to: string; Icon: LucideIcon; tutorial?: string };
 
 // Barra do mobile (lg:hidden). Cinco alvos: Hoje, Rotinas, [Assistente],
-// Habits and More. The assistant takes the middle because it is where a person
-// starts: the disc opens the chat as a page (/assistant), from every authenticated page.
+// Habits and More. The assistant takes the middle because it is the ONLY way
+// into the agent on a phone, and it exists on every authenticated page.
 const LEFT: NavItem[] = [
     { key: "NavDashboard", to: "/dashboard", Icon: House },
     { key: "Routines", to: "/routines", Icon: CalendarDays, tutorial: "shortcut-routines" },
@@ -61,7 +62,7 @@ const itemClass = ({ isActive }: { isActive: boolean }) =>
 export default function BottomNav() {
     const { t } = useTranslation();
     const [sheetOpen, setSheetOpen] = useState(false);
-    // Same store as the sidebar's badge, the tray and the chat cards.
+    // Same store as the bubble's badge on desktop, the tray and the chat cards.
     const inbox = useInbox();
     const waiting = pendingCount(inbox);
     const assistantBadge = waiting > 0 || hasUnreadNote(inbox);
@@ -126,24 +127,27 @@ export default function BottomNav() {
                     {LEFT.map(renderLink)}
 
                     {/* Rises a little above its neighbours and carries a quiet
-                        halo: the assistant is the target the app is built around.
-                        `-translate-y` and not a negative margin — a
+                        halo: the assistant is the only target that is not
+                        navigation. `-translate-y` and not a negative margin — a
                         margin inside a row with `items-end` was reabsorbed by the
                         alignment and the disc never rose.
 
-                        A link now, to the chat as a page. It used to be a button that
-                        opened the sheet over whatever page was showing; the sheet still
-                        exists for the pages that hand the assistant a draft. */}
+                        A button that opens the assistant's sheet over whatever page is
+                        showing. For a few hours on 2026-12-11 it was a link to a page
+                        of its own; the sheet is the assistant, in every size. */}
                     <span className="relative flex h-12 w-12 shrink-0 -translate-y-2.5 items-center justify-center">
                         <span
                             aria-hidden="true"
                             className="pointer-events-none absolute -inset-1.5 rounded-full bg-accent/20 blur-md"
                         />
-                        <NavLink
-                            to="/assistant"
-                            onClick={() => setSheetOpen(false)}
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setSheetOpen(false);
+                                openAgentPanel();
+                            }}
                             data-tutorial-id="agent-fab"
-                            aria-label={assistantBadge ? t("NavAssistantWaiting") : t("NavAssistant")}
+                            aria-label={assistantBadge ? t("NavAssistantWaiting") : t("OpenAssistant")}
                             className="relative flex h-12 w-12 items-center justify-center rounded-full bg-accent text-on-accent shadow-lg shadow-accent/40 transition-transform duration-200 active:scale-95"
                         >
                             <Sparkles size={20} aria-hidden="true" />
@@ -160,7 +164,7 @@ export default function BottomNav() {
                                     {waiting > 0 ? waiting : ""}
                                 </span>
                             )}
-                        </NavLink>
+                        </button>
                     </span>
 
                     {RIGHT.map(renderLink)}

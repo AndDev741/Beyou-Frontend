@@ -4,6 +4,7 @@ import { ThemeProvider } from "./context/ThemeContext";
 import { ToastContainer } from "react-toastify";
 import ErrorBoundary from "./components/ErrorBoundary";
 import ProtectedRoute from "./components/ProtectedRoute";
+import AssistantRedirect, { ASSISTANT_ROUTE } from "./components/agent/assistantRoute";
 import { useSilentRefresh } from "./hooks/useSilentRefresh";
 import CelebrationOverlay from "./components/celebration/CelebrationOverlay";
 import { ToastCloseButton, ToastTypeIcon } from "./lib/notify";
@@ -19,7 +20,6 @@ const ForgotPassword = lazy(() => import("./pages/authentication/forgot/forgot")
 const ResetPassword = lazy(() => import("./pages/authentication/reset/reset"));
 const VerifyEmail = lazy(() => import("./pages/authentication/verify/verify"));
 const Unsubscribe = lazy(() => import("./pages/notification/unsubscribe"));
-const Assistant = lazy(() => import("./pages/assistant/Assistant"));
 const Dashboard = lazy(() => import("./pages/dashboard/dashboard"));
 const Categories = lazy(() => import("./pages/categories/categories"));
 const Habits = lazy(() => import("./pages/habits/habits"));
@@ -79,9 +79,9 @@ function AppContent() {
               signed in, which is most of the population these mails go to. */}
           <Route path="/unsubscribe" element={<Unsubscribe />} />
           <Route element={<ProtectedRoute authState={authState} />}>
-            {/* The chat as a page, and where signing in lands once onboarding is done
-                (services/authentication/landingRoute.ts). */}
-            <Route path="/assistant" element={<Assistant />} />
+            {/* An address and no page: lands on the dashboard with the assistant's panel open
+                in full screen (components/agent/assistantRoute.tsx). */}
+            <Route path={ASSISTANT_ROUTE} element={<AssistantRedirect />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/categories" element={<Categories />} />
             <Route path="/habits" element={<Habits />} />

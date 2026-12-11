@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Check, History, Pencil, Plus, Send, Sparkles, Trash2, X } from "lucide-react";
+import { Check, History, Maximize2, Minimize2, Pencil, Plus, Send, Sparkles, Trash2, X } from "lucide-react";
 import Modal from "../modals/Modal";
 import AgentSegments from "./AgentSegments";
 import AgentPrivacyNotice from "./AgentPrivacyNotice";
@@ -24,14 +24,14 @@ function TypingDots() {
     );
 }
 
-/** What the empty state says, per shell. The page speaks of mail and calendar too. */
+/** What the empty state says, per size. Full screen has the room to speak of mail and calendar too. */
 const EMPTY_STATE = {
     panel: {
         title: "AgentEmptyTitle",
         subtitle: "AgentEmptySubtitle",
         suggestions: ["AgentSuggestion1", "AgentSuggestion2", "AgentSuggestion3"],
     },
-    page: {
+    full: {
         title: "AssistantEmptyTitle",
         subtitle: "AssistantEmptySubtitle",
         suggestions: ["AssistantSuggestion1", "AssistantSuggestion2", "AssistantSuggestion3", "AssistantSuggestion4"],
@@ -40,10 +40,12 @@ const EMPTY_STATE = {
 
 type AgentChatViewProps = {
     chat: AgentChatController;
-    /** `panel` is the side panel and the phone sheet; `page` is /assistant. */
-    variant: "panel" | "page";
-    /** Panel only: draws the close button. */
+    /** `panel` is the side panel and the phone sheet; `full` is the same panel in full screen. */
+    variant: "panel" | "full";
+    /** Draws the close button. */
     onClose?: () => void;
+    /** Draws the button that switches between the two sizes. */
+    onToggleFullScreen?: () => void;
     /** Extra controls in the header, before history and new chat. */
     headerActions?: ReactNode;
     /** Sits between the header and the thread, and does not scroll away with the conversation. */
@@ -53,9 +55,16 @@ type AgentChatViewProps = {
 /**
  * The chat as it is drawn: header, history drawer, thread, composer and the delete
  * confirmation. Everything it shows and does comes from `useAgentChat`; the shell around it
- * (a floating panel, or a page) is the caller's.
+ * (a side panel, or the same panel over the whole screen) is the caller's.
  */
-export default function AgentChatView({ chat, variant, onClose, headerActions, above }: AgentChatViewProps) {
+export default function AgentChatView({
+    chat,
+    variant,
+    onClose,
+    onToggleFullScreen,
+    headerActions,
+    above,
+}: AgentChatViewProps) {
     const { t, i18n } = useTranslation();
     const reducedMotion = useReducedMotion();
     const {
@@ -91,7 +100,7 @@ export default function AgentChatView({ chat, variant, onClose, headerActions, a
         new Date(iso).toLocaleDateString(i18n.language, { day: "2-digit", month: "short" });
 
     const empty = EMPTY_STATE[variant];
-    const Title = variant === "page" ? "h1" : "h2";
+    const fullScreen = variant === "full";
 
     const chatList = (
         <div className="flex min-h-0 flex-1 flex-col">
@@ -231,9 +240,7 @@ export default function AgentChatView({ chat, variant, onClose, headerActions, a
                             own when the agent renamed the chat and you
                             lost track of where you were. */}
                         <div className="min-w-0 flex-1">
-                            <Title className="truncate text-[15px] font-semibold leading-tight">
-                                {t(variant === "page" ? "AssistantPageTitle" : "AiAssistant")}
-                            </Title>
+                            <h2 className="truncate text-[15px] font-semibold leading-tight">{t("AiAssistant")}</h2>
                             {activeChat && (
                                 <p className="truncate font-mono text-[11px] text-text-3">
                                     {activeChat.title}
@@ -260,6 +267,19 @@ export default function AgentChatView({ chat, variant, onClose, headerActions, a
                         >
                             <Plus size={18} />
                         </button>
+                        {onToggleFullScreen && (
+                            <button
+                                type="button"
+                                aria-label={t(fullScreen ? "AssistantExitFullScreen" : "AssistantFullScreen")}
+                                title={t(fullScreen ? "AssistantExitFullScreen" : "AssistantFullScreen")}
+                                aria-pressed={fullScreen}
+                                onClick={onToggleFullScreen}
+                                data-testid="assistant-fullscreen-toggle"
+                                className={headerButton}
+                            >
+                                {fullScreen ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
+                            </button>
+                        )}
                         {onClose && (
                             <button
                                 type="button"
@@ -301,7 +321,7 @@ export default function AgentChatView({ chat, variant, onClose, headerActions, a
                         )}
                     </AnimatePresence>
 
-                    {/* What waits above the conversation on the page: the approval tray, the
+                    {/* What waits above the conversation: the approval tray, the
                         unread note, the call to connect. Capped and scrolling on its own, so a
                         long queue cannot push the thread and the composer off the screen. */}
                     {above && (

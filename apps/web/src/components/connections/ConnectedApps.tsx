@@ -125,7 +125,7 @@ type ConnectedAppsProps = {
 /**
  * Connected apps: what the assistant may do outside Beyou, and whether it may look on its own.
  *
- * One component for both places it shows (a dialog on the assistant page, a block on the
+ * One component for both places it shows (a dialog over the assistant's panel, a block on the
  * Second Brain page under the source switches), reading one store, so a level changed in one
  * is the level shown in the other.
  *
