@@ -15,7 +15,7 @@ import {
 } from "@beyou/api/connections/connectionsApi";
 import type { Approval } from "@beyou/types/connections/connections";
 import { renderWithProviders } from "../../test/test-utils";
-import { eventApproval, homeOf, mailApproval, taskApproval } from "../../test/connectionsFixtures";
+import { befreeApproval, eventApproval, homeOf, mailApproval, taskApproval } from "../../test/connectionsFixtures";
 import ApprovalsTray from "./ApprovalsTray";
 import { getConnectionsState, resetConnectionsStore } from "./connectionsStore";
 
@@ -240,5 +240,76 @@ describe("ApprovalsTray", () => {
 
         expect(await screen.findByTestId("approval-card")).toBeInTheDocument();
         expect(screen.queryByTestId("approvals-failed")).not.toBeInTheDocument();
+    });
+});
+
+/**
+ * A change to the beFree ledger is a card like the others, with one difference that matters:
+ * it is about money, so every value beFree will be given is on the card before the yes.
+ */
+describe("ApprovalsTray, a change to the beFree ledger", () => {
+    it("shows the tool beFree will run and each value it will be given", async () => {
+        queue([befreeApproval()]);
+        renderWithProviders(<ApprovalsTray />);
+
+        await screen.findByTestId("approvals-tray-title");
+        const befree = card("ap-befree");
+        expect(within(befree).getByText("ApprovalKindBEFREE_ACTION")).toBeInTheDocument();
+        expect(within(befree).getByRole("heading", { name: "Record lunch: 12.50 EUR" })).toBeInTheDocument();
+        const detail = within(befree).getByTestId("approval-befree");
+        expect(detail).toHaveTextContent("ApprovalBefreeActionAdd a transaction");
+        expect(detail).toHaveTextContent("Amount-12.5");
+        expect(detail).toHaveTextContent("DescriptionLunch");
+        expect(detail).toHaveTextContent("CategoryFood");
+    });
+
+    it("approves it through the same route and says it is done, with no link to open", async () => {
+        queue([befreeApproval()]);
+        vi.mocked(approveApproval).mockResolvedValue({ success: befreeApproval({ status: "DONE" }) });
+        renderWithProviders(<ApprovalsTray />);
+        await screen.findByTestId("approvals-tray-title");
+
+        fireEvent.click(within(card("ap-befree")).getByTestId("approval-approve"));
+
+        await waitFor(() => expect(within(card("ap-befree")).getByTestId("approval-status")).toHaveTextContent("ApprovalStatusDONE"));
+        expect(approveApproval).toHaveBeenCalledWith("ap-befree", expect.any(Function));
+        expect(within(card("ap-befree")).queryByTestId("approval-link")).toBeNull();
+    });
+
+    /** The shared connection keys are worded for Google. On this card they are said for beFree. */
+    it("says why an approved change is held in beFree's words, and keeps both buttons", async () => {
+        queue([befreeApproval()]);
+        vi.mocked(approveApproval).mockResolvedValue({
+            success: befreeApproval({ status: "PENDING", errorKey: "CONNECTION_NOT_CONNECTED" }),
+        });
+        renderWithProviders(<ApprovalsTray />);
+        await screen.findByTestId("approvals-tray-title");
+
+        fireEvent.click(within(card("ap-befree")).getByTestId("approval-approve"));
+
+        const error = await within(card("ap-befree")).findByTestId("approval-error");
+        expect(error).toHaveTextContent("ApprovalBlockedDetail BEFREE_CONNECTION_NOT_CONNECTED");
+        expect(within(card("ap-befree")).getByTestId("approval-approve")).toBeEnabled();
+        expect(within(card("ap-befree")).getByTestId("approval-reject")).toBeEnabled();
+    });
+
+    it("says a failed change with beFree's own key", async () => {
+        queue([], [befreeApproval({ status: "FAILED", errorKey: "BEFREE_REQUEST_FAILED" })]);
+        renderWithProviders(<ApprovalsTray />);
+
+        fireEvent.click(await screen.findByTestId("approvals-recent-toggle"));
+
+        expect(within(card("ap-befree")).getByTestId("approval-error")).toHaveTextContent(
+            "ApprovalFailedDetail BEFREE_REQUEST_FAILED",
+        );
+    });
+
+    it("draws a kind this build has never heard of by its title alone", async () => {
+        queue([{ ...befreeApproval(), id: "ap-new", kind: "SOMETHING_NEW" } as unknown as Approval]);
+        renderWithProviders(<ApprovalsTray />);
+
+        await screen.findByTestId("approvals-tray-title");
+        expect(within(card("ap-new")).getByRole("heading", { name: "Record lunch: 12.50 EUR" })).toBeInTheDocument();
+        expect(within(card("ap-new")).queryByTestId("approval-befree")).toBeNull();
     });
 });

@@ -20,13 +20,16 @@ import { Alert, AppState, Linking } from 'react-native';
 import { Provider } from 'react-redux';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import {
+  disconnectBefree,
   disconnectGoogle,
   getAgentHome,
   getApprovals,
   getConnections,
   runAgentPass,
   setAgentProactive,
+  setBefreeLevel,
   setGoogleSourceLevel,
+  startBefreeConnection,
   startGoogleConnection,
 } from '@beyou/api/connections/connectionsApi';
 import type { AgentHome, Connections } from '@beyou/types/connections/connections';
@@ -36,7 +39,7 @@ import { makeStore } from '../src/store';
 import { BeyouThemeProvider } from '../src/theme/ThemeProvider';
 import { openAgentPanelAt } from '../src/ui/agent/agentPanelBus';
 import ConnectedApps from '../src/connections/ConnectedApps';
-import { connected, home, notConnected, queue } from './fixtures/connections';
+import { befree, connected, home, notConnected, queue } from './fixtures/connections';
 
 const start = startGoogleConnection as jest.Mock;
 const setLevel = setGoogleSourceLevel as jest.Mock;
@@ -557,5 +560,55 @@ describe('around the block', () => {
     await renderBlock();
 
     expect(screen.queryByText(/The switches above still decide/)).toBeNull();
+  });
+});
+
+/**
+ * beFree, the finance ledger, is connected on the web: its consent screen returns to the web
+ * address. The phone says how things stand and where to change them, and starts nothing.
+ */
+describe('beFree', () => {
+  it('is not drawn for an account the server does not show it to', async () => {
+    serve(connected());
+    await renderBlock();
+
+    expect(screen.queryByTestId('befree-app')).toBeNull();
+    expect(screen.getByTestId('connections-privacy-notice')).not.toHaveTextContent(/finances/);
+  });
+
+  it('says it is connected on the web while nothing is connected, and offers no control', async () => {
+    serve({ ...notConnected, befree: befree('OFF', { connected: false, granted: [], connectedAt: null }) });
+    await renderBlock();
+
+    expect(screen.getByTestId('befree-status')).toHaveTextContent(/Your finance ledger/);
+    expect(screen.getByTestId('befree-on-web')).toHaveTextContent(/in Beyou on the web/);
+    expect(screen.queryByTestId('connections-level-BEFREE')).toBeNull();
+    expect(startBefreeConnection).not.toHaveBeenCalled();
+  });
+
+  it('says how far the assistant may go once connected, and that mail and finances reach the model', async () => {
+    serve({ ...connected(), befree: befree('ACT') });
+    await renderBlock();
+
+    expect(screen.getByTestId('befree-status')).toHaveTextContent(/records changes after your OK/);
+    expect(screen.getByTestId('befree-on-web')).toHaveTextContent(/change its level in Beyou on the web/);
+    expect(screen.getByTestId('connections-privacy-notice')).toHaveTextContent(/your finances/);
+    expect(setBefreeLevel).not.toHaveBeenCalled();
+    expect(disconnectBefree).not.toHaveBeenCalled();
+  });
+
+  it('says to connect again on the web when beFree stopped taking the grant', async () => {
+    serve({ ...connected(), befree: befree('READ', { needsReconnect: true }) });
+    await renderBlock();
+
+    expect(screen.getByTestId('befree-on-web')).toHaveTextContent(/Connect it again in Beyou on the web/);
+  });
+
+  it('is still shown on a server that cannot connect Google', async () => {
+    serve({ ...notConnected, available: false, befree: befree('READ') });
+    await renderBlock();
+
+    expect(screen.getByTestId('connections-unavailable')).toBeTruthy();
+    expect(screen.getByTestId('befree-status')).toHaveTextContent(/It changes nothing/);
   });
 });

@@ -7,6 +7,7 @@ import {
     getApprovals,
     getConnections,
     rejectApproval,
+    startBefreeConnection,
     startGoogleConnection,
 } from "@beyou/api/connections/connectionsApi";
 import type { ApiErrorPayload } from "@beyou/api/apiError";
@@ -239,6 +240,17 @@ export async function startGoogleTrip(
     t: TFunction,
 ): Promise<ApiErrorPayload | null> {
     const response = await startGoogleConnection({ ...levels, client: "WEB" }, t);
+    if (!response.success) return response.error ?? {};
+    leaveTo(response.success.authUrl);
+    return null;
+}
+
+/**
+ * Sends the browser to beFree's consent screen, where the person signs in and allows reading,
+ * or reading and changing. The same contract as the trip to Google.
+ */
+export async function startBefreeTrip(level: "READ" | "ACT", t: TFunction): Promise<ApiErrorPayload | null> {
+    const response = await startBefreeConnection(level, t);
     if (!response.success) return response.error ?? {};
     leaveTo(response.success.authUrl);
     return null;

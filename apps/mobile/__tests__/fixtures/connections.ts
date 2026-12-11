@@ -110,4 +110,34 @@ export const taskApproval = (over: Partial<Approval> = {}): Approval =>
     ...over,
   }) as Approval;
 
+/** A change to the beFree ledger: one expense, with the arguments beFree's tool takes. */
+export const befreeApproval = (over: Partial<Approval> = {}): Approval =>
+  ({
+    ...base,
+    id: 'befree-1',
+    kind: 'BEFREE_ACTION',
+    title: 'Record lunch: 12.50 EUR',
+    reason: 'You said you paid for lunch.',
+    detail: {
+      tool: 'add_transaction',
+      toolTitle: 'Add a transaction',
+      summary: 'Record lunch: 12.50 EUR',
+      arguments: { amount: -12.5, description: 'Lunch', category: 'Food' },
+    },
+    ...over,
+  }) as Approval;
+
+/** beFree as an administrator's account gets it. `mayChange` is what was allowed on beFree's screen. */
+export const befree = (
+  level: ConnectionLevel = 'READ',
+  over: Partial<NonNullable<Connections['befree']>> = {},
+): NonNullable<Connections['befree']> => ({
+  connected: true,
+  needsReconnect: false,
+  level,
+  granted: level === 'ACT' ? ['READ', 'ACT'] : ['READ'],
+  connectedAt: '2026-12-11T20:00:00Z',
+  ...over,
+});
+
 export const queue = (pending: Approval[] = [], recent: Approval[] = []): Approvals => ({ pending, recent });

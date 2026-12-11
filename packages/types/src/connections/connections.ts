@@ -30,10 +30,27 @@ export type GoogleConnection = {
     sources: ConnectionSourceState[];
 };
 
+/**
+ * beFree, a finance ledger that is its own app. Only an administrator's account is shown it:
+ * for everyone else the server leaves the field out and the clients draw nothing.
+ */
+export type BefreeConnection = {
+    connected: boolean;
+    /** beFree refused the stored grant: the person has to connect again. */
+    needsReconnect: boolean;
+    /** The level in effect. */
+    level: ConnectionLevel;
+    /** What was allowed on beFree's own screen: READ, or READ and ACT. Empty while not connected. */
+    granted: ConnectionLevel[];
+    connectedAt: string | null;
+};
+
 export type Connections = {
     /** False when the server has no Google client: nothing can be connected. */
     available: boolean;
     google: GoogleConnection;
+    /** Null or missing for an account that is not shown beFree. */
+    befree?: BefreeConnection | null;
 };
 
 /** Which client starts the consent trip, so the return page knows where to send the person. */
@@ -51,7 +68,13 @@ export const GOOGLE_CONNECT_STATE_MOBILE = 'gconn.m.';
 /** Where the web return page hands a phone's consent trip back to the app. */
 export const GOOGLE_CONNECT_DEEP_LINK = 'beyou://google-connected';
 
-export const APPROVAL_KINDS = ['GOOGLE_CALENDAR_EVENT', 'GMAIL_SEND', 'CALENDAR_TASK'] as const;
+/**
+ * `state` of a trip to beFree's consent screen. beFree returns to the address Google returns
+ * to, and this prefix is what tells its answer from Google's and from a sign-in's.
+ */
+export const BEFREE_CONNECT_STATE = 'bfconn.';
+
+export const APPROVAL_KINDS = ['GOOGLE_CALENDAR_EVENT', 'GMAIL_SEND', 'CALENDAR_TASK', 'BEFREE_ACTION'] as const;
 export type ApprovalKind = (typeof APPROVAL_KINDS)[number];
 
 export const APPROVAL_STATUSES = ['PENDING', 'DONE', 'REJECTED', 'EXPIRED', 'FAILED'] as const;
@@ -83,6 +106,18 @@ export type CalendarTaskDetail = {
     note: string | null;
 };
 
+/** One call to a tool of beFree that changes the ledger. */
+export type BefreeActionDetail = {
+    /** The tool's name at beFree, e.g. `add_transaction`. */
+    tool: string;
+    /** The tool's name as beFree words it for a person. */
+    toolTitle: string;
+    /** The change in one line, also the card's title. */
+    summary: string;
+    /** What the tool is called with, as beFree takes it. Shapes differ per tool. */
+    arguments: Record<string, unknown>;
+};
+
 type ApprovalBase = {
     id: string;
     status: ApprovalStatus;
@@ -97,14 +132,15 @@ type ApprovalBase = {
     decidedAt: string | null;
     /** An i18n key, set when the status is FAILED. */
     errorKey: string | null;
-    /** Where the result lives once DONE: a Google page, or an app route such as /calendar?date=. */
+    /** Where the result lives once DONE: a Google page, or an app route such as /calendar?date=. Null for mail and for beFree. */
     link: string | null;
 };
 
 export type Approval =
     | (ApprovalBase & { kind: 'GOOGLE_CALENDAR_EVENT'; detail: GoogleCalendarEventDetail })
     | (ApprovalBase & { kind: 'GMAIL_SEND'; detail: GmailSendDetail })
-    | (ApprovalBase & { kind: 'CALENDAR_TASK'; detail: CalendarTaskDetail });
+    | (ApprovalBase & { kind: 'CALENDAR_TASK'; detail: CalendarTaskDetail })
+    | (ApprovalBase & { kind: 'BEFREE_ACTION'; detail: BefreeActionDetail });
 
 export type Approvals = {
     pending: Approval[];

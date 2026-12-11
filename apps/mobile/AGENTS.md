@@ -475,6 +475,15 @@ types and the calls are shared (`@beyou/types/connections/connections`,
   or `?error=`). The ticket is good for one call: a ref covers strict effects and
   `googleReturn.ts` keeps one promise per `state` for a link opened twice. Signed out, it
   calls nothing and the root gate sends the person to sign-in.
+- **beFree** (a finance ledger, administrator accounts only) is connected on the web, because
+  its consent screen returns to the web address. `ConnectedApps` draws a status block
+  (`befree-app`) only when `connections.befree` is there: the level, and `befree-on-web` saying
+  where to connect, change the level or connect again. It starts nothing and has no control.
+  A `BEFREE_ACTION` card shows the tool's title and every argument without a tap
+  (`befreeArgumentLines`), since it is about money. The shared `CONNECTION_*` error keys are
+  worded for Google, so both cards and the block pass them through `approvalErrorKey` /
+  `befreeErrorKey` (`@beyou/state/connections/befreeRules`). Play build 67 predates the kind:
+  it draws such a card with an empty kind label, and Approve still works.
 - **The sheet has four panes** (`AgentPane`): thread, history, `waiting` and `apps`.
   `openAgentPanelAt({ pane?, chatId? })` on the bus opens it somewhere; the target is parked
   for a minute at most, for a deep link that arrives before the widget subscribes. The note

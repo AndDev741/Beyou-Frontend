@@ -111,12 +111,21 @@ describe('the shared agent tool registry', () => {
         }
     });
 
+    /** Asking beFree what it offers, and reading the ledger, change nothing there or here. */
+    it('shows the two beFree reading tools as chips', () => {
+        for (const tool of ['listBefreeTools', 'callBefreeRead']) {
+            expect(isReadTool(tool)).toBe(true);
+            expect(isApprovalTool(tool)).toBe(false);
+            expect(toolDestination(tool)).toBeNull();
+        }
+    });
+
     /**
      * Queued is not done. The chat draws the approval card from the segment's `approvalId`; a
      * link to a page would send the person to look for an event that is still waiting for them.
      */
-    it('gives the two tools that queue an outside action no page to link to', () => {
-        expect([...APPROVAL_TOOLS].sort()).toEqual(['queueEmail', 'queueGoogleCalendarEvent']);
+    it('gives the three tools that queue an outside action no page to link to', () => {
+        expect([...APPROVAL_TOOLS].sort()).toEqual(['queueBefreeAction', 'queueEmail', 'queueGoogleCalendarEvent']);
         for (const tool of APPROVAL_TOOLS) {
             expect(isApprovalTool(tool)).toBe(true);
             expect(isReadTool(tool)).toBe(false);

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Linking, Pressable, Switch, Text, View } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
-import { CalendarDays, Mail, Plug, Sparkles } from 'lucide-react-native';
+import { CalendarDays, Mail, Plug, Sparkles, Wallet } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import { getFriendlyErrorMessage } from '@beyou/api/apiError';
 import type { ApiErrorPayload } from '@beyou/api/apiError';
@@ -287,6 +287,8 @@ export default function ConnectedApps({ secondBrainNote = false, onLeaving, test
   const nothingWanted = GOOGLE_SOURCES.every((source) => wanted[source] === 'OFF');
   // Nothing can be connected here, and nothing is: the levels would be controls for nothing.
   const unavailable = !!connections && !connections.available && !google?.connected;
+  // Null for every account that is not shown beFree, which is nearly all of them.
+  const befree = connections?.befree ?? null;
 
   return (
     <Block title={t('ConnectionsTitle')} hint={t('ConnectionsIntro')} testID={testID}>
@@ -425,9 +427,31 @@ export default function ConnectedApps({ secondBrainNote = false, onLeaving, test
             </>
           )}
 
-          {!unavailable ? (
+          {/* beFree, for the accounts the server shows it to. It is connected on the web, where
+              its consent screen returns to, so the phone says how things stand and where to
+              change them. The assistant uses it here all the same. */}
+          {befree ? (
+            <View className="gap-2 border-t border-border pt-4" testID="befree-app">
+              <View className="flex-row items-center gap-3">
+                <IconTile size={34}>
+                  <Wallet size={17} color={theme.accent} />
+                </IconTile>
+                <View className="min-w-0 flex-1">
+                  <Text className="text-sm font-semibold text-text">{t('BefreeName')}</Text>
+                  <Text className="mt-0.5 text-[13px] leading-[18px] text-text-2" testID="befree-status">
+                    {befree.connected ? t(`ConnectionsDetailBEFREE_${befree.level}`) : t('BefreeDetail')}
+                  </Text>
+                </View>
+              </View>
+              <Text className="text-[12.5px] leading-[18px] text-text-3" testID="befree-on-web">
+                {t(befree.connected && befree.needsReconnect ? 'BefreeNeedsReconnectOnWeb' : 'BefreeOnWeb')}
+              </Text>
+            </View>
+          ) : null}
+
+          {!unavailable || befree?.connected ? (
             <AiPrivacyNotice
-              messageKey="ConnectionsPrivacyNotice"
+              messageKey={befree?.connected ? 'ConnectionsPrivacyNoticeWithBefree' : 'ConnectionsPrivacyNotice'}
               testID="connections-privacy-notice"
               className="border-t border-border pt-4"
             />
