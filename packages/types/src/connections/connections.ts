@@ -45,12 +45,34 @@ export type BefreeConnection = {
     connectedAt: string | null;
 };
 
+/**
+ * Notion, through the MCP server Notion hosts. Only an administrator's account is shown it for
+ * now: for everyone else the server leaves the field out and the clients draw nothing.
+ */
+export type NotionConnection = {
+    connected: boolean;
+    /** The workspace picked on Notion's screen, as Notion names it. Null when Notion gave none. */
+    workspace: string | null;
+    /** Notion refused the stored grant: the person has to connect again. */
+    needsReconnect: boolean;
+    /** The level in effect. */
+    level: ConnectionLevel;
+    /**
+     * Notion's screen has no reading-only choice, so a connected account is always granted
+     * READ and ACT and the level is the only limit. Empty while not connected.
+     */
+    granted: ConnectionLevel[];
+    connectedAt: string | null;
+};
+
 export type Connections = {
     /** False when the server has no Google client: nothing can be connected. */
     available: boolean;
     google: GoogleConnection;
     /** Null or missing for an account that is not shown beFree. */
     befree?: BefreeConnection | null;
+    /** Null or missing for an account that is not shown Notion. */
+    notion?: NotionConnection | null;
 };
 
 /** Which client starts the consent trip, so the return page knows where to send the person. */
@@ -74,7 +96,16 @@ export const GOOGLE_CONNECT_DEEP_LINK = 'beyou://google-connected';
  */
 export const BEFREE_CONNECT_STATE = 'bfconn.';
 
-export const APPROVAL_KINDS = ['GOOGLE_CALENDAR_EVENT', 'GMAIL_SEND', 'CALENDAR_TASK', 'BEFREE_ACTION'] as const;
+/** `state` of a trip to Notion's consent screen, which returns to the same address. */
+export const NOTION_CONNECT_STATE = 'ntconn.';
+
+export const APPROVAL_KINDS = [
+    'GOOGLE_CALENDAR_EVENT',
+    'GMAIL_SEND',
+    'CALENDAR_TASK',
+    'BEFREE_ACTION',
+    'NOTION_ACTION',
+] as const;
 export type ApprovalKind = (typeof APPROVAL_KINDS)[number];
 
 export const APPROVAL_STATUSES = ['PENDING', 'DONE', 'REJECTED', 'EXPIRED', 'FAILED'] as const;
@@ -118,6 +149,18 @@ export type BefreeActionDetail = {
     arguments: Record<string, unknown>;
 };
 
+/** One call to a tool of Notion that changes the workspace. */
+export type NotionActionDetail = {
+    /** The tool's name at Notion, e.g. `notion-create-pages`. */
+    tool: string;
+    /** The tool's name as Notion words it for a person. */
+    toolTitle: string;
+    /** The change in one line, also the card's title. */
+    summary: string;
+    /** What the tool is called with, as Notion takes it. Shapes differ per tool and nest. */
+    arguments: Record<string, unknown>;
+};
+
 type ApprovalBase = {
     id: string;
     status: ApprovalStatus;
@@ -132,7 +175,10 @@ type ApprovalBase = {
     decidedAt: string | null;
     /** An i18n key, set when the status is FAILED. */
     errorKey: string | null;
-    /** Where the result lives once DONE: a Google page, or an app route such as /calendar?date=. Null for mail and for beFree. */
+    /**
+     * Where the result lives once DONE: a Google page, a Notion page, or an app route such as
+     * /calendar?date=. Null for mail, for beFree, and for a Notion change that named no page.
+     */
     link: string | null;
 };
 
@@ -140,7 +186,8 @@ export type Approval =
     | (ApprovalBase & { kind: 'GOOGLE_CALENDAR_EVENT'; detail: GoogleCalendarEventDetail })
     | (ApprovalBase & { kind: 'GMAIL_SEND'; detail: GmailSendDetail })
     | (ApprovalBase & { kind: 'CALENDAR_TASK'; detail: CalendarTaskDetail })
-    | (ApprovalBase & { kind: 'BEFREE_ACTION'; detail: BefreeActionDetail });
+    | (ApprovalBase & { kind: 'BEFREE_ACTION'; detail: BefreeActionDetail })
+    | (ApprovalBase & { kind: 'NOTION_ACTION'; detail: NotionActionDetail });
 
 export type Approvals = {
     pending: Approval[];

@@ -15,7 +15,14 @@ import {
 } from "@beyou/api/connections/connectionsApi";
 import type { Approval } from "@beyou/types/connections/connections";
 import { renderWithProviders } from "../../test/test-utils";
-import { befreeApproval, eventApproval, homeOf, mailApproval, taskApproval } from "../../test/connectionsFixtures";
+import {
+    befreeApproval,
+    eventApproval,
+    homeOf,
+    mailApproval,
+    notionApproval,
+    taskApproval,
+} from "../../test/connectionsFixtures";
 import ApprovalsTray from "./ApprovalsTray";
 import { getConnectionsState, resetConnectionsStore } from "./connectionsStore";
 
@@ -311,5 +318,85 @@ describe("ApprovalsTray, a change to the beFree ledger", () => {
         await screen.findByTestId("approvals-tray-title");
         expect(within(card("ap-new")).getByRole("heading", { name: "Record lunch: 12.50 EUR" })).toBeInTheDocument();
         expect(within(card("ap-new")).queryByTestId("approval-befree")).toBeNull();
+    });
+});
+
+/**
+ * A change in Notion is a card like the others. Notion's arguments nest and a page's text is
+ * long, so each value gets a line that says where it sits and the text gets a box of its own.
+ */
+describe("ApprovalsTray, a change in Notion", () => {
+    it("shows the tool Notion will run and each value it will be given, the page's text in full", async () => {
+        queue([notionApproval()]);
+        renderWithProviders(<ApprovalsTray />);
+
+        await screen.findByTestId("approvals-tray-title");
+        const notion = card("ap-notion");
+        expect(within(notion).getByText("ApprovalKindNOTION_ACTION")).toBeInTheDocument();
+        expect(within(notion).getByRole("heading", { name: "Create the page Reading notes" })).toBeInTheDocument();
+        const detail = within(notion).getByTestId("approval-notion");
+        expect(detail).toHaveTextContent("ApprovalNotionActionCreate pages");
+        expect(detail).toHaveTextContent("Parent · Page idabc123");
+        expect(detail).toHaveTextContent("Pages · Properties · TitleReading notes");
+        const text = within(notion).getByTestId("approval-notion-text");
+        expect(text.textContent).toBe("# Chapter one\nIt starts slowly.");
+    });
+
+    it("links to the page in Notion once it is done, in Notion's name", async () => {
+        queue([notionApproval()]);
+        vi.mocked(approveApproval).mockResolvedValue({
+            success: notionApproval({ status: "DONE", link: "https://www.notion.so/Reading-notes-abc123" }),
+        });
+        renderWithProviders(<ApprovalsTray />);
+        await screen.findByTestId("approvals-tray-title");
+
+        fireEvent.click(within(card("ap-notion")).getByTestId("approval-approve"));
+
+        const link = await within(card("ap-notion")).findByTestId("approval-link");
+        expect(link).toHaveTextContent("ApprovalOpenNotion");
+        expect(link).toHaveAttribute("href", "https://www.notion.so/Reading-notes-abc123");
+        expect(link).toHaveAttribute("target", "_blank");
+        expect(approveApproval).toHaveBeenCalledWith("ap-notion", expect.any(Function));
+    });
+
+    it("draws no link for a change that named no page, or for an address that is not the web", async () => {
+        queue([], [
+            notionApproval({ id: "ap-none", status: "DONE", link: null }),
+            notionApproval({ id: "ap-odd", status: "DONE", link: "javascript:alert(1)" }),
+        ]);
+        renderWithProviders(<ApprovalsTray />);
+
+        fireEvent.click(await screen.findByTestId("approvals-recent-toggle"));
+
+        expect(within(card("ap-none")).queryByTestId("approval-link")).toBeNull();
+        expect(within(card("ap-odd")).queryByTestId("approval-link")).toBeNull();
+    });
+
+    /** Approved while Notion is set to Read: the shared key names Google, this card names Notion. */
+    it("says why an approved change is held in Notion's words, and keeps both buttons", async () => {
+        queue([notionApproval()]);
+        vi.mocked(approveApproval).mockResolvedValue({
+            success: notionApproval({ status: "PENDING", errorKey: "CONNECTION_CONSENT_NEEDED" }),
+        });
+        renderWithProviders(<ApprovalsTray />);
+        await screen.findByTestId("approvals-tray-title");
+
+        fireEvent.click(within(card("ap-notion")).getByTestId("approval-approve"));
+
+        const error = await within(card("ap-notion")).findByTestId("approval-error");
+        expect(error).toHaveTextContent("ApprovalBlockedDetail NOTION_CONNECTION_CONSENT_NEEDED");
+        expect(within(card("ap-notion")).getByTestId("approval-approve")).toBeEnabled();
+        expect(within(card("ap-notion")).getByTestId("approval-reject")).toBeEnabled();
+    });
+
+    it("says a failed change with Notion's own key", async () => {
+        queue([], [notionApproval({ status: "FAILED", errorKey: "NOTION_REQUEST_FAILED" })]);
+        renderWithProviders(<ApprovalsTray />);
+
+        fireEvent.click(await screen.findByTestId("approvals-recent-toggle"));
+
+        expect(within(card("ap-notion")).getByTestId("approval-error")).toHaveTextContent(
+            "ApprovalFailedDetail NOTION_REQUEST_FAILED",
+        );
     });
 });

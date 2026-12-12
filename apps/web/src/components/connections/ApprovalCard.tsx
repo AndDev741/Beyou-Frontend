@@ -2,11 +2,12 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
-import { CalendarClock, CalendarPlus, ChevronDown, ChevronUp, ExternalLink, Mail, Wallet } from "lucide-react";
+import { CalendarClock, CalendarPlus, ChevronDown, ChevronUp, ExternalLink, FileText, Mail, Wallet } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { getFriendlyErrorMessage } from "@beyou/api/apiError";
 import type { Approval, ApprovalKind } from "@beyou/types/connections/connections";
 import { approvalErrorKey, befreeArgumentLines } from "@beyou/state/connections/befreeRules";
+import { notionArgumentLines } from "@beyou/state/connections/notionRules";
 import Button from "../Button";
 import { decideApproval, findApproval, lookForApproval, useInbox } from "./connectionsStore";
 
@@ -15,6 +16,7 @@ const KIND_ICON: Record<ApprovalKind, LucideIcon> = {
     GMAIL_SEND: Mail,
     CALENDAR_TASK: CalendarClock,
     BEFREE_ACTION: Wallet,
+    NOTION_ACTION: FileText,
 };
 
 /**
@@ -121,6 +123,34 @@ function Detail({ approval }: { approval: Approval }) {
         );
     }
 
+    if (approval.kind === "NOTION_ACTION") {
+        // Everything Notion will be given is on the card: an approval is for these values. A
+        // page's text can be long, so it gets a box of its own that scrolls.
+        const { toolTitle, arguments: given } = approval.detail;
+        return (
+            <dl className="flex flex-col gap-1" data-testid="approval-notion">
+                <Line label={t("ApprovalNotionAction")}>{toolTitle}</Line>
+                {notionArgumentLines(given).map((line) =>
+                    line.long ? (
+                        <div key={line.name} className="flex flex-col gap-1 text-[13px] leading-snug">
+                            <dt className="font-semibold text-text-3">{line.label}</dt>
+                            <dd
+                                data-testid="approval-notion-text"
+                                className="max-h-48 overflow-y-auto whitespace-pre-wrap break-words rounded-control border border-border bg-bg px-3 py-2 leading-relaxed text-text"
+                            >
+                                {line.value}
+                            </dd>
+                        </div>
+                    ) : (
+                        <Line key={line.name} label={line.label}>
+                            {line.value}
+                        </Line>
+                    ),
+                )}
+            </dl>
+        );
+    }
+
     if (approval.kind === "CALENDAR_TASK") {
         const { date, time, note } = approval.detail;
         return (
@@ -138,7 +168,7 @@ function Detail({ approval }: { approval: Approval }) {
     return null;
 }
 
-/** Where the result lives once it is done: a Google page, or a page of the app. */
+/** Where the result lives once it is done: a Google page, a Notion page, or a page of the app. */
 function ResultLink({ approval, onInternalLink }: { approval: Approval; onInternalLink?: (href: string) => void }) {
     const { t } = useTranslation();
     const link = approval.link;
@@ -162,7 +192,7 @@ function ResultLink({ approval, onInternalLink }: { approval: Approval; onIntern
     if (!/^https?:\/\//i.test(link)) return null;
     return (
         <a href={link} target="_blank" rel="noreferrer" className={className} data-testid="approval-link">
-            {t("ApprovalOpenGoogle")}
+            {t(approval.kind === "NOTION_ACTION" ? "ApprovalOpenNotion" : "ApprovalOpenGoogle")}
             <ExternalLink size={12} aria-hidden="true" />
         </a>
     );

@@ -22,6 +22,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import {
   disconnectBefree,
   disconnectGoogle,
+  disconnectNotion,
   getAgentHome,
   getApprovals,
   getConnections,
@@ -29,8 +30,10 @@ import {
   setAgentProactive,
   setBefreeLevel,
   setGoogleSourceLevel,
+  setNotionLevel,
   startBefreeConnection,
   startGoogleConnection,
+  startNotionConnection,
 } from '@beyou/api/connections/connectionsApi';
 import type { AgentHome, Connections } from '@beyou/types/connections/connections';
 import '../src/i18n';
@@ -39,7 +42,7 @@ import { makeStore } from '../src/store';
 import { BeyouThemeProvider } from '../src/theme/ThemeProvider';
 import { openAgentPanelAt } from '../src/ui/agent/agentPanelBus';
 import ConnectedApps from '../src/connections/ConnectedApps';
-import { befree, connected, home, notConnected, queue } from './fixtures/connections';
+import { befree, connected, home, notConnected, notion, queue } from './fixtures/connections';
 
 const start = startGoogleConnection as jest.Mock;
 const setLevel = setGoogleSourceLevel as jest.Mock;
@@ -610,5 +613,70 @@ describe('beFree', () => {
 
     expect(screen.getByTestId('connections-unavailable')).toBeTruthy();
     expect(screen.getByTestId('befree-status')).toHaveTextContent(/It changes nothing/);
+  });
+});
+
+/**
+ * Notion is connected on the web as well, for the same reason. The phone says how things
+ * stand, names the workspace, and starts nothing.
+ */
+describe('Notion', () => {
+  it('is not drawn for an account the server does not show it to', async () => {
+    serve(connected());
+    await renderBlock();
+
+    expect(screen.queryByTestId('notion-app')).toBeNull();
+    expect(screen.getByTestId('connections-privacy-notice')).not.toHaveTextContent(/Notion/);
+  });
+
+  it('says it is connected on the web while nothing is connected, and offers no control', async () => {
+    serve({
+      ...notConnected,
+      notion: notion('OFF', { connected: false, workspace: null, granted: [], connectedAt: null }),
+    });
+    await renderBlock();
+
+    expect(screen.getByTestId('notion-status')).toHaveTextContent(/Your pages, notes and databases/);
+    expect(screen.getByTestId('notion-on-web')).toHaveTextContent(/in Beyou on the web/);
+    expect(screen.queryByTestId('notion-workspace')).toBeNull();
+    expect(screen.queryByTestId('connections-level-NOTION')).toBeNull();
+    expect(startNotionConnection).not.toHaveBeenCalled();
+  });
+
+  it('names the workspace and says how far the assistant may go, and that pages reach the model', async () => {
+    serve({ ...connected(), notion: notion('ACT') });
+    await renderBlock();
+
+    expect(screen.getByTestId('notion-status')).toHaveTextContent(/creates or edits them after your OK/);
+    expect(screen.getByTestId('notion-workspace')).toHaveTextContent(/Connected to Ana's workspace\./);
+    expect(screen.getByTestId('notion-on-web')).toHaveTextContent(/change its level in Beyou on the web/);
+    expect(screen.getByTestId('connections-privacy-notice')).toHaveTextContent(/your Notion pages/);
+    expect(screen.getByTestId('connections-privacy-notice')).not.toHaveTextContent(/finances/);
+    expect(setNotionLevel).not.toHaveBeenCalled();
+    expect(disconnectNotion).not.toHaveBeenCalled();
+  });
+
+  it('names finances and pages in the notice when beFree is connected too', async () => {
+    serve({ ...connected(), befree: befree('READ'), notion: notion('READ') });
+    await renderBlock();
+
+    const notice = screen.getByTestId('connections-privacy-notice');
+    expect(notice).toHaveTextContent(/your finances and your Notion pages/);
+  });
+
+  it('says to connect again on the web when Notion stopped taking the grant', async () => {
+    serve({ ...connected(), notion: notion('READ', { needsReconnect: true }) });
+    await renderBlock();
+
+    expect(screen.getByTestId('notion-on-web')).toHaveTextContent(/Connect it again in Beyou on the web/);
+  });
+
+  it('is still shown on a server that cannot connect Google', async () => {
+    serve({ ...notConnected, available: false, notion: notion('READ') });
+    await renderBlock();
+
+    expect(screen.getByTestId('connections-unavailable')).toBeTruthy();
+    expect(screen.getByTestId('notion-status')).toHaveTextContent(/It changes nothing/);
+    expect(screen.getByTestId('connections-privacy-notice')).toHaveTextContent(/your Notion pages/);
   });
 });

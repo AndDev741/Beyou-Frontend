@@ -120,12 +120,26 @@ describe('the shared agent tool registry', () => {
         }
     });
 
+    /** The same for Notion: asking what it offers and reading a page change nothing. */
+    it('shows the two Notion reading tools as chips', () => {
+        for (const tool of ['listNotionTools', 'callNotionRead']) {
+            expect(isReadTool(tool)).toBe(true);
+            expect(isApprovalTool(tool)).toBe(false);
+            expect(toolDestination(tool)).toBeNull();
+        }
+    });
+
     /**
      * Queued is not done. The chat draws the approval card from the segment's `approvalId`; a
      * link to a page would send the person to look for an event that is still waiting for them.
      */
-    it('gives the three tools that queue an outside action no page to link to', () => {
-        expect([...APPROVAL_TOOLS].sort()).toEqual(['queueBefreeAction', 'queueEmail', 'queueGoogleCalendarEvent']);
+    it('gives the four tools that queue an outside action no page to link to', () => {
+        expect([...APPROVAL_TOOLS].sort()).toEqual([
+            'queueBefreeAction',
+            'queueEmail',
+            'queueGoogleCalendarEvent',
+            'queueNotionAction',
+        ]);
         for (const tool of APPROVAL_TOOLS) {
             expect(isApprovalTool(tool)).toBe(true);
             expect(isReadTool(tool)).toBe(false);

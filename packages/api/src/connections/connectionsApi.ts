@@ -158,6 +158,62 @@ export async function disconnectBefree(t: TFunction): Promise<Result<Connections
     }
 }
 
+/**
+ * Starts a trip to Notion's consent screen, for an account that is shown Notion. `level` is
+ * what the assistant should be allowed once connected. Notion's screen has no reading-only
+ * choice, so the level is the only limit on what the assistant does there.
+ */
+export async function startNotionConnection(
+    level: Exclude<ConnectionLevel, 'OFF'>,
+    t: TFunction,
+): Promise<Result<{ authUrl: string }>> {
+    try {
+        const response = await getHttpClient().post<{ authUrl: string }>('/connections/notion/start', { level });
+        return { success: response.data };
+    } catch (e) {
+        return fail(e, t);
+    }
+}
+
+/**
+ * Hands Notion's answer to the server. `iss` is the issuer Notion names on its way back; the
+ * server refuses a code that says it came from somewhere else. Only the account that started
+ * the trip may finish it.
+ */
+export async function completeNotionConnection(
+    code: string,
+    state: string,
+    iss: string | null,
+    t: TFunction,
+): Promise<Result<Connections>> {
+    try {
+        const response = await getHttpClient().post<Connections>('/connections/notion/complete', { code, state, iss });
+        return { success: response.data };
+    } catch (e) {
+        return fail(e, t);
+    }
+}
+
+/** Sets what the assistant may do in Notion. */
+export async function setNotionLevel(level: ConnectionLevel, t: TFunction): Promise<Result<Connections>> {
+    try {
+        const response = await getHttpClient().put<Connections>('/connections/notion/level', { level });
+        return { success: response.data };
+    } catch (e) {
+        return fail(e, t);
+    }
+}
+
+/** Ends the grant at Notion and deletes what Beyou stored for it. */
+export async function disconnectNotion(t: TFunction): Promise<Result<Connections>> {
+    try {
+        const response = await getHttpClient().delete<Connections>('/connections/notion');
+        return { success: response.data };
+    } catch (e) {
+        return fail(e, t);
+    }
+}
+
 export async function getApprovals(t: TFunction): Promise<Result<Approvals>> {
     try {
         const response = await getHttpClient().get<Approvals>('/agent/approvals');

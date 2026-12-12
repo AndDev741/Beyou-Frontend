@@ -484,6 +484,17 @@ types and the calls are shared (`@beyou/types/connections/connections`,
   worded for Google, so both cards and the block pass them through `approvalErrorKey` /
   `befreeErrorKey` (`@beyou/state/connections/befreeRules`). Play build 67 predates the kind:
   it draws such a card with an empty kind label, and Approve still works.
+- **Notion** (administrator accounts only for now) follows beFree: connected on the web, a
+  status block here (`notion-app`, drawn only when `connections.notion` is there) with the
+  level, the workspace name (`notion-workspace`) and `notion-on-web`. Notion's own screen has
+  no reading-only choice, so `granted` is always both levels and the level set on the web is
+  the whole limit. A `NOTION_ACTION` card lists every argument through `notionArgumentLines`
+  (`@beyou/state/connections/notionRules`): Notion's arguments nest, so a label says where a
+  value sits ("Pages · Properties · Title"), and a value marked `long` (a page's text) is cut
+  to six lines until the card is opened with the details control. A done card may carry a
+  `link` to the page, worded `ApprovalOpenNotion`. The notice under the block is picked by
+  `connectionsPrivacyNoticeKey`, which names finances and Notion pages only while connected.
+  A build that predates the kind draws the card with an empty kind label, like beFree's.
 - **The sheet has four panes** (`AgentPane`): thread, history, `waiting` and `apps`.
   `openAgentPanelAt({ pane?, chatId? })` on the bus opens it somewhere; the target is parked
   for a minute at most, for a deep link that arrives before the widget subscribes. The note

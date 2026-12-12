@@ -140,4 +140,38 @@ export const befree = (
   ...over,
 });
 
+/** A change in Notion: one page to create, with the nested arguments Notion's tool takes. */
+export const notionApproval = (over: Partial<Approval> = {}): Approval =>
+  ({
+    ...base,
+    id: 'notion-1',
+    kind: 'NOTION_ACTION',
+    title: 'Create the page Reading notes',
+    reason: 'You asked to keep these notes in Notion.',
+    detail: {
+      tool: 'notion-create-pages',
+      toolTitle: 'Create pages',
+      summary: 'Create the page Reading notes',
+      arguments: {
+        parent: { page_id: 'abc123' },
+        pages: [{ properties: { title: 'Reading notes' }, content: '# Chapter one\nIt starts slowly.' }],
+      },
+    },
+    ...over,
+  }) as Approval;
+
+/** Notion connected. Its own screen has no reading-only choice, so both levels are always granted. */
+export const notion = (
+  level: ConnectionLevel = 'READ',
+  over: Partial<NonNullable<Connections['notion']>> = {},
+): NonNullable<Connections['notion']> => ({
+  connected: true,
+  workspace: "Ana's workspace",
+  needsReconnect: false,
+  level,
+  granted: ['READ', 'ACT'],
+  connectedAt: '2026-12-12T15:00:00Z',
+  ...over,
+});
+
 export const queue = (pending: Approval[] = [], recent: Approval[] = []): Approvals => ({ pending, recent });
