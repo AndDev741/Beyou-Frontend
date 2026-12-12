@@ -105,6 +105,59 @@ export async function disconnectGoogle(t: TFunction): Promise<Result<Connections
     }
 }
 
+/**
+ * Starts a trip to beFree's consent screen, for an administrator's account. `level` is what the
+ * assistant should be allowed once connected; what the person allows on beFree's screen caps it.
+ */
+export async function startBefreeConnection(
+    level: Exclude<ConnectionLevel, 'OFF'>,
+    t: TFunction,
+): Promise<Result<{ authUrl: string }>> {
+    try {
+        const response = await getHttpClient().post<{ authUrl: string }>('/connections/befree/start', { level });
+        return { success: response.data };
+    } catch (e) {
+        return fail(e, t);
+    }
+}
+
+/** Hands beFree's answer to the server. Only the account that started the trip may finish it. */
+export async function completeBefreeConnection(
+    code: string,
+    state: string,
+    t: TFunction,
+): Promise<Result<Connections>> {
+    try {
+        const response = await getHttpClient().post<Connections>('/connections/befree/complete', { code, state });
+        return { success: response.data };
+    } catch (e) {
+        return fail(e, t);
+    }
+}
+
+/**
+ * Sets what the assistant may do in beFree. A 409 `CONNECTION_CONSENT_NEEDED` means changes were
+ * not allowed on beFree's screen: start a trip asking for `ACT`.
+ */
+export async function setBefreeLevel(level: ConnectionLevel, t: TFunction): Promise<Result<Connections>> {
+    try {
+        const response = await getHttpClient().put<Connections>('/connections/befree/level', { level });
+        return { success: response.data };
+    } catch (e) {
+        return fail(e, t);
+    }
+}
+
+/** Ends the grant at beFree and deletes what Beyou stored for it. */
+export async function disconnectBefree(t: TFunction): Promise<Result<Connections>> {
+    try {
+        const response = await getHttpClient().delete<Connections>('/connections/befree');
+        return { success: response.data };
+    } catch (e) {
+        return fail(e, t);
+    }
+}
+
 export async function getApprovals(t: TFunction): Promise<Result<Approvals>> {
     try {
         const response = await getHttpClient().get<Approvals>('/agent/approvals');

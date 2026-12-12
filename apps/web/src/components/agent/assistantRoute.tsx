@@ -3,10 +3,10 @@ import { Navigate, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
 
-/** The address of the assistant in full screen. Mail links and the return from Google use it. */
+/** The address of the assistant in full screen. Mail links and the returns from Google and beFree use it. */
 export const ASSISTANT_ROUTE = "/assistant";
 
-/** What the return from Google adds to the address, so it can be said once that it worked. */
+/** What a return from Google or beFree adds to the address, so it can be said once that it worked. */
 const CONNECTED_PARAM = "connected";
 
 const OPEN_FULL_SCREEN = { assistant: "full" } as const;
@@ -32,13 +32,15 @@ export function wantsAssistantFullScreen(state: unknown): boolean {
 export default function AssistantRedirect() {
     const { t } = useTranslation();
     const [searchParams] = useSearchParams();
-    const justConnected = searchParams.get(CONNECTED_PARAM) === "google";
+    const app = searchParams.get(CONNECTED_PARAM);
+    const connectedToast =
+        app === "google" ? "AssistantConnectedOnce" : app === "befree" ? "AssistantBefreeConnectedOnce" : null;
 
-    // Back from Google with the connection made: say so once. The address is replaced by the
-    // redirect below, so a reload or the back button does not say it again.
+    // Back from Google or beFree with the connection made: say so once. The address is replaced
+    // by the redirect below, so a reload or the back button does not say it again.
     useEffect(() => {
-        if (justConnected) toast.success(t("AssistantConnectedOnce"), { toastId: "google-connected" });
-    }, [justConnected, t]);
+        if (connectedToast) toast.success(t(connectedToast), { toastId: `${app}-connected` });
+    }, [connectedToast, app, t]);
 
     return <Navigate to="/dashboard" replace state={OPEN_FULL_SCREEN} />;
 }

@@ -51,6 +51,10 @@ export const READ_TOOLS: ReadonlySet<string> = new Set([
   'searchGmail',
   'readGmailMessage',
   'getPendingApprovals',
+  // beFree, the finance ledger an administrator can connect. Both only read: the list of what
+  // beFree offers, and a call to one of its read-only tools.
+  'listBefreeTools',
+  'callBefreeRead',
 ]);
 
 /**
@@ -100,8 +104,8 @@ export const FOCUS_TOOLS: ReadonlySet<string> = new Set([
 export const SECOND_BRAIN_TOOLS: ReadonlySet<string> = new Set(['rememberAboutUser', 'rememberAboutItem']);
 
 /**
- * Tools that do nothing yet: they put a Google Calendar event or an email in the approval queue
- * and return. Their segment carries an `approvalId`, and both apps draw the approval card for it
+ * Tools that do nothing yet: they put a Google Calendar event, an email or a change to the
+ * beFree ledger in the approval queue and return. Their segment carries an `approvalId`, and both apps draw the approval card for it
  * (Approve / Reject) before the chip-or-card split is ever asked.
  *
  * They have no screen to link to, on purpose. Nothing was written, so a card saying "Calendar"
@@ -109,7 +113,12 @@ export const SECOND_BRAIN_TOOLS: ReadonlySet<string> = new Set(['rememberAboutUs
  * `queueGoogleCalendarEvent` matches /Calendar/ below. Without an `approvalId` (a failed call,
  * an older server) they fall back to a chip.
  */
-export const APPROVAL_TOOLS: ReadonlySet<string> = new Set(['queueGoogleCalendarEvent', 'queueEmail']);
+export const APPROVAL_TOOLS: ReadonlySet<string> = new Set([
+  'queueGoogleCalendarEvent',
+  'queueEmail',
+  // A change to the beFree ledger, proposed and waiting like the two above.
+  'queueBefreeAction',
+]);
 
 export function isApprovalTool(tool: string | undefined): boolean {
   return !!tool && APPROVAL_TOOLS.has(tool);

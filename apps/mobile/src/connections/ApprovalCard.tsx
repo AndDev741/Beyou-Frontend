@@ -2,10 +2,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { useDispatch } from 'react-redux';
 import { useTranslation } from 'react-i18next';
-import { CalendarClock, CalendarPlus, ChevronDown, ChevronRight, ChevronUp, ExternalLink, Mail } from 'lucide-react-native';
+import { CalendarClock, CalendarPlus, ChevronDown, ChevronRight, ChevronUp, ExternalLink, Mail, Wallet } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import { getFriendlyErrorMessage } from '@beyou/api/apiError';
 import type { Approval, ApprovalKind } from '@beyou/types/connections/connections';
+import { approvalErrorKey, befreeArgumentLines } from '@beyou/state/connections/befreeRules';
 import { notify } from '../notify';
 import type { AppDispatch } from '../store';
 import { useBeyouTheme } from '../theme/ThemeProvider';
@@ -18,6 +19,7 @@ const KIND_ICON: Record<ApprovalKind, LucideIcon> = {
   GOOGLE_CALENDAR_EVENT: CalendarPlus,
   GMAIL_SEND: Mail,
   CALENDAR_TASK: CalendarClock,
+  BEFREE_ACTION: Wallet,
 };
 
 function Line({ label, children }: { label: string; children: ReactNode }) {
@@ -96,6 +98,22 @@ function Detail({ approval, open }: { approval: Approval; open: boolean }) {
             <Line label={t('ApprovalNote')}>{note}</Line>
           </View>
         ) : null}
+      </View>
+    );
+  }
+
+  if (approval.kind === 'BEFREE_ACTION') {
+    // A change to the finance ledger. Everything beFree will be given is on show without a
+    // tap: nobody should say yes to an amount they had to open the card to see.
+    const { toolTitle, arguments: given } = approval.detail;
+    return (
+      <View className="gap-1" testID="approval-befree">
+        <Line label={t('ApprovalBefreeAction')}>{toolTitle}</Line>
+        {befreeArgumentLines(given).map((line) => (
+          <Line key={line.name} label={line.label}>
+            {line.value}
+          </Line>
+        ))}
       </View>
     );
   }
@@ -190,6 +208,8 @@ export default function ApprovalCard({ approval, onInternalLink, width }: Approv
   const Icon = KIND_ICON[approval.kind] ?? CalendarClock;
   const pending = approval.status === 'PENDING';
   const more = moreToShow(approval);
+  // A beFree card says the shared connection errors in beFree's words.
+  const errorKey = approvalErrorKey(approval);
 
   const decide = async (decision: 'approve' | 'reject') => {
     if (busyRef.current) return;
@@ -269,9 +289,9 @@ export default function ApprovalCard({ approval, onInternalLink, width }: Approv
 
       {/* Approved, and held: nothing ran because something has to be fixed first. The reason is
           the server's key, and the two buttons stay so it can be tried again. */}
-      {pending && approval.errorKey ? (
+      {pending && errorKey ? (
         <Text accessibilityRole="alert" className="text-[13px] leading-[18px] text-danger" testID="approval-error">
-          {t('ApprovalBlockedDetail')} {t(approval.errorKey, { defaultValue: t('UnexpectedError') })}
+          {t('ApprovalBlockedDetail')} {t(errorKey, { defaultValue: t('UnexpectedError') })}
         </Text>
       ) : null}
 
@@ -322,7 +342,7 @@ export default function ApprovalCard({ approval, onInternalLink, width }: Approv
           {t('ApprovalFailedDetail')}
           {/* The server names the reason with a key the locale files carry. One it sent that they
               do not falls back to the general sentence, never the raw key. */}
-          {approval.errorKey ? ` ${t(approval.errorKey, { defaultValue: t('UnexpectedError') })}` : ''}
+          {errorKey ? ` ${t(errorKey, { defaultValue: t('UnexpectedError') })}` : ''}
         </Text>
       ) : null}
     </View>

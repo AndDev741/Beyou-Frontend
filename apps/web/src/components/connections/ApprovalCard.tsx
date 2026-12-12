@@ -2,10 +2,11 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { toast } from "react-toastify";
-import { CalendarClock, CalendarPlus, ChevronDown, ChevronUp, ExternalLink, Mail } from "lucide-react";
+import { CalendarClock, CalendarPlus, ChevronDown, ChevronUp, ExternalLink, Mail, Wallet } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { getFriendlyErrorMessage } from "@beyou/api/apiError";
 import type { Approval, ApprovalKind } from "@beyou/types/connections/connections";
+import { approvalErrorKey, befreeArgumentLines } from "@beyou/state/connections/befreeRules";
 import Button from "../Button";
 import { decideApproval, findApproval, lookForApproval, useInbox } from "./connectionsStore";
 
@@ -13,6 +14,7 @@ const KIND_ICON: Record<ApprovalKind, LucideIcon> = {
     GOOGLE_CALENDAR_EVENT: CalendarPlus,
     GMAIL_SEND: Mail,
     CALENDAR_TASK: CalendarClock,
+    BEFREE_ACTION: Wallet,
 };
 
 /**
@@ -104,16 +106,36 @@ function Detail({ approval }: { approval: Approval }) {
         );
     }
 
-    const { date, time, note } = approval.detail;
-    return (
-        <dl className="flex flex-col gap-1">
-            <Line label={t("ApprovalWhen")}>
-                {formatDay(date, i18n.language)}
-                {time ? ` · ${time}` : ""}
-            </Line>
-            {note && <Line label={t("ApprovalNote")}>{note}</Line>}
-        </dl>
-    );
+    if (approval.kind === "BEFREE_ACTION") {
+        // Everything the ledger will be given is on the card. An approval is for these values.
+        const { toolTitle, arguments: given } = approval.detail;
+        return (
+            <dl className="flex flex-col gap-1" data-testid="approval-befree">
+                <Line label={t("ApprovalBefreeAction")}>{toolTitle}</Line>
+                {befreeArgumentLines(given).map((line) => (
+                    <Line key={line.name} label={line.label}>
+                        {line.value}
+                    </Line>
+                ))}
+            </dl>
+        );
+    }
+
+    if (approval.kind === "CALENDAR_TASK") {
+        const { date, time, note } = approval.detail;
+        return (
+            <dl className="flex flex-col gap-1">
+                <Line label={t("ApprovalWhen")}>
+                    {formatDay(date, i18n.language)}
+                    {time ? ` · ${time}` : ""}
+                </Line>
+                {note && <Line label={t("ApprovalNote")}>{note}</Line>}
+            </dl>
+        );
+    }
+
+    // A kind this build has never heard of: the title above still says what it is.
+    return null;
 }
 
 /** Where the result lives once it is done: a Google page, or a page of the app. */
@@ -170,6 +192,7 @@ export default function ApprovalCard({ approval, onInternalLink, className = "" 
     const [busy, setBusy] = useState(false);
     const Icon = KIND_ICON[approval.kind] ?? CalendarClock;
     const pending = approval.status === "PENDING";
+    const errorKey = approvalErrorKey(approval);
 
     const decide = async (decision: "approve" | "reject") => {
         setBusy(true);
@@ -230,9 +253,9 @@ export default function ApprovalCard({ approval, onInternalLink, className = "" 
 
             {/* Approved, and held: nothing ran because something has to be fixed first. The
                 reason is the server's key, and the two buttons stay so it can be tried again. */}
-            {pending && approval.errorKey && (
+            {pending && errorKey && (
                 <p role="alert" data-testid="approval-error" className="text-[13px] leading-snug text-danger">
-                    {t("ApprovalBlockedDetail")} {t(approval.errorKey, { defaultValue: t("UnexpectedError") })}
+                    {t("ApprovalBlockedDetail")} {t(errorKey, { defaultValue: t("UnexpectedError") })}
                 </p>
             )}
 
@@ -281,7 +304,7 @@ export default function ApprovalCard({ approval, onInternalLink, className = "" 
                     {t("ApprovalFailedDetail")}{" "}
                     {/* The server names the reason with a key the locale files carry. One it sent
                         that they do not falls back to the general sentence, never the raw key. */}
-                    {approval.errorKey ? t(approval.errorKey, { defaultValue: t("UnexpectedError") }) : ""}
+                    {errorKey ? t(errorKey, { defaultValue: t("UnexpectedError") }) : ""}
                 </p>
             )}
         </article>

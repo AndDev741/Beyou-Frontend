@@ -2,6 +2,7 @@ import type {
     AgentHome,
     AgentProactive,
     Approval,
+    BefreeConnection,
     ConnectionLevel,
     Connections,
 } from "@beyou/types/connections/connections";
@@ -65,6 +66,23 @@ export const taskApproval = (over: Partial<Approval> = {}): Approval =>
         ...over,
     }) as Approval;
 
+/** A change to the beFree ledger: one expense, with the arguments beFree's tool takes. */
+export const befreeApproval = (over: Partial<Approval> = {}): Approval =>
+    ({
+        ...base,
+        id: "ap-befree",
+        kind: "BEFREE_ACTION",
+        title: "Record lunch: 12.50 EUR",
+        reason: "You said you paid for lunch.",
+        detail: {
+            tool: "add_transaction",
+            toolTitle: "Add a transaction",
+            summary: "Record lunch: 12.50 EUR",
+            arguments: { amount: -12.5, description: "Lunch", category: "Food" },
+        },
+        ...over,
+    }) as Approval;
+
 export const homeOf = (pendingApprovals = 0, proactive: Partial<AgentProactive> = {}): AgentHome => ({
     pendingApprovals,
     proactive: { available: true, enabled: false, lastRunAt: null, updatesChatId: null, unread: false, ...proactive },
@@ -93,4 +111,33 @@ export const connectedWith = (
         ],
         ...over,
     },
+});
+
+/** beFree as the server shows it to an administrator who has not connected it. */
+export const befreeOffered = (): BefreeConnection => ({
+    connected: false,
+    needsReconnect: false,
+    level: "OFF",
+    granted: [],
+    connectedAt: null,
+});
+
+/** beFree connected. `mayChange` is what was allowed on beFree's own screen. */
+export const befreeAt = (
+    level: ConnectionLevel,
+    mayChange = level === "ACT",
+    over: Partial<BefreeConnection> = {},
+): BefreeConnection => ({
+    connected: true,
+    needsReconnect: false,
+    level,
+    granted: mayChange ? ["READ", "ACT"] : ["READ"],
+    connectedAt: "2026-12-11T20:00:00Z",
+    ...over,
+});
+
+/** The same page with beFree on it, as an administrator's account gets it. */
+export const withBefree = (connections: Connections, befree: BefreeConnection): Connections => ({
+    ...connections,
+    befree,
 });

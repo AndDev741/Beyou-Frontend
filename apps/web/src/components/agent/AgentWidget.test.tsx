@@ -164,6 +164,21 @@ describe("AgentWidget", () => {
         expect(await screen.findByTestId("agent-panel")).toHaveAttribute("data-fullscreen", "true");
     });
 
+    it("says once that beFree is connected when the return from beFree lands on /assistant", async () => {
+        openAt("/assistant?connected=befree");
+
+        await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(/^\/dashboard$/));
+        expect(toast.success).toHaveBeenCalledTimes(1);
+        expect(toast.success).toHaveBeenCalledWith("AssistantBefreeConnectedOnce", { toastId: "befree-connected" });
+    });
+
+    it("says nothing for a `connected` value it does not know", async () => {
+        openAt("/assistant?connected=toString");
+
+        await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(/^\/dashboard$/));
+        expect(toast.success).not.toHaveBeenCalled();
+    });
+
     it("counts what is waiting on the bubble, and says so in its name", async () => {
         const waiting = [{ id: "a-1" }, { id: "a-2" }, { id: "a-3" }] as unknown as Approval[];
         vi.mocked(getApprovals).mockResolvedValue({ success: { pending: waiting, recent: [] } });

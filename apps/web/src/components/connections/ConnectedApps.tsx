@@ -1,12 +1,14 @@
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
-import { CalendarDays, Mail, Sparkles, TriangleAlert } from "lucide-react";
+import { CalendarDays, Mail, Sparkles, TriangleAlert, Wallet } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import {
+    disconnectBefree,
     disconnectGoogle,
     runAgentPass,
     setAgentProactive,
+    setBefreeLevel,
     setGoogleSourceLevel,
 } from "@beyou/api/connections/connectionsApi";
 import { getFriendlyErrorMessage } from "@beyou/api/apiError";
@@ -14,10 +16,12 @@ import {
     CONNECTION_LEVELS,
     GOOGLE_SOURCES,
     type AgentPassOutcome,
+    type BefreeConnection,
     type ConnectionLevel,
     type ConnectionSourceState,
     type GoogleSource,
 } from "@beyou/types/connections/connections";
+import { befreeErrorKey } from "@beyou/state/connections/befreeRules";
 import googleIcon from "../../assets/authentication/googleIcon.svg";
 import Button from "../Button";
 import Modal from "../modals/Modal";
@@ -29,15 +33,20 @@ import {
     refreshInbox,
     setConnections,
     setHome,
+    startBefreeTrip,
     startGoogleTrip,
     useInbox,
 } from "./connectionsStore";
 
 type Levels = Record<GoogleSource, ConnectionLevel>;
 
-const SOURCE_ICON: Record<GoogleSource, LucideIcon> = {
+/** A row of levels: one of Google's two apps, or the beFree ledger. */
+type LevelSource = GoogleSource | "BEFREE";
+
+const SOURCE_ICON: Record<LevelSource, LucideIcon> = {
     GOOGLE_CALENDAR: CalendarDays,
     GMAIL: Mail,
+    BEFREE: Wallet,
 };
 
 /** What a first connection asks Google for: reading both. Acting is a choice made later. */
@@ -58,17 +67,21 @@ function formatInstant(iso: string, language: string): string {
 }
 
 type SourceRowProps = {
-    source: GoogleSource;
+    source: LevelSource;
     level: ConnectionLevel;
     disabled: boolean;
     onChange: (level: ConnectionLevel) => void;
+    /** The levels on offer. All three unless told otherwise. */
+    options?: readonly ConnectionLevel[];
+    /** The group's name for a screen reader, when the source's own name does not fit the sentence. */
+    legend?: string;
 };
 
 /**
  * One outside source and its three levels. Native radios drawn as a segmented control, so the
  * arrow keys and the group's name come from the browser instead of being rebuilt here.
  */
-function SourceRow({ source, level, disabled, onChange }: SourceRowProps) {
+function SourceRow({ source, level, disabled, onChange, options = CONNECTION_LEVELS, legend }: SourceRowProps) {
     const { t } = useTranslation();
     const name = t(`ConnectionsSource${source}`);
     const group = useId();
@@ -95,8 +108,8 @@ function SourceRow({ source, level, disabled, onChange }: SourceRowProps) {
                 data-level={level}
                 className="flex shrink-0 self-start rounded-control border border-border bg-bg p-0.5 disabled:opacity-60"
             >
-                <legend className="sr-only">{t("ConnectionsLevelFor", { source: name })}</legend>
-                {CONNECTION_LEVELS.map((option) => (
+                <legend className="sr-only">{legend ?? t("ConnectionsLevelFor", { source: name })}</legend>
+                {options.map((option) => (
                     <label key={option} className="cursor-pointer">
                         <input
                             type="radio"
@@ -117,6 +130,174 @@ function SourceRow({ source, level, disabled, onChange }: SourceRowProps) {
     );
 }
 
+/** The levels offered before the trip: there is nothing to switch off yet. */
+const BEFREE_FIRST_LEVELS = ["READ", "ACT"] as const;
+
+/**
+ * beFree, the finance ledger, for the accounts the server shows it to.
+ *
+ * It has its own sign-in, so connecting is a trip to beFree's screen and back, like Google's.
+ * What the person allows there is the ceiling: asking for "Read and act" on a connection that
+ * was only allowed to read answers 409 `CONNECTION_CONSENT_NEEDED`, and the block sends them to
+ * beFree again.
+ */
+function BefreeApp({ befree }: { befree: BefreeConnection }) {
+    const { t } = useTranslation();
+    const confirmTitleId = useId();
+    // What a first connection will ask for, until there is a connection to read it from.
+    const [wanted, setWanted] = useState<"READ" | "ACT">("READ");
+    const [busy, setBusy] = useState<"trip" | "level" | "disconnect" | null>(null);
+    const [confirming, setConfirming] = useState(false);
+
+    // The server's connection errors are worded for Google. Here they are said for beFree.
+    const fail = (error?: Parameters<typeof getFriendlyErrorMessage>[1]) =>
+        toast.error(
+            getFriendlyErrorMessage(
+                t,
+                error?.errorKey ? { ...error, errorKey: befreeErrorKey(error.errorKey) } : error,
+            ),
+        );
+
+    const goToBefree = async (level: ConnectionLevel) => {
+        setBusy("trip");
+        const error = await startBefreeTrip(level === "ACT" ? "ACT" : "READ", t);
+        // Only reached when the trip did not start; otherwise the tab is already leaving.
+        if (error) {
+            fail(error);
+            setBusy(null);
+        }
+    };
+
+    const changeLevel = async (level: ConnectionLevel) => {
+        if (!befree.connected) {
+            setWanted(level === "ACT" ? "ACT" : "READ");
+            return;
+        }
+        setBusy("level");
+        const response = await setBefreeLevel(level, t);
+        if (response.success) {
+            setConnections(response.success);
+        } else if (response.error?.errorKey === "CONNECTION_CONSENT_NEEDED") {
+            toast.info(t("BefreeConsentNeeded"));
+            await goToBefree(level);
+            return;
+        } else {
+            fail(response.error);
+        }
+        setBusy(null);
+    };
+
+    const disconnect = async () => {
+        setBusy("disconnect");
+        const response = await disconnectBefree(t);
+        setBusy(null);
+        if (!response.success) {
+            fail(response.error);
+            return;
+        }
+        setConfirming(false);
+        setConnections(response.success);
+        setWanted("READ");
+        toast.success(t("BefreeDisconnected"));
+    };
+
+    return (
+        <div
+            className="flex flex-col gap-4 border-t border-border pt-4"
+            data-testid="befree-app"
+            data-connected={befree.connected}
+        >
+            <div className="flex flex-wrap items-center gap-3">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-control bg-accent-soft text-accent">
+                    <Wallet size={15} aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-text">{t("BefreeName")}</p>
+                    <p className="text-[13px] leading-snug text-text-2" data-testid="befree-status">
+                        {t(befree.connected ? "BefreeConnected" : "BefreeDetail")}
+                    </p>
+                </div>
+                {befree.connected ? (
+                    <Button
+                        text={t("ConnectionsDisconnect")}
+                        mode="ghost"
+                        size="small"
+                        type="button"
+                        disabled={busy !== null}
+                        onClick={() => setConfirming(true)}
+                        testId="befree-disconnect"
+                    />
+                ) : (
+                    <Button
+                        text={t(busy === "trip" ? "BefreeConnecting" : "BefreeConnect")}
+                        mode="primary"
+                        size="small"
+                        type="button"
+                        disabled={busy !== null}
+                        onClick={() => void goToBefree(wanted)}
+                        testId="befree-connect"
+                    />
+                )}
+            </div>
+
+            {befree.connected && befree.needsReconnect && (
+                <div
+                    role="alert"
+                    data-testid="befree-reconnect-notice"
+                    className="flex flex-wrap items-center gap-3 rounded-control border border-danger/30 bg-danger/10 px-3 py-2.5"
+                >
+                    <p className="min-w-0 flex-1 text-[13px] leading-snug text-text">{t("BefreeNeedsReconnect")}</p>
+                    <Button
+                        text={t(busy === "trip" ? "BefreeConnecting" : "ConnectionsReconnect")}
+                        mode="primary"
+                        size="small"
+                        type="button"
+                        disabled={busy !== null}
+                        onClick={() => void goToBefree(befree.level === "OFF" ? "READ" : befree.level)}
+                        testId="befree-reconnect"
+                    />
+                </div>
+            )}
+
+            <ul className="flex flex-col gap-4">
+                <SourceRow
+                    source="BEFREE"
+                    level={befree.connected ? befree.level : wanted}
+                    options={befree.connected ? CONNECTION_LEVELS : BEFREE_FIRST_LEVELS}
+                    legend={t("BefreeLevelFor")}
+                    disabled={busy !== null}
+                    onChange={(level) => void changeLevel(level)}
+                />
+            </ul>
+
+            {!befree.connected && (
+                <p className="text-[12.5px] leading-snug text-text-2" data-testid="befree-hint">
+                    {t("BefreeConnectHint")}
+                </p>
+            )}
+
+            <Modal isOpen={confirming} onClose={() => setConfirming(false)} labelledBy={confirmTitleId} className="max-w-md">
+                <h2 id={confirmTitleId} className="text-[15px] font-semibold tracking-[-0.01em] text-text">
+                    {t("BefreeDisconnectConfirmTitle")}
+                </h2>
+                <p className="mt-1.5 text-[12.5px] leading-snug text-text-2">{t("BefreeDisconnectConfirmBody")}</p>
+                <div className="mt-4 flex justify-end gap-2">
+                    <Button text={t("Cancel")} mode="ghost" size="medium" type="button" onClick={() => setConfirming(false)} />
+                    <Button
+                        text={t("ConnectionsDisconnectConfirm")}
+                        mode="danger"
+                        size="medium"
+                        type="button"
+                        disabled={busy === "disconnect"}
+                        onClick={() => void disconnect()}
+                        testId="befree-disconnect-confirm"
+                    />
+                </div>
+            </Modal>
+        </div>
+    );
+}
+
 type ConnectedAppsProps = {
     /** A line under the block for the page it sits on, e.g. how it relates to that page's switches. */
     note?: string;
@@ -133,6 +314,8 @@ type ConnectedAppsProps = {
  * `CONNECTION_CONSENT_NEEDED`, and the block then sends the person to Google with the levels
  * they asked for. The rule lives on the server, so this never guesses from `granted` what is
  * allowed.
+ *
+ * beFree is a second app under Google, drawn only when the server's answer carries it.
  */
 export default function ConnectedApps({ note }: ConnectedAppsProps) {
     const { t, i18n } = useTranslation();
@@ -158,6 +341,7 @@ export default function ConnectedApps({ note }: ConnectedAppsProps) {
     }
 
     const { google } = connections;
+    const befree = connections.befree ?? null;
     const levels = google.connected ? levelsOf(google.sources) : wanted;
     const proactive = home?.proactive ?? null;
     // A trip to Google is still ahead whenever there is a level it has not been asked for.
@@ -165,9 +349,12 @@ export default function ConnectedApps({ note }: ConnectedAppsProps) {
 
     if (!connections.available && !google.connected) {
         return (
-            <p className="text-sm text-text-2" data-testid="connections-unavailable">
-                {t("ConnectionsUnavailable")}
-            </p>
+            <div className="flex flex-col gap-4">
+                <p className="text-sm text-text-2" data-testid="connections-unavailable">
+                    {t("ConnectionsUnavailable")}
+                </p>
+                {befree && <BefreeApp befree={befree} />}
+            </div>
         );
     }
 
@@ -404,8 +591,10 @@ export default function ConnectedApps({ note }: ConnectedAppsProps) {
                 </div>
             )}
 
+            {befree && <BefreeApp befree={befree} />}
+
             <AiPrivacyNotice
-                messageKey="ConnectionsPrivacyNotice"
+                messageKey={befree?.connected ? "ConnectionsPrivacyNoticeWithBefree" : "ConnectionsPrivacyNotice"}
                 testId="connections-privacy-notice"
                 className="border-t border-border pt-4"
             />

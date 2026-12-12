@@ -29,7 +29,7 @@ import { makeStore } from '../src/store';
 import { BeyouThemeProvider } from '../src/theme/ThemeProvider';
 import ApprovalCard, { ApprovalInline } from '../src/connections/ApprovalCard';
 import { inboxLoaded } from '../src/connections/connectionsSlice';
-import { eventApproval, home, mailApproval, queue, taskApproval } from './fixtures/connections';
+import { befreeApproval, eventApproval, home, mailApproval, queue, taskApproval } from './fixtures/connections';
 
 const approve = approveApproval as jest.Mock;
 const reject = rejectApproval as jest.Mock;
@@ -388,5 +388,57 @@ describe('the card a conversation points at', () => {
     await waitFor(() => expect(screen.getByTestId('approval-old')).toHaveTextContent('This was decided a while ago.'));
     expect(screen.getByText('the chip')).toBeTruthy();
     expect(approvals).toHaveBeenCalledTimes(1);
+  });
+});
+
+/**
+ * A change to the beFree ledger is about money, so every value beFree will be given is on the
+ * card before any tap. There is nothing to open and nothing to link to afterwards.
+ */
+describe('a change to the beFree ledger', () => {
+  it('shows the tool beFree will run and each value it will be given, without a tap', async () => {
+    await renderCard(befreeApproval());
+
+    const card = screen.getByTestId('approval-card-befree-1');
+    expect(card).toHaveTextContent(/Change in beFree/);
+    expect(card).toHaveTextContent(/Record lunch: 12\.50 EUR/);
+    const detail = screen.getByTestId('approval-befree');
+    expect(detail).toHaveTextContent(/In beFree: Add a transaction/);
+    expect(detail).toHaveTextContent(/Amount: -12\.5/);
+    expect(detail).toHaveTextContent(/Description: Lunch/);
+    expect(detail).toHaveTextContent(/Category: Food/);
+    expect(screen.queryByTestId('approval-details-toggle')).toBeNull();
+    expect(screen.getByTestId('approval-approve')).toBeTruthy();
+    expect(screen.getByTestId('approval-reject')).toBeTruthy();
+  });
+
+  it('approves through the same call and says it is done, with no link', async () => {
+    approve.mockResolvedValue({ success: befreeApproval({ status: 'DONE' }) });
+    await renderCard(befreeApproval());
+
+    await press('approval-approve');
+
+    await waitFor(() => expect(notify.success).toHaveBeenCalled());
+    expect(approve).toHaveBeenCalledTimes(1);
+    expect(approve.mock.calls[0][0]).toBe('befree-1');
+    expect(screen.queryByTestId('approval-link')).toBeNull();
+  });
+
+  /** The shared connection keys are worded for Google. On this card they are said for beFree. */
+  it('says why an approved change is held in words about beFree, and keeps both buttons', async () => {
+    await renderCard(befreeApproval({ errorKey: 'CONNECTION_NOT_CONNECTED' }));
+
+    const error = screen.getByTestId('approval-error');
+    expect(error).toHaveTextContent(/beFree isn't connected/);
+    expect(error).not.toHaveTextContent(/Google/);
+    expect(screen.getByTestId('approval-approve')).toBeTruthy();
+    expect(screen.getByTestId('approval-reject')).toBeTruthy();
+  });
+
+  it('says a failed change with a line that sends the person to check beFree', async () => {
+    await renderCard(befreeApproval({ status: 'FAILED', errorKey: 'BEFREE_REQUEST_FAILED' }));
+
+    expect(screen.getByTestId('approval-error')).toHaveTextContent(/Check beFree before asking again/);
+    expect(screen.queryByTestId('approval-approve')).toBeNull();
   });
 });
