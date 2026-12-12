@@ -510,6 +510,57 @@ types and the calls are shared (`@beyou/types/connections/connections`,
 - Not checked on a device: the dot's position on the disc, the sheet closing under the
   browser, and the deep link itself. Jest cannot see any of the three.
 
+## Phone notifications for the assistant
+
+Contract: the backend's `notification/push/` package and `api/push-notifications` in the docs
+repo. Two notifications exist: the assistant's own check left a note, and something has waited
+for an answer. Everything on the phone is in `src/push/`.
+
+- **A build either has push or it does not, and the app must know which.** Asking Firebase for
+  a token in a build compiled without `google-services.json` throws. `app.config.ts` adds the
+  file, `extra.pushBuilt` and the `expo-notifications` plugin entry (the small icon
+  `assets/notification-icon.png`, its tint, the default channel) only when
+  `apps/mobile/google-services.json` exists, and `isPushBuilt()` reads the flag. Until the file
+  is added every build is what it was, the switch is not drawn and `PushSync` does nothing. The
+  file holds public identifiers and may be committed. The service account key belongs to the
+  backend (`FCM_SERVICE_ACCOUNT_JSON`) and never comes near this repo. Android only: the iOS
+  build has no push entitlement.
+- **"On" is the stored token.** `pushStore` keeps the token registered for the signed-in
+  account in SecureStore, and the server keeps the row for it. `assistantPush.ts` is the only
+  writer: `turnOnAssistantPush` (channel, permission, token, `PUT /notification/push/device`),
+  `turnOffAssistantPush`, `signOutAssistantPush` (the first thing the `logout` thunk does) and
+  `syncAssistantPush` (every start, from `PushSync`).
+- **The permission sheet appears only from the tap on the switch.** The channel is created
+  before it, because Android 13 shows the sheet only to an app that has a channel. Nothing
+  asks at start.
+- **Every way out takes the token back twice**: `forget` at the server and
+  `unregisterForNotificationsAsync` at Firebase, so a row the server was not told about dies at
+  its next send. When neither worked (offline) the token is kept as a leftover and deleted at
+  the next start. Sign-out forgets the local token BEFORE it calls the server: a dead session
+  answers 401, the HTTP client dispatches `logout` again, and that second pass must find
+  nothing to do.
+- **`AssistantPushSwitch`** is drawn under Connected apps (once something is connected) and in
+  `NotificationSection`. Both copies read `assistantPush` through `useSyncExternalStore`. It
+  draws nothing unless the build has push AND `GET /notification/push` says `available`,
+  except while it is on, since off must stay reachable.
+- **A tap** is read by `pushTap.ts` as untrusted: `APPROVALS_WAITING` opens the sheet's
+  `waiting` pane, `ASSISTANT_NOTE` opens the conversation when `chatId` is a UUID. `PushSync`
+  keeps the tap that started the app until the session is back, and follows one tap once
+  (`getLastNotificationResponse` and the listener can both deliver it). A notification Firebase
+  itself drew hands over its whole extras bundle as `content.data`, so only named keys are read.
+- **In the foreground** `setNotificationHandler` shows the two kinds as a banner without sound
+  and leaves every other notification unshown, which is what the pomodoro's end had before a
+  handler existed.
+- `expo-notifications` is loaded through `src/lib/notificationsModule.ts`, shared with the
+  pomodoro alert, for the reason written there.
+- **Tests in this version of the testing library**: `render`, `fireEvent` and `unmount` return
+  promises, and an `act` that is not awaited leaves the next test in the file without its
+  effects. `PushSync.test.tsx` failed exactly that way until every one of them was awaited.
+- Not checked on a device: the whole path. Jest covers the logic against a mocked package, and
+  `expo prebuild` with a placeholder file was checked to add the Firebase plugin, five manifest
+  entries and the icons in five densities. The first real build needs a look at the icon in
+  the status bar, the tap from a killed app, and the permission sheet on Android 13.
+
 ## iOS (App Store build)
 
 Bundle id `com.beyou.mobile`, same as Android. `app.json` carries the iOS block; `app.config.ts`

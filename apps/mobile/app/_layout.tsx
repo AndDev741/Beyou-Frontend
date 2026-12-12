@@ -34,6 +34,7 @@ import { initAnalytics } from '../src/lib/analytics';
 import AnalyticsSync from '../src/lib/AnalyticsSync';
 import { BeyouToastHost } from '../src/ui/BeyouToast';
 import PomodoroOwner from '../src/focus/PomodoroOwner';
+import PushSync from '../src/push/PushSync';
 
 // Error reporting comes up before any app wiring so a crash *during* the setup
 // below is still captured. No-ops when EXPO_PUBLIC_SENTRY_DSN is unset.
@@ -191,6 +192,7 @@ export default function RootLayout() {
             <ViewFiltersSync />
             <TutorialSync />
             <AnalyticsSync />
+            <PushSync />
             <ErrorBoundary>
               <Gate />
             </ErrorBoundary>

@@ -7,6 +7,7 @@ import {
 } from '@beyou/api/notification/notificationPreferences';
 import { getFriendlyErrorMessage } from '@beyou/api/apiError';
 import { notify } from '../../notify';
+import AssistantPushSwitch from '../../push/AssistantPushSwitch';
 import { useBeyouTheme } from '../../theme/ThemeProvider';
 
 /** The two mail switches this section owns, by the name the server gives each. */
@@ -107,6 +108,10 @@ export default function NotificationSection() {
       </View>
 
       <Text className="text-text-3 text-xs">{t('NotificationEmailsTransactionalNote')}</Text>
+
+      {/* The assistant's notifications on this phone. Nothing is drawn on a build that cannot
+          receive them, so the section reads as before there. */}
+      <AssistantPushSwitch tone="settings" className="mt-3" testID="assistant-push-settings" />
     </View>
   );
 }

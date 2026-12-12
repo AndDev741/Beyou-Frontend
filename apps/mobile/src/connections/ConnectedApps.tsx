@@ -16,6 +16,7 @@ import {
 } from '@beyou/types/connections/connections';
 import { connectionsPrivacyNoticeKey } from '@beyou/state/connections/notionRules';
 import { notify } from '../notify';
+import AssistantPushSwitch from '../push/AssistantPushSwitch';
 import Block from '../secondBrain/Block';
 import type { AppDispatch } from '../store';
 import { useBeyouTheme } from '../theme/ThemeProvider';
@@ -554,6 +555,12 @@ export default function ConnectedApps({ secondBrainNote = false, onLeaving, test
                 </Pressable>
               ) : null}
             </View>
+          ) : null}
+
+          {/* Only once something is connected: before that nothing can notify. The switch
+              itself draws nothing on a build or against a server without notifications. */}
+          {google?.connected || befree?.connected || notion?.connected ? (
+            <AssistantPushSwitch className="border-t border-border pt-4" testID="assistant-push" />
           ) : null}
         </View>
       ) : null}
