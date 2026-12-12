@@ -25,6 +25,15 @@ jest.mock('../src/notify', () => ({
   notify: { error: (message: string) => mockNotifyError(message), success: jest.fn() },
 }));
 
+// A marker: the switch has its own rules and its own test (AssistantPushSwitch.test.tsx).
+jest.mock('../src/push/AssistantPushSwitch', () => {
+  const { View } = jest.requireActual('react-native');
+  return {
+    __esModule: true,
+    default: ({ testID, tone }: { testID?: string; tone?: string }) => <View testID={testID} accessibilityLabel={tone} />,
+  };
+});
+
 import { render, screen, waitFor, act, fireEvent } from '@testing-library/react-native';
 import '../src/i18n';
 import { BeyouThemeProvider } from '../src/theme/ThemeProvider';
@@ -44,6 +53,14 @@ describe('NotificationSection', () => {
     mockGetPreferences.mockReset();
     mockUpdatePreferences.mockReset();
     mockNotifyError.mockReset();
+  });
+
+  it('carries the switch for the assistant\'s notifications, in the settings tone', async () => {
+    mockGetPreferences.mockResolvedValue({ data: { engagementEmail: true } });
+
+    await wrap();
+
+    expect(screen.getByTestId('assistant-push-settings').props.accessibilityLabel).toBe('settings');
   });
 
   it('shows the stored value once loaded', async () => {

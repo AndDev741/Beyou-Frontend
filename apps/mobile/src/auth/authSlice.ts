@@ -10,6 +10,7 @@ import {
 import { saveTutorialPhase } from '../lib/tutorialStore';
 import { clearWizardProgress } from '../lib/aiOnboardingStore';
 import { clearGoogleSession } from './googleSession';
+import { signOutAssistantPush } from '../push/assistantPush';
 import type { AuthStatus, Profile } from './types';
 
 // NOTE: getProfile() takes no t argument — it uses its own internal error message.
@@ -141,6 +142,13 @@ export const bootstrap = createAsyncThunk<Profile, void>(
 );
 
 export const logout = createAsyncThunk('auth/logout', async () => {
+  // Before the session goes: taking this phone off the account needs the account's own word.
+  // A phone that stayed registered would keep announcing the notes of whoever just left.
+  try {
+    await signOutAssistantPush();
+  } catch {
+    // never in the way of signing out
+  }
   const stored = await secureStore.getRefreshToken();
   if (stored) {
     try {

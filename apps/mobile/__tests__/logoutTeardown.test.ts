@@ -37,6 +37,14 @@ jest.mock('../src/lib/aiOnboardingStore', () => ({
   clearWizardProgress: jest.fn().mockResolvedValue(undefined),
 }));
 
+const mockOrder: string[] = [];
+jest.mock('../src/push/assistantPush', () => ({
+  signOutAssistantPush: jest.fn(() => {
+    mockOrder.push('push');
+    return Promise.resolve();
+  }),
+}));
+
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { logout } from '../src/auth/authSlice';
 import { makeStore } from '../src/store';
@@ -44,10 +52,38 @@ import * as secureStore from '../src/auth/secureStore';
 import { logoutRequest } from '../src/auth/authApi';
 import { saveTutorialPhase } from '../src/lib/tutorialStore';
 import { clearWizardProgress } from '../src/lib/aiOnboardingStore';
+import { signOutAssistantPush } from '../src/push/assistantPush';
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockOrder.length = 0;
   (secureStore.getRefreshToken as jest.Mock).mockResolvedValue('a-stored-refresh-token');
+  (logoutRequest as jest.Mock).mockImplementation(() => {
+    mockOrder.push('session');
+    return Promise.resolve();
+  });
+});
+
+it('takes the phone off the account while the session can still say so', async () => {
+  const store = makeStore();
+
+  await store.dispatch(logout());
+
+  // Forgetting the phone needs the account's own word, so it goes before the session does.
+  // A phone left registered would keep announcing the notes of whoever just signed out.
+  expect(signOutAssistantPush).toHaveBeenCalledTimes(1);
+  expect(mockOrder).toEqual(['push', 'session']);
+});
+
+it('signs out all the same when the phone could not be taken off', async () => {
+  (signOutAssistantPush as jest.Mock).mockRejectedValueOnce(new Error('offline'));
+  const store = makeStore();
+
+  await store.dispatch(logout());
+
+  expect(logoutRequest).toHaveBeenCalledWith('a-stored-refresh-token');
+  expect(secureStore.clearRefreshToken).toHaveBeenCalled();
+  expect(store.getState().auth.status).toBe('unauthenticated');
 });
 
 it('revokes the token server-side and clears it locally', async () => {
