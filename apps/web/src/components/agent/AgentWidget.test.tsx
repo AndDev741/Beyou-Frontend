@@ -172,6 +172,14 @@ describe("AgentWidget", () => {
         expect(toast.success).toHaveBeenCalledWith("AssistantBefreeConnectedOnce", { toastId: "befree-connected" });
     });
 
+    it("says once that Notion is connected when the return from Notion lands on /assistant", async () => {
+        openAt("/assistant?connected=notion");
+
+        await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent(/^\/dashboard$/));
+        expect(toast.success).toHaveBeenCalledTimes(1);
+        expect(toast.success).toHaveBeenCalledWith("AssistantNotionConnectedOnce", { toastId: "notion-connected" });
+    });
+
     it("says nothing for a `connected` value it does not know", async () => {
         openAt("/assistant?connected=toString");
 

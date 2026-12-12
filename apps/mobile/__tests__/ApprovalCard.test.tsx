@@ -29,7 +29,15 @@ import { makeStore } from '../src/store';
 import { BeyouThemeProvider } from '../src/theme/ThemeProvider';
 import ApprovalCard, { ApprovalInline } from '../src/connections/ApprovalCard';
 import { inboxLoaded } from '../src/connections/connectionsSlice';
-import { befreeApproval, eventApproval, home, mailApproval, queue, taskApproval } from './fixtures/connections';
+import {
+  befreeApproval,
+  eventApproval,
+  home,
+  mailApproval,
+  notionApproval,
+  queue,
+  taskApproval,
+} from './fixtures/connections';
 
 const approve = approveApproval as jest.Mock;
 const reject = rejectApproval as jest.Mock;
@@ -439,6 +447,75 @@ describe('a change to the beFree ledger', () => {
     await renderCard(befreeApproval({ status: 'FAILED', errorKey: 'BEFREE_REQUEST_FAILED' }));
 
     expect(screen.getByTestId('approval-error')).toHaveTextContent(/Check beFree before asking again/);
+    expect(screen.queryByTestId('approval-approve')).toBeNull();
+  });
+});
+
+/**
+ * A change in Notion. Every value is on the card; the text of a page is cut to a few lines
+ * until the card is opened, so a long page does not push the two buttons off the screen.
+ */
+describe('a change in Notion', () => {
+  it('shows the tool Notion will run and where each value sits', async () => {
+    await renderCard(notionApproval());
+
+    const card = screen.getByTestId('approval-card-notion-1');
+    expect(card).toHaveTextContent(/Change in Notion/);
+    expect(card).toHaveTextContent(/Create the page Reading notes/);
+    const detail = screen.getByTestId('approval-notion');
+    expect(detail).toHaveTextContent(/In Notion: Create pages/);
+    expect(detail).toHaveTextContent(/Parent · Page id: abc123/);
+    expect(detail).toHaveTextContent(/Pages · Properties · Title: Reading notes/);
+    expect(screen.getByTestId('approval-notion-text')).toHaveTextContent(/# Chapter one/);
+    expect(screen.getByTestId('approval-approve')).toBeTruthy();
+    expect(screen.getByTestId('approval-reject')).toBeTruthy();
+  });
+
+  it("cuts a page's text to a few lines until the card is opened", async () => {
+    await renderCard(notionApproval());
+    expect(screen.getByTestId('approval-notion-text').props.numberOfLines).toBe(6);
+
+    await press('approval-details-toggle');
+
+    expect(screen.getByTestId('approval-notion-text').props.numberOfLines).toBeUndefined();
+    expect(screen.getByText('Hide details')).toBeTruthy();
+  });
+
+  it('offers nothing to open when every value is short', async () => {
+    const short = notionApproval();
+    (short.detail as { arguments: unknown }).arguments = { page_id: 'abc123', title: 'Reading notes' };
+    await renderCard(short);
+
+    expect(screen.queryByTestId('approval-details-toggle')).toBeNull();
+    expect(screen.queryByTestId('approval-notion-text')).toBeNull();
+  });
+
+  it('opens the page in Notion once it is done', async () => {
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    await renderCard(notionApproval({ status: 'DONE', link: 'https://www.notion.so/Reading-notes-abc123' }));
+
+    expect(screen.getByTestId('approval-link')).toHaveTextContent(/Open in Notion/);
+    await press('approval-link');
+
+    expect(open).toHaveBeenCalledWith('https://www.notion.so/Reading-notes-abc123');
+    open.mockRestore();
+  });
+
+  /** Approved while Notion is set to Read: the shared key names Google, this card names Notion. */
+  it('says why an approved change is held in words about Notion, and keeps both buttons', async () => {
+    await renderCard(notionApproval({ errorKey: 'CONNECTION_CONSENT_NEEDED' }));
+
+    const error = screen.getByTestId('approval-error');
+    expect(error).toHaveTextContent(/Notion is set to Read here/);
+    expect(error).not.toHaveTextContent(/Google/);
+    expect(screen.getByTestId('approval-approve')).toBeTruthy();
+    expect(screen.getByTestId('approval-reject')).toBeTruthy();
+  });
+
+  it('says a failed change with a line that sends the person to check Notion', async () => {
+    await renderCard(notionApproval({ status: 'FAILED', errorKey: 'NOTION_REQUEST_FAILED' }));
+
+    expect(screen.getByTestId('approval-error')).toHaveTextContent(/Check Notion before asking again/);
     expect(screen.queryByTestId('approval-approve')).toBeNull();
   });
 });

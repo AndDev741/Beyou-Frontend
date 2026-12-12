@@ -5,6 +5,7 @@ import type {
     BefreeConnection,
     ConnectionLevel,
     Connections,
+    NotionConnection,
 } from "@beyou/types/connections/connections";
 
 /**
@@ -83,6 +84,26 @@ export const befreeApproval = (over: Partial<Approval> = {}): Approval =>
         ...over,
     }) as Approval;
 
+/** A change in Notion: one page to create, with the nested arguments Notion's tool takes. */
+export const notionApproval = (over: Partial<Approval> = {}): Approval =>
+    ({
+        ...base,
+        id: "ap-notion",
+        kind: "NOTION_ACTION",
+        title: "Create the page Reading notes",
+        reason: "You asked to keep these notes in Notion.",
+        detail: {
+            tool: "notion-create-pages",
+            toolTitle: "Create pages",
+            summary: "Create the page Reading notes",
+            arguments: {
+                parent: { page_id: "abc123" },
+                pages: [{ properties: { title: "Reading notes" }, content: "# Chapter one\nIt starts slowly." }],
+            },
+        },
+        ...over,
+    }) as Approval;
+
 export const homeOf = (pendingApprovals = 0, proactive: Partial<AgentProactive> = {}): AgentHome => ({
     pendingApprovals,
     proactive: { available: true, enabled: false, lastRunAt: null, updatesChatId: null, unread: false, ...proactive },
@@ -140,4 +161,31 @@ export const befreeAt = (
 export const withBefree = (connections: Connections, befree: BefreeConnection): Connections => ({
     ...connections,
     befree,
+});
+
+/** Notion as the server shows it to an account that has not connected it. */
+export const notionOffered = (): NotionConnection => ({
+    connected: false,
+    workspace: null,
+    needsReconnect: false,
+    level: "OFF",
+    granted: [],
+    connectedAt: null,
+});
+
+/** Notion connected. Its screen has no reading-only choice, so both levels are always granted. */
+export const notionAt = (level: ConnectionLevel, over: Partial<NotionConnection> = {}): NotionConnection => ({
+    connected: true,
+    workspace: "Ana's workspace",
+    needsReconnect: false,
+    level,
+    granted: ["READ", "ACT"],
+    connectedAt: "2026-12-12T15:00:00Z",
+    ...over,
+});
+
+/** The same page with Notion on it. */
+export const withNotion = (connections: Connections, notion: NotionConnection): Connections => ({
+    ...connections,
+    notion,
 });

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Linking, Pressable, Switch, Text, View } from 'react-native';
 import { useDispatch, useSelector } from 'react-redux';
 import { useTranslation } from 'react-i18next';
-import { CalendarDays, Mail, Plug, Sparkles, Wallet } from 'lucide-react-native';
+import { CalendarDays, FileText, Mail, Plug, Sparkles, Wallet } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import { getFriendlyErrorMessage } from '@beyou/api/apiError';
 import type { ApiErrorPayload } from '@beyou/api/apiError';
@@ -14,6 +14,7 @@ import {
   type ConnectionLevel,
   type GoogleSource,
 } from '@beyou/types/connections/connections';
+import { connectionsPrivacyNoticeKey } from '@beyou/state/connections/notionRules';
 import { notify } from '../notify';
 import Block from '../secondBrain/Block';
 import type { AppDispatch } from '../store';
@@ -289,6 +290,8 @@ export default function ConnectedApps({ secondBrainNote = false, onLeaving, test
   const unavailable = !!connections && !connections.available && !google?.connected;
   // Null for every account that is not shown beFree, which is nearly all of them.
   const befree = connections?.befree ?? null;
+  // The same for Notion.
+  const notion = connections?.notion ?? null;
 
   return (
     <Block title={t('ConnectionsTitle')} hint={t('ConnectionsIntro')} testID={testID}>
@@ -449,9 +452,34 @@ export default function ConnectedApps({ secondBrainNote = false, onLeaving, test
             </View>
           ) : null}
 
-          {!unavailable || befree?.connected ? (
+          {/* Notion, the same way: connected on the web, used here. */}
+          {notion ? (
+            <View className="gap-2 border-t border-border pt-4" testID="notion-app">
+              <View className="flex-row items-center gap-3">
+                <IconTile size={34}>
+                  <FileText size={17} color={theme.accent} />
+                </IconTile>
+                <View className="min-w-0 flex-1">
+                  <Text className="text-sm font-semibold text-text">{t('NotionName')}</Text>
+                  <Text className="mt-0.5 text-[13px] leading-[18px] text-text-2" testID="notion-status">
+                    {notion.connected ? t(`ConnectionsDetailNOTION_${notion.level}`) : t('NotionDetail')}
+                  </Text>
+                  {notion.connected && notion.workspace ? (
+                    <Text className="mt-0.5 text-[12.5px] leading-[18px] text-text-3" testID="notion-workspace">
+                      {t('NotionConnectedTo', { workspace: notion.workspace })}
+                    </Text>
+                  ) : null}
+                </View>
+              </View>
+              <Text className="text-[12.5px] leading-[18px] text-text-3" testID="notion-on-web">
+                {t(notion.connected && notion.needsReconnect ? 'NotionNeedsReconnectOnWeb' : 'NotionOnWeb')}
+              </Text>
+            </View>
+          ) : null}
+
+          {!unavailable || befree?.connected || notion?.connected ? (
             <AiPrivacyNotice
-              messageKey={befree?.connected ? 'ConnectionsPrivacyNoticeWithBefree' : 'ConnectionsPrivacyNotice'}
+              messageKey={connectionsPrivacyNoticeKey(Boolean(befree?.connected), Boolean(notion?.connected))}
               testID="connections-privacy-notice"
               className="border-t border-border pt-4"
             />

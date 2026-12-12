@@ -2,11 +2,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { useDispatch } from 'react-redux';
 import { useTranslation } from 'react-i18next';
-import { CalendarClock, CalendarPlus, ChevronDown, ChevronRight, ChevronUp, ExternalLink, Mail, Wallet } from 'lucide-react-native';
+import { CalendarClock, CalendarPlus, ChevronDown, ChevronRight, ChevronUp, ExternalLink, FileText, Mail, Wallet } from 'lucide-react-native';
 import type { LucideIcon } from 'lucide-react-native';
 import { getFriendlyErrorMessage } from '@beyou/api/apiError';
 import type { Approval, ApprovalKind } from '@beyou/types/connections/connections';
 import { approvalErrorKey, befreeArgumentLines } from '@beyou/state/connections/befreeRules';
+import { notionArgumentLines } from '@beyou/state/connections/notionRules';
 import { notify } from '../notify';
 import type { AppDispatch } from '../store';
 import { useBeyouTheme } from '../theme/ThemeProvider';
@@ -20,6 +21,7 @@ const KIND_ICON: Record<ApprovalKind, LucideIcon> = {
   GMAIL_SEND: Mail,
   CALENDAR_TASK: CalendarClock,
   BEFREE_ACTION: Wallet,
+  NOTION_ACTION: FileText,
 };
 
 function Line({ label, children }: { label: string; children: ReactNode }) {
@@ -118,9 +120,43 @@ function Detail({ approval, open }: { approval: Approval; open: boolean }) {
     );
   }
 
+  if (approval.kind === 'NOTION_ACTION') {
+    // A change in the Notion workspace. Every value is on show; a page's text is cut to a few
+    // lines until the card is opened, so a long page does not bury the two buttons.
+    const { toolTitle, arguments: given } = approval.detail;
+    return (
+      <View className="gap-1" testID="approval-notion">
+        <Line label={t('ApprovalNotionAction')}>{toolTitle}</Line>
+        {notionArgumentLines(given).map((line) =>
+          line.long ? (
+            <View key={line.name} className="gap-1">
+              <Text className="text-[13px] font-semibold leading-[18px] text-text-3">{line.label}</Text>
+              <View className="rounded-control border border-border bg-bg px-3 py-2">
+                <Text
+                  numberOfLines={open ? undefined : NOTION_TEXT_LINES}
+                  className="text-[13px] leading-[19px] text-text"
+                  testID="approval-notion-text"
+                >
+                  {line.value}
+                </Text>
+              </View>
+            </View>
+          ) : (
+            <Line key={line.name} label={line.label}>
+              {line.value}
+            </Line>
+          ),
+        )}
+      </View>
+    );
+  }
+
   // A kind this build has never heard of: the title above still says what it is.
   return null;
 }
+
+/** How much of a page's text a closed Notion card shows. */
+const NOTION_TEXT_LINES = 6;
 
 /** Whether a tap has anything more to show, and how the control is worded for this kind. */
 function moreToShow(approval: Approval): { show: string; hide: string } | null {
@@ -130,10 +166,13 @@ function moreToShow(approval: Approval): { show: string; hide: string } | null {
     return approval.detail.location || approval.detail.description ? details : null;
   }
   if (approval.kind === 'CALENDAR_TASK') return approval.detail.note ? details : null;
+  if (approval.kind === 'NOTION_ACTION') {
+    return notionArgumentLines(approval.detail.arguments).some((line) => line.long) ? details : null;
+  }
   return null;
 }
 
-/** Where the result lives once it is done: a Google page, or a screen of the app. */
+/** Where the result lives once it is done: a Google page, a Notion page, or a screen of the app. */
 function ResultLink({ approval, onInternalLink }: { approval: Approval; onInternalLink?: (href: string) => void }) {
   const { t } = useTranslation();
   const { theme } = useBeyouTheme();
@@ -164,7 +203,9 @@ function ResultLink({ approval, onInternalLink }: { approval: Approval; onIntern
       className={row}
       testID="approval-link"
     >
-      <Text className="text-[13px] font-semibold text-accent">{t('ApprovalOpenGoogle')}</Text>
+      <Text className="text-[13px] font-semibold text-accent">
+        {t(approval.kind === 'NOTION_ACTION' ? 'ApprovalOpenNotion' : 'ApprovalOpenGoogle')}
+      </Text>
       <ExternalLink size={13} color={theme.accent} />
     </Pressable>
   );

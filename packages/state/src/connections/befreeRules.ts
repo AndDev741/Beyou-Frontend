@@ -3,6 +3,8 @@
  * kept in one place so the web and the phone word a card the same way.
  */
 
+import { notionErrorKey } from './notionRules';
+
 /**
  * The connection errors are shared with Google and their wording names Google. Wherever one is
  * shown for beFree (its block, a card that proposes a change to the ledger) it is said with
@@ -22,7 +24,9 @@ export function befreeErrorKey(errorKey: string): string {
 /** The reason an approval carries, said for the app it belongs to. Null when it carries none. */
 export function approvalErrorKey(approval: { kind: string; errorKey: string | null }): string | null {
   if (!approval.errorKey) return null;
-  return approval.kind === 'BEFREE_ACTION' ? befreeErrorKey(approval.errorKey) : approval.errorKey;
+  if (approval.kind === 'BEFREE_ACTION') return befreeErrorKey(approval.errorKey);
+  if (approval.kind === 'NOTION_ACTION') return notionErrorKey(approval.errorKey);
+  return approval.errorKey;
 }
 
 /** `amount` → "Amount", `due_date` and `dueDate` → "Due date". */

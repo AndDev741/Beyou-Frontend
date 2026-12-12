@@ -1,15 +1,17 @@
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
-import { CalendarDays, Mail, Sparkles, TriangleAlert, Wallet } from "lucide-react";
+import { CalendarDays, FileText, Mail, Sparkles, TriangleAlert, Wallet } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import {
     disconnectBefree,
     disconnectGoogle,
+    disconnectNotion,
     runAgentPass,
     setAgentProactive,
     setBefreeLevel,
     setGoogleSourceLevel,
+    setNotionLevel,
 } from "@beyou/api/connections/connectionsApi";
 import { getFriendlyErrorMessage } from "@beyou/api/apiError";
 import {
@@ -20,8 +22,10 @@ import {
     type ConnectionLevel,
     type ConnectionSourceState,
     type GoogleSource,
+    type NotionConnection,
 } from "@beyou/types/connections/connections";
 import { befreeErrorKey } from "@beyou/state/connections/befreeRules";
+import { connectionsPrivacyNoticeKey, notionErrorKey } from "@beyou/state/connections/notionRules";
 import googleIcon from "../../assets/authentication/googleIcon.svg";
 import Button from "../Button";
 import Modal from "../modals/Modal";
@@ -35,18 +39,20 @@ import {
     setHome,
     startBefreeTrip,
     startGoogleTrip,
+    startNotionTrip,
     useInbox,
 } from "./connectionsStore";
 
 type Levels = Record<GoogleSource, ConnectionLevel>;
 
-/** A row of levels: one of Google's two apps, or the beFree ledger. */
-type LevelSource = GoogleSource | "BEFREE";
+/** A row of levels: one of Google's two apps, the beFree ledger, or a Notion workspace. */
+type LevelSource = GoogleSource | "BEFREE" | "NOTION";
 
 const SOURCE_ICON: Record<LevelSource, LucideIcon> = {
     GOOGLE_CALENDAR: CalendarDays,
     GMAIL: Mail,
     BEFREE: Wallet,
+    NOTION: FileText,
 };
 
 /** What a first connection asks Google for: reading both. Acting is a choice made later. */
@@ -130,8 +136,8 @@ function SourceRow({ source, level, disabled, onChange, options = CONNECTION_LEV
     );
 }
 
-/** The levels offered before the trip: there is nothing to switch off yet. */
-const BEFREE_FIRST_LEVELS = ["READ", "ACT"] as const;
+/** The levels offered before a trip to beFree or Notion: there is nothing to switch off yet. */
+const FIRST_TRIP_LEVELS = ["READ", "ACT"] as const;
 
 /**
  * beFree, the finance ledger, for the accounts the server shows it to.
@@ -263,7 +269,7 @@ function BefreeApp({ befree }: { befree: BefreeConnection }) {
                 <SourceRow
                     source="BEFREE"
                     level={befree.connected ? befree.level : wanted}
-                    options={befree.connected ? CONNECTION_LEVELS : BEFREE_FIRST_LEVELS}
+                    options={befree.connected ? CONNECTION_LEVELS : FIRST_TRIP_LEVELS}
                     legend={t("BefreeLevelFor")}
                     disabled={busy !== null}
                     onChange={(level) => void changeLevel(level)}
@@ -298,6 +304,170 @@ function BefreeApp({ befree }: { befree: BefreeConnection }) {
     );
 }
 
+/**
+ * Notion, for the accounts the server shows it to.
+ *
+ * Connecting is a trip to Notion's screen and back, like Google's and beFree's: the person
+ * signs in there and picks a workspace. Notion's screen has no reading-only choice, so the
+ * level set here is the whole limit, and every level is on offer once connected without a
+ * second trip.
+ */
+function NotionApp({ notion }: { notion: NotionConnection }) {
+    const { t } = useTranslation();
+    const confirmTitleId = useId();
+    // What a first connection will ask for, until there is a connection to read it from.
+    const [wanted, setWanted] = useState<"READ" | "ACT">("READ");
+    const [busy, setBusy] = useState<"trip" | "level" | "disconnect" | null>(null);
+    const [confirming, setConfirming] = useState(false);
+
+    // The server's connection errors are worded for Google. Here they are said for Notion.
+    const fail = (error?: Parameters<typeof getFriendlyErrorMessage>[1]) =>
+        toast.error(
+            getFriendlyErrorMessage(
+                t,
+                error?.errorKey ? { ...error, errorKey: notionErrorKey(error.errorKey) } : error,
+            ),
+        );
+
+    const goToNotion = async (level: ConnectionLevel) => {
+        setBusy("trip");
+        const error = await startNotionTrip(level === "ACT" ? "ACT" : "READ", t);
+        // Only reached when the trip did not start; otherwise the tab is already leaving.
+        if (error) {
+            fail(error);
+            setBusy(null);
+        }
+    };
+
+    const changeLevel = async (level: ConnectionLevel) => {
+        if (!notion.connected) {
+            setWanted(level === "ACT" ? "ACT" : "READ");
+            return;
+        }
+        setBusy("level");
+        const response = await setNotionLevel(level, t);
+        if (response.success) setConnections(response.success);
+        else fail(response.error);
+        setBusy(null);
+    };
+
+    const disconnect = async () => {
+        setBusy("disconnect");
+        const response = await disconnectNotion(t);
+        setBusy(null);
+        if (!response.success) {
+            fail(response.error);
+            return;
+        }
+        setConfirming(false);
+        setConnections(response.success);
+        setWanted("READ");
+        toast.success(t("NotionDisconnected"));
+    };
+
+    const status = !notion.connected
+        ? t("NotionDetail")
+        : notion.workspace
+          ? t("NotionConnectedTo", { workspace: notion.workspace })
+          : t("NotionConnected");
+
+    return (
+        <div
+            className="flex flex-col gap-4 border-t border-border pt-4"
+            data-testid="notion-app"
+            data-connected={notion.connected}
+        >
+            <div className="flex flex-wrap items-center gap-3">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-control bg-accent-soft text-accent">
+                    <FileText size={15} aria-hidden="true" />
+                </span>
+                <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-text">{t("NotionName")}</p>
+                    <p className="break-words text-[13px] leading-snug text-text-2" data-testid="notion-status">
+                        {status}
+                    </p>
+                </div>
+                {notion.connected ? (
+                    <Button
+                        text={t("ConnectionsDisconnect")}
+                        mode="ghost"
+                        size="small"
+                        type="button"
+                        disabled={busy !== null}
+                        onClick={() => setConfirming(true)}
+                        testId="notion-disconnect"
+                    />
+                ) : (
+                    <Button
+                        text={t(busy === "trip" ? "NotionConnecting" : "NotionConnect")}
+                        mode="primary"
+                        size="small"
+                        type="button"
+                        disabled={busy !== null}
+                        onClick={() => void goToNotion(wanted)}
+                        testId="notion-connect"
+                    />
+                )}
+            </div>
+
+            {notion.connected && notion.needsReconnect && (
+                <div
+                    role="alert"
+                    data-testid="notion-reconnect-notice"
+                    className="flex flex-wrap items-center gap-3 rounded-control border border-danger/30 bg-danger/10 px-3 py-2.5"
+                >
+                    <p className="min-w-0 flex-1 text-[13px] leading-snug text-text">{t("NotionNeedsReconnect")}</p>
+                    <Button
+                        text={t(busy === "trip" ? "NotionConnecting" : "ConnectionsReconnect")}
+                        mode="primary"
+                        size="small"
+                        type="button"
+                        disabled={busy !== null}
+                        onClick={() => void goToNotion(notion.level === "OFF" ? "READ" : notion.level)}
+                        testId="notion-reconnect"
+                    />
+                </div>
+            )}
+
+            <ul className="flex flex-col gap-4">
+                <SourceRow
+                    source="NOTION"
+                    level={notion.connected ? notion.level : wanted}
+                    options={notion.connected ? CONNECTION_LEVELS : FIRST_TRIP_LEVELS}
+                    legend={t("NotionLevelFor")}
+                    disabled={busy !== null}
+                    onChange={(level) => void changeLevel(level)}
+                />
+            </ul>
+
+            {!notion.connected && (
+                <p className="text-[12.5px] leading-snug text-text-2" data-testid="notion-hint">
+                    {t("NotionConnectHint")}
+                </p>
+            )}
+
+            <Modal isOpen={confirming} onClose={() => setConfirming(false)} labelledBy={confirmTitleId} className="max-w-md">
+                <h2 id={confirmTitleId} className="text-[15px] font-semibold tracking-[-0.01em] text-text">
+                    {t("NotionDisconnectConfirmTitle")}
+                </h2>
+                <p className="mt-1.5 text-[12.5px] leading-snug text-text-2">{t("NotionDisconnectConfirmBody")}</p>
+                <div className="mt-4 flex justify-end gap-2">
+                    <Button text={t("Cancel")} mode="ghost" size="medium" type="button" onClick={() => setConfirming(false)} />
+                    <Button
+                        text={t("ConnectionsDisconnectConfirm")}
+                        mode="danger"
+                        size="medium"
+                        type="button"
+                        disabled={busy === "disconnect"}
+                        onClick={() => void disconnect()}
+                        testId="notion-disconnect-confirm"
+                    />
+                </div>
+            </Modal>
+        </div>
+    );
+}
+
 type ConnectedAppsProps = {
     /** A line under the block for the page it sits on, e.g. how it relates to that page's switches. */
     note?: string;
@@ -315,7 +485,8 @@ type ConnectedAppsProps = {
  * they asked for. The rule lives on the server, so this never guesses from `granted` what is
  * allowed.
  *
- * beFree is a second app under Google, drawn only when the server's answer carries it.
+ * beFree and Notion are further apps under Google, each drawn only when the server's answer
+ * carries it.
  */
 export default function ConnectedApps({ note }: ConnectedAppsProps) {
     const { t, i18n } = useTranslation();
@@ -342,6 +513,7 @@ export default function ConnectedApps({ note }: ConnectedAppsProps) {
 
     const { google } = connections;
     const befree = connections.befree ?? null;
+    const notion = connections.notion ?? null;
     const levels = google.connected ? levelsOf(google.sources) : wanted;
     const proactive = home?.proactive ?? null;
     // A trip to Google is still ahead whenever there is a level it has not been asked for.
@@ -354,6 +526,7 @@ export default function ConnectedApps({ note }: ConnectedAppsProps) {
                     {t("ConnectionsUnavailable")}
                 </p>
                 {befree && <BefreeApp befree={befree} />}
+                {notion && <NotionApp notion={notion} />}
             </div>
         );
     }
@@ -592,9 +765,10 @@ export default function ConnectedApps({ note }: ConnectedAppsProps) {
             )}
 
             {befree && <BefreeApp befree={befree} />}
+            {notion && <NotionApp notion={notion} />}
 
             <AiPrivacyNotice
-                messageKey={befree?.connected ? "ConnectionsPrivacyNoticeWithBefree" : "ConnectionsPrivacyNotice"}
+                messageKey={connectionsPrivacyNoticeKey(Boolean(befree?.connected), Boolean(notion?.connected))}
                 testId="connections-privacy-notice"
                 className="border-t border-border pt-4"
             />

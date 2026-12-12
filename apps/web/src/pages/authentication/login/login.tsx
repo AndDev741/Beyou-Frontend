@@ -24,8 +24,10 @@ import type { OidcLinkRequiredReason } from "@beyou/api";
 import { RootState } from "@beyou/state/rootReducer";
 import GoogleConnectReturn from "../../../components/connections/GoogleConnectReturn";
 import BefreeConnectReturn from "../../../components/connections/BefreeConnectReturn";
+import NotionConnectReturn from "../../../components/connections/NotionConnectReturn";
 import { readGoogleConnectAnswer } from "../../../components/connections/googleConnectReturn";
 import { readBefreeConnectAnswer } from "../../../components/connections/befreeConnectReturn";
+import { readNotionConnectAnswer } from "../../../components/connections/notionConnectReturn";
 // Assets
 import EmailIcon from "../../../assets/authentication/emailIcon.svg?react";
 import PasswordIcon from "../../../assets/authentication/passwordIcon.svg?react";
@@ -237,11 +239,13 @@ function LoginForm() {
 
 /**
  * `/` is the sign-in page, and it is also the one address Google is allowed to send a browser
- * back to. Three different trips return here with the same `?code=&state=`: signing in with
- * Google, connecting Google to the assistant (Connected apps), and connecting beFree there.
+ * back to. Four different trips return here with the same `?code=&state=`: signing in with
+ * Google, connecting Google to the assistant (Connected apps), and connecting beFree or Notion
+ * there.
  *
  * A connection's `state` carries a prefix a sign-in's never has (`gconn.` for Google, `bfconn.`
- * for beFree), so it is checked first and handled apart, and the form with its sign-in hooks is not mounted at all for it. That is
+ * for beFree, `ntconn.` for Notion), so it is checked first and handled apart, and the form
+ * with its sign-in hooks is not mounted at all for it. That is
  * what keeps the sign-in flow untouched: `useGoogleLogin` never sees a state it would report
  * as a forgery, and never spends a code that was not meant for it.
  */
@@ -249,8 +253,10 @@ function Login() {
     const { search } = useLocation();
     const answer = useMemo(() => readGoogleConnectAnswer(search), [search]);
     const befreeAnswer = useMemo(() => readBefreeConnectAnswer(search), [search]);
+    const notionAnswer = useMemo(() => readNotionConnectAnswer(search), [search]);
     if (answer) return <GoogleConnectReturn answer={answer} />;
     if (befreeAnswer) return <BefreeConnectReturn answer={befreeAnswer} />;
+    if (notionAnswer) return <NotionConnectReturn answer={notionAnswer} />;
     return <LoginForm />;
 }
 

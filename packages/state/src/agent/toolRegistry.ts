@@ -55,6 +55,9 @@ export const READ_TOOLS: ReadonlySet<string> = new Set([
   // beFree offers, and a call to one of its read-only tools.
   'listBefreeTools',
   'callBefreeRead',
+  // Notion, the same pair: what Notion offers, and a call to one of its tools that only reads.
+  'listNotionTools',
+  'callNotionRead',
 ]);
 
 /**
@@ -104,9 +107,10 @@ export const FOCUS_TOOLS: ReadonlySet<string> = new Set([
 export const SECOND_BRAIN_TOOLS: ReadonlySet<string> = new Set(['rememberAboutUser', 'rememberAboutItem']);
 
 /**
- * Tools that do nothing yet: they put a Google Calendar event, an email or a change to the
- * beFree ledger in the approval queue and return. Their segment carries an `approvalId`, and both apps draw the approval card for it
- * (Approve / Reject) before the chip-or-card split is ever asked.
+ * Tools that do nothing yet: they put a Google Calendar event, an email, a change to the
+ * beFree ledger or a change in Notion in the approval queue and return. Their segment carries
+ * an `approvalId`, and both apps draw the approval card for it (Approve / Reject) before the
+ * chip-or-card split is ever asked.
  *
  * They have no screen to link to, on purpose. Nothing was written, so a card saying "Calendar"
  * would send the person to look for an event that is still waiting for them, and
@@ -118,6 +122,8 @@ export const APPROVAL_TOOLS: ReadonlySet<string> = new Set([
   'queueEmail',
   // A change to the beFree ledger, proposed and waiting like the two above.
   'queueBefreeAction',
+  // A change in the Notion workspace, the same.
+  'queueNotionAction',
 ]);
 
 export function isApprovalTool(tool: string | undefined): boolean {

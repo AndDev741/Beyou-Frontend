@@ -8,6 +8,7 @@ import {
     getConnections,
     rejectApproval,
     startBefreeConnection,
+    startNotionConnection,
     startGoogleConnection,
 } from "@beyou/api/connections/connectionsApi";
 import type { ApiErrorPayload } from "@beyou/api/apiError";
@@ -251,6 +252,17 @@ export async function startGoogleTrip(
  */
 export async function startBefreeTrip(level: "READ" | "ACT", t: TFunction): Promise<ApiErrorPayload | null> {
     const response = await startBefreeConnection(level, t);
+    if (!response.success) return response.error ?? {};
+    leaveTo(response.success.authUrl);
+    return null;
+}
+
+/**
+ * Sends the browser to Notion's consent screen, where the person signs in and picks a
+ * workspace. The same contract as the trips to Google and beFree.
+ */
+export async function startNotionTrip(level: "READ" | "ACT", t: TFunction): Promise<ApiErrorPayload | null> {
+    const response = await startNotionConnection(level, t);
     if (!response.success) return response.error ?? {};
     leaveTo(response.success.authUrl);
     return null;
