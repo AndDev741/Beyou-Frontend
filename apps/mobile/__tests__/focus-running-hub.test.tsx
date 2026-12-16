@@ -90,7 +90,7 @@ describe('when a cycle is live', () => {
   it('says paused, and shows the frozen number', async () => {
     await renderHub(storeWithCycle(true));
 
-    expect(screen.getByTestId('focus-running-hub-kind')).toHaveTextContent('Pause');
+    expect(screen.getByTestId('focus-running-hub-kind')).toHaveTextContent('Paused');
     expect(screen.getByTestId('focus-running-hub-remaining')).toHaveTextContent('24:00');
   });
 

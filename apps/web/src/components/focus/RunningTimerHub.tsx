@@ -78,7 +78,7 @@ export default function RunningTimerHub() {
                     className="text-[10.5px] font-medium uppercase tracking-[0.06em] text-text-3"
                     data-testid="focus-running-hub-kind"
                 >
-                    {paused ? t("FocusPause") : t(CYCLE_LABEL_KEY[timer.kind])}
+                    {paused ? t("FocusPaused") : t(CYCLE_LABEL_KEY[timer.kind])}
                 </span>
             </span>
         </Link>

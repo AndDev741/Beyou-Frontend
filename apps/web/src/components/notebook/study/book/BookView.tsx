@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { BookOpen, Maximize, Minus, Plus, RotateCw, Search, Timer } from "lucide-react";
+import { BookOpen, Maximize, Minus, Plus, RotateCw, Search } from "lucide-react";
 import workerSrc from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 import {
     BookReader, clampScale,
@@ -11,10 +11,8 @@ import type { NotebookSource } from "@beyou/types/notebook/notebook";
 import type { ApiErrorPayload } from "@beyou/api/apiError";
 import { getBookFileUrl } from "@beyou/api/notebook";
 import { cleanQuote, pageLabelFor } from "@beyou/state/notebook/bookReader";
-import { canStartNotebookFocus } from "@beyou/state/focus/notebookFocus";
 import ErrorNotice from "../../../ErrorNotice";
 import { resolvePhotoUrl } from "../../../../services/photoUrl";
-import { useNotebookFocus } from "../../useNotebookFocus";
 import { bookCacheKey, cacheBook, readCachedBook } from "./bookCache";
 import { nextNonce } from "./bookLinks";
 import BookOutline from "./BookOutline";
@@ -24,8 +22,6 @@ import { HighlightPopover, SelectionToolbar } from "./BookPopovers";
 export type BookQuote = { sourceId: string; pageNumber: number; text: string; color?: HighlightColor; bookTitle: string };
 
 type Props = {
-    pageId: string;
-    pageTitle: string;
     /** Every book the room can read, for the picker. */
     books: NotebookSource[];
     book: NotebookSource;
@@ -60,14 +56,13 @@ const clearSelection = () => window.getSelection()?.removeAllRanges();
  * The book view of the study room: the PDF in the wide column with a toolbar over it and the
  * book's contents in a rail beside it. The reader itself is @beyou/book-reader; this wires it to
  * the app: the signed file link (or the copy this browser cached), highlights, the selection bar,
- * search, zoom, the page box and a pomodoro on the room's page.
+ * search, zoom and the page box. The pomodoro is in the room's header (StudyFocusControl), for every view.
  *
  * Loaded lazily with pdf.js, so the rest of the app never pays for either.
  */
 export default function BookView(props: Props) {
-    const { pageId, pageTitle, books, book, onPickBook, initialPage, highlights } = props;
+    const { books, book, onPickBook, initialPage, highlights } = props;
     const { t } = useTranslation();
-    const { start: startFocus, timer } = useNotebookFocus();
 
     const [file, setFile] = useState<{ url: string; cached: boolean } | null>(null);
     const [fileError, setFileError] = useState<ApiErrorPayload | null>(null);
@@ -245,8 +240,6 @@ export default function BookView(props: Props) {
             return !current;
         });
     };
-    const timerHere = timer && !timer.finished && timer.notebookPageId === pageId;
-    const focusBusy = !canStartNotebookFocus(timer, Date.now());
 
     const iconButton = "flex h-8 w-8 items-center justify-center rounded-[8px] text-text-2 hover:bg-surface-2 hover:text-text disabled:opacity-50";
 
@@ -297,14 +290,6 @@ export default function BookView(props: Props) {
                     <button type="button" className={iconButton} onClick={() => setSearching((v) => !v)} aria-expanded={searching}
                         aria-label={t("NotebookBookSearch")} title={t("NotebookBookSearch")} data-testid="book-search-toggle">
                         <Search size={15} aria-hidden="true" />
-                    </button>
-                    <button type="button" onClick={() => startFocus({ id: pageId, title: pageTitle })}
-                        disabled={!!timerHere || focusBusy} data-testid="book-focus"
-                        aria-label={timerHere ? t("NotebookFocusRunning") : t("NotebookFocus25")}
-                        title={focusBusy && !timerHere ? t("NotebookFocusBusyHint") : timerHere ? t("NotebookFocusRunning") : t("NotebookFocus25")}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-accent px-2.5 text-[13px] font-semibold text-on-accent hover:bg-accent-strong disabled:opacity-70">
-                        <Timer size={14} aria-hidden="true" />
-                        <span className="hidden xl:inline">{timerHere ? t("NotebookFocusRunning") : t("NotebookFocus25")}</span>
                     </button>
                     {searching && (
                         <BookSearch sourceId={book.id} onClose={() => setSearching(false)}

@@ -65,6 +65,7 @@ export {
     pomodoroStarted,
     pomodoroPaused,
     pomodoroResumed,
+    pomodoroLengthChanged,
     pomodoroCycleCompleted,
     pomodoroSkipped,
     pomodoroAbandoned,
