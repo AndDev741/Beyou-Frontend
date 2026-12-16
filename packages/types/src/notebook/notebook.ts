@@ -47,6 +47,8 @@ export type NotebookPage = {
     updatedAt: string;
     /** Goes up on every write of `content`. The editor saves from it and is refused when it is stale. */
     contentRevision: number;
+    /** When the page's topic was archived, or null while it is in use. Optional: older servers send none. */
+    topicArchivedAt?: string | null;
 };
 
 export type TreeItem = {
@@ -98,10 +100,24 @@ export type ContinueStudying = {
 export type TopicDue = { topicId: string; title: string; due: number };
 export type ReviewSummary = { due: number; byTopic: TopicDue[]; streak: number };
 
+/** An archived topic, as the home lists it: enough to open it or bring it back. */
+export type ArchivedTopic = {
+    id: string;
+    title: string;
+    icon: string | null;
+    progress: Progress;
+    /** Its own pages' cards due today, which the general review leaves out. */
+    cardsDue: number;
+    archivedAt: string;
+};
+
 export type NotebookHome = {
+    /** Archived topics are left out of these three; they are in `archived`. */
     topics: TopicSummary[];
     continueStudying: ContinueStudying | null;
     review: ReviewSummary;
+    /** Most recently archived first. Optional: older servers send none. */
+    archived?: ArchivedTopic[];
 };
 
 export type PageStatus = { pageId: string; status: NotebookStatus };

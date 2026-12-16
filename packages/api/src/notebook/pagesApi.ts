@@ -19,6 +19,13 @@ export const createTopic = (
 export const getTopicTree = (topicId: string, t: TFunction): Promise<Result<NotebookTree>> =>
     call(() => http().get<NotebookTree>(`/notebook/topics/${topicId}/tree`), t);
 
+/**
+ * Archive a topic or bring it back. `archived` is the state to be in, not a toggle. Refused with
+ * NOTEBOOK_TOPIC_IN_CYCLE while an active study cycle plans it (see `topicArchiveError`).
+ */
+export const setTopicArchived = (topicId: string, archived: boolean, t: TFunction): Promise<Result<void>> =>
+    call(() => http().put<void>(`/notebook/topics/${topicId}/archive`, { archived }), t);
+
 /** Replaces the topic's goal, category and habit links as a set; null removes one. */
 export const setTopicLinks = (
     topicId: string,

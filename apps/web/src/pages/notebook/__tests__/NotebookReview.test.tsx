@@ -5,12 +5,13 @@ import { renderWithProviders } from "../../../test/test-utils";
 
 vi.mock("@beyou/api/notebook", () => ({
     getDueCards: vi.fn(),
+    getTopicDueCards: vi.fn(),
     reviewCard: vi.fn(),
     finishReview: vi.fn(),
 }));
 vi.mock("../../../hooks/useUiRefresh", () => ({ default: vi.fn() }));
 
-import { finishReview, getDueCards, reviewCard } from "@beyou/api/notebook";
+import { finishReview, getDueCards, getTopicDueCards, reviewCard } from "@beyou/api/notebook";
 import NotebookReview from "../NotebookReview";
 
 const card = (id: string, front: string): DueCard => ({
@@ -64,5 +65,37 @@ describe("NotebookReview", () => {
 
         expect(await screen.findByTestId("review-empty")).toBeInTheDocument();
         await waitFor(() => expect(getDueCards).toHaveBeenCalledWith("p9", expect.any(Function)));
+    });
+
+    /**
+     * "Review just this one": the topic queue comes from its own endpoint, never from the general
+     * one, and the header says which topic it is, still after the last card is answered.
+     */
+    test("a topic queue reads that topic's cards and says whose they are", async () => {
+        vi.mocked(getTopicDueCards).mockResolvedValue({ success: { cards: [card("a", "First")], total: 1, streak: 0 } });
+        vi.mocked(reviewCard).mockResolvedValueOnce({ success: { cardId: "a", dueOn: "2026-10-08", intervalDays: 4, dueAgainToday: false } });
+
+        renderWithProviders(<NotebookReview />, { route: "/notebook/review?topic=t1" });
+
+        expect(await screen.findByText("First")).toBeInTheDocument();
+        expect(getTopicDueCards).toHaveBeenCalledWith("t1", expect.any(Function));
+        expect(getDueCards).not.toHaveBeenCalled();
+        expect(screen.getByTestId("notebook-review-topic")).toHaveTextContent("NotebookReviewOnly");
+        expect(screen.getByRole("link", { name: "NotebookReviewClose" })).toHaveAttribute("href", "/notebook/t1");
+
+        fireEvent.click(screen.getByTestId("review-show"));
+        fireEvent.click(screen.getByTestId("review-rate-GOOD"));
+        expect(await screen.findByTestId("review-summary")).toBeInTheDocument();
+        expect(screen.getByTestId("notebook-review-topic")).toBeInTheDocument();
+    });
+
+    test("the general review names no topic", async () => {
+        vi.mocked(getDueCards).mockResolvedValue({ success: { cards: [card("a", "First")], total: 1, streak: 0 } });
+
+        renderWithProviders(<NotebookReview />, { route: "/notebook/review" });
+
+        expect(await screen.findByText("First")).toBeInTheDocument();
+        expect(getDueCards).toHaveBeenCalledWith(null, expect.any(Function));
+        expect(screen.queryByTestId("notebook-review-topic")).not.toBeInTheDocument();
     });
 });

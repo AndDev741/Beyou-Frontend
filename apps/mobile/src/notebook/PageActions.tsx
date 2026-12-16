@@ -3,10 +3,11 @@ import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useRouter } from 'expo-router';
 import { useDispatch } from 'react-redux';
-import { FilePlus, Pencil, RotateCcw, Shapes, Trash2 } from 'lucide-react-native';
-import { createPage, deletePage, updatePage } from '@beyou/api/notebook';
+import { Archive, ArchiveRestore, FilePlus, Pencil, RotateCcw, Shapes, Trash2 } from 'lucide-react-native';
+import { createPage, deletePage, getPage, setTopicArchived, updatePage } from '@beyou/api/notebook';
 import { getFriendlyErrorMessage } from '@beyou/api/apiError';
 import { enterNotebookPage, notebookPageDetailsChanged, removeNotebookPage } from '@beyou/state';
+import { topicArchiveError } from '@beyou/state/notebook/topicArchive';
 import type { NotebookPage } from '@beyou/types/notebook/notebook';
 import BottomSheet from '../ui/BottomSheet';
 import Button from '../ui/Button';
@@ -20,8 +21,8 @@ import type { AppDispatch } from '../store';
 type Step = 'menu' | 'rename' | 'icon' | 'delete' | null;
 
 /**
- * What the "⋯" on a page offers on the phone: rename, icon, a new page under this one, delete.
- * The web's header and tree do the same, through the same endpoints.
+ * What the "⋯" on a page offers on the phone: rename, icon, a new page under this one, archive
+ * (a topic only), delete. The web's header and tree do the same, through the same endpoints.
  *
  * A topic's delete takes every page under it, so the dialog says so, as the web's does.
  */
@@ -87,6 +88,16 @@ export default function PageActions({
     router.push({ pathname: '/notebook-editor', params: { id: response.success.id } });
   };
 
+  /** Archive the topic or bring it back, then read the page again so the screen shows its state. */
+  const archive = async (archived: boolean) => {
+    close();
+    const response = await setTopicArchived(page.id, archived, t);
+    if (response.error) return notify.error(topicArchiveError(response.error, t));
+    notify.success(t(archived ? 'NotebookTopicArchivedToast' : 'NotebookTopicUnarchivedToast'));
+    const next = await getPage(page.id, t);
+    if (next.success) dispatch(enterNotebookPage(next.success));
+  };
+
   const remove = async () => {
     setBusy(true);
     const response = await deletePage(page.id, t);
@@ -109,6 +120,14 @@ export default function PageActions({
             <Action Icon={RotateCcw} label={t('NotebookIconDefault')} onPress={() => void changeIcon('')} testID="page-action-icon-default" />
           ) : null}
           <Action Icon={FilePlus} label={t('NotebookAddPage')} onPress={() => void addPage()} disabled={busy} testID="page-action-add" />
+          {isTopic ? (
+            <Action
+              Icon={page.topicArchivedAt ? ArchiveRestore : Archive}
+              label={t(page.topicArchivedAt ? 'NotebookUnarchiveTopic' : 'NotebookArchiveTopic')}
+              onPress={() => void archive(!page.topicArchivedAt)}
+              testID="page-action-archive"
+            />
+          ) : null}
           <Action
             Icon={Trash2}
             label={t(isTopic ? 'NotebookDeleteTopic' : 'NotebookDeletePage')}

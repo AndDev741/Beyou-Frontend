@@ -3,11 +3,12 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 import { useTranslation } from 'react-i18next';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useDispatch, useSelector } from 'react-redux';
-import { ChevronLeft, ChevronRight, Layers, NotebookPen, Plus, Repeat, Sparkles, Trash2 } from 'lucide-react-native';
-import { deleteRoadmapDraft, getNotebookHome, listRoadmapDrafts } from '@beyou/api/notebook';
+import { Archive, ArchiveRestore, ChevronDown, ChevronLeft, ChevronRight, Layers, NotebookPen, Plus, Repeat, Sparkles, Trash2 } from 'lucide-react-native';
+import { deleteRoadmapDraft, getNotebookHome, listRoadmapDrafts, setTopicArchived } from '@beyou/api/notebook';
 import { getFriendlyErrorMessage } from '@beyou/api/apiError';
 import { DRAFTS_POLL_MS, enterNotebookHome, progressShare } from '@beyou/state';
-import type { RoadmapDraftSummary, TopicSummary } from '@beyou/types/notebook/notebook';
+import { archivedTopics, homeIsEmpty, topicArchiveError } from '@beyou/state/notebook/topicArchive';
+import type { ArchivedTopic, RoadmapDraftSummary, TopicSummary } from '@beyou/types/notebook/notebook';
 import Button from '../../../src/ui/Button';
 import Card from '../../../src/ui/Card';
 import Chip from '../../../src/ui/Chip';
@@ -33,6 +34,9 @@ import { useScreenTopPadding } from '../../../src/ui/useScreenTopPadding';
  *
  * "New topic" starts a blank one or drafts a roadmap with AI. A draft the model is still writing
  * turns into "Ready to review" on its own while the home is on screen.
+ *
+ * With cards from more than one topic, each topic can be reviewed on its own. Archived topics sit
+ * at the bottom, folded, each with the way to bring it back.
  */
 export default function NotebookHomeScreen() {
   const topPadding = useScreenTopPadding();
@@ -96,7 +100,18 @@ export default function NotebookHomeScreen() {
     void loadDrafts();
   };
 
+  const unarchive = async (topic: ArchivedTopic) => {
+    const response = await setTopicArchived(topic.id, false, t);
+    if (response.error) {
+      notify.error(topicArchiveError(response.error, t));
+      return;
+    }
+    notify.success(t('NotebookTopicUnarchivedToast'));
+    void load();
+  };
+
   const topics = home?.topics ?? [];
+  const archived = archivedTopics(home);
   const totals = topics.reduce(
     (sum, topic) => ({ done: sum.done + topic.progress.done, total: sum.total + topic.progress.total }),
     { done: 0, total: 0 },
@@ -211,9 +226,11 @@ export default function NotebookHomeScreen() {
                   <Text className="text-[16px] font-semibold text-text">
                     {t('NotebookMobileCardsDue', { count: home.review.due })}
                   </Text>
-                  <Text className="text-[13px] text-text-2" numberOfLines={2}>
-                    {home.review.byTopic.map((topic) => `${topic.title} ${topic.due}`).join(' · ')}
-                  </Text>
+                  {home.review.byTopic.length === 1 ? (
+                    <Text className="text-[13px] text-text-2" numberOfLines={2}>
+                      {home.review.byTopic.map((topic) => `${topic.title} ${topic.due}`).join(' · ')}
+                    </Text>
+                  ) : null}
                 </View>
               </View>
               <Button
@@ -223,6 +240,27 @@ export default function NotebookHomeScreen() {
                 onPress={() => router.push('/notebook-review')}
                 testID="notebook-review-now"
               />
+              {/* Each topic is its own way in: that topic's cards, every other topic's left alone. */}
+              {home.review.byTopic.length > 1 ? (
+                <View className="gap-1.5" testID="notebook-review-topics">
+                  <Text className="text-[13px] text-text-2">{t('NotebookReviewJustOne')}</Text>
+                  <View className="flex-row flex-wrap gap-2">
+                    {home.review.byTopic.map((topic) => (
+                      <Pressable
+                        key={topic.topicId}
+                        onPress={() => router.push({ pathname: '/notebook-review', params: { topic: topic.topicId } })}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('NotebookReviewTopicLabel', { title: topic.title, count: topic.due })}
+                        className="min-h-11 max-w-full flex-row items-center gap-1.5 rounded-full border border-border bg-surface px-3.5 active:bg-surface-2"
+                        testID={`notebook-review-topic-${topic.topicId}`}
+                      >
+                        <Text className="shrink text-[13px] font-semibold text-text" numberOfLines={1}>{topic.title}</Text>
+                        <Text className="font-mono text-[12px] text-text-2">{topic.due}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              ) : null}
             </Card>
           ) : null}
 
@@ -241,7 +279,7 @@ export default function NotebookHomeScreen() {
           ) : null}
 
           <Text className="mt-2 text-[15px] font-semibold text-text">{t('NotebookMobileTopics')}</Text>
-          {topics.length === 0 ? (
+          {home && homeIsEmpty(home) ? (
             <EmptyState
               icon={<NotebookPen size={22} color={theme.accent} />}
               title={t('NotebookMobileNoTopicsTitle')}
@@ -253,6 +291,13 @@ export default function NotebookHomeScreen() {
               <TopicCard key={topic.id} topic={topic} onPress={() => router.push(`/notebook/${topic.id}`)} />
             ))
           )}
+          {archived.length > 0 ? (
+            <ArchivedTopics
+              topics={archived}
+              onOpen={(topic) => router.push(`/notebook/${topic.id}`)}
+              onUnarchive={(topic) => void unarchive(topic)}
+            />
+          ) : null}
         </ScrollView>
       )}
       <NewTopicSheet visible={creating} onClose={() => setCreating(false)} />
@@ -271,6 +316,71 @@ export default function NotebookHomeScreen() {
         onConfirm={() => void deleteDraft()}
         testID="draft-delete-modal"
       />
+    </View>
+  );
+}
+
+/**
+ * The archived topics, folded until tapped. Each one still opens, still shows its own cards due
+ * (reviewed from inside it), and comes back to the home with one button.
+ */
+function ArchivedTopics({
+  topics,
+  onOpen,
+  onUnarchive,
+}: {
+  topics: ArchivedTopic[];
+  onOpen: (topic: ArchivedTopic) => void;
+  onUnarchive: (topic: ArchivedTopic) => void;
+}) {
+  const { t } = useTranslation();
+  const { theme } = useBeyouTheme();
+  const [open, setOpen] = useState(false);
+  return (
+    <View className="mt-2 gap-2" testID="notebook-archived">
+      <Pressable
+        onPress={() => setOpen((value) => !value)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        className="min-h-11 flex-row items-center gap-2"
+        testID="notebook-archived-toggle"
+      >
+        <Archive size={16} color={theme.text2} />
+        <Text className="text-[15px] font-semibold text-text">{t('NotebookArchived')}</Text>
+        <Text className="font-mono text-[12px] text-text-2">{topics.length}</Text>
+        {open ? <ChevronDown size={16} color={theme.text3} /> : <ChevronRight size={16} color={theme.text3} />}
+      </Pressable>
+      {open ? (
+        <>
+          <Text className="text-[13px] text-text-2">{t('NotebookArchivedHint')}</Text>
+          {topics.map((topic) => (
+            <View key={topic.id} className="flex-row items-center gap-2 rounded-2xl border border-border bg-surface p-3" testID="archived-topic">
+              <Pressable onPress={() => onOpen(topic)} accessibilityRole="button" className="min-w-0 flex-1 flex-row items-center gap-3" testID="archived-topic-open">
+                <IconTile size={36}>
+                  {topic.icon ? <BeyouIcon id={topic.icon} size={18} color={theme.text2} /> : <NotebookPen size={18} color={theme.text2} />}
+                </IconTile>
+                <View className="min-w-0 flex-1">
+                  <Text className="text-[15px] font-semibold text-text" numberOfLines={1}>{topic.title}</Text>
+                  <Text className="text-[12.5px] text-text-2">
+                    {`${topic.progress.done}/${topic.progress.total}`}
+                    {topic.cardsDue > 0 ? ` · ${t('NotebookArchivedCardsDue', { count: topic.cardsDue })}` : ''}
+                  </Text>
+                </View>
+              </Pressable>
+              <Pressable
+                onPress={() => onUnarchive(topic)}
+                accessibilityRole="button"
+                accessibilityLabel={`${t('NotebookUnarchiveTopic')}: ${topic.title}`}
+                className="min-h-11 flex-row items-center gap-1.5 rounded-xl border border-border px-3 active:bg-surface-2"
+                testID="archived-topic-restore"
+              >
+                <ArchiveRestore size={16} color={theme.text} />
+                <Text className="text-[13px] font-semibold text-text">{t('NotebookUnarchiveTopic')}</Text>
+              </Pressable>
+            </View>
+          ))}
+        </>
+      ) : null}
     </View>
   );
 }

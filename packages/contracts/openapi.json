@@ -3145,6 +3145,40 @@
         }
       }
     },
+    "/notebook/topics/{topicId}/archive": {
+      "put": {
+        "tags": [
+          "notebook-controller"
+        ],
+        "operationId": "archiveTopic",
+        "parameters": [
+          {
+            "name": "topicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArchiveTopicRequestDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/notebook/pages/{pageId}/status": {
       "put": {
         "tags": [
@@ -4612,6 +4646,15 @@
         "parameters": [
           {
             "name": "scopePageId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "topicId",
             "in": "query",
             "required": false,
             "schema": {
@@ -10390,6 +10433,38 @@
           },
           "review": {
             "$ref": "#/components/schemas/ReviewSummaryDTO"
+          },
+          "archived": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArchivedTopicDTO"
+            }
+          }
+        }
+      },
+      "ArchivedTopicDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/ProgressDTO"
+          },
+          "cardsDue": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "archivedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -10630,6 +10705,10 @@
           "contentRevision": {
             "type": "integer",
             "format": "int64"
+          },
+          "topicArchivedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -11242,6 +11321,17 @@
             "format": "uuid"
           }
         }
+      },
+      "ArchiveTopicRequestDTO": {
+        "type": "object",
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "archived"
+        ]
       },
       "TopicSummaryDTO": {
         "type": "object",

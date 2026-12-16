@@ -3,11 +3,12 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
 import { toast } from "react-toastify";
-import { ChevronRight, Ellipsis, FileText, Layers, Sparkles, Timer, Trash2, Workflow } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronRight, Ellipsis, FileText, Layers, Sparkles, Timer, Trash2, Workflow } from "lucide-react";
 import type { RootState } from "@beyou/state/rootReducer";
 import { enterNotebookPage, notebookPageDetailsChanged, progressShare, removeNotebookPage } from "@beyou/state";
 import { canStartNotebookFocus } from "@beyou/state/focus/notebookFocus";
-import { deletePage, getPage, updatePage } from "@beyou/api/notebook";
+import { deletePage, getPage, setTopicArchived, updatePage } from "@beyou/api/notebook";
+import { topicArchiveError } from "@beyou/state/notebook/topicArchive";
 import { getFriendlyErrorMessage, type ApiErrorPayload } from "@beyou/api/apiError";
 import PageTree from "../../components/notebook/PageTree";
 import NotebookEditor, { type NotebookEditorHandle } from "../../components/notebook/editor/NotebookEditor";
@@ -33,6 +34,8 @@ import { useNoDesktopSpacer } from "../../components/shell/desktopSpacer";
  * A topic shows its links (goal, category, habit) where a node shows its status. While a page has
  * nothing in it, the editor offers a choice of what to add first, because an empty editor gives no
  * hint that a board can live in it.
+ *
+ * Every page of an archived topic says so above the title, with the way to bring the topic back.
  */
 export default function NotebookPageView() {
     const { pageId } = useParams<{ pageId: string }>();
@@ -136,6 +139,18 @@ export default function NotebookPageView() {
         navigate(target.parentId ? `/notebook/${target.parentId}` : "/notebook");
     };
 
+    /** Archive the topic or bring it back, then read the page again for its new state. */
+    const archive = async (topic: string, archived: boolean) => {
+        setMenuOpen(false);
+        const response = await setTopicArchived(topic, archived, t);
+        if (response.error) {
+            toast.error(topicArchiveError(response.error, t));
+            return;
+        }
+        toast.success(t(archived ? "NotebookTopicArchivedToast" : "NotebookTopicUnarchivedToast"));
+        void load();
+    };
+
     if (error) {
         return (
             <div className="px-4 py-6 lg:px-7">
@@ -201,6 +216,14 @@ export default function NotebookPageView() {
                                 </button>
                                 {menuOpen && (
                                     <div className="absolute right-0 top-10 z-20 w-56 rounded-card border border-border bg-surface p-1 shadow-surface">
+                                        {page.kind === "TOPIC" && (
+                                            <button type="button" onClick={() => void archive(page.id, !page.topicArchivedAt)} data-testid="topic-archive"
+                                                className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-text hover:bg-surface-2">
+                                                {page.topicArchivedAt
+                                                    ? <><ArchiveRestore size={14} aria-hidden="true" />{t("NotebookUnarchiveTopic")}</>
+                                                    : <><Archive size={14} aria-hidden="true" />{t("NotebookArchiveTopic")}</>}
+                                            </button>
+                                        )}
                                         <button type="button" onClick={() => { setMenuOpen(false); setDeleting({ id: page.id, title: page.title, parentId: page.parentId }); }} data-testid="page-delete"
                                             className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-danger hover:bg-danger/10">
                                             <Trash2 size={14} aria-hidden="true" />{page.kind === "TOPIC" ? t("NotebookDeleteTopic") : t("NotebookDeletePage")}
@@ -210,6 +233,18 @@ export default function NotebookPageView() {
                             </div>
                         </div>
                     </div>
+
+                    {page.topicArchivedAt && (
+                        <div role="status" data-testid="topic-archived-banner"
+                            className="mt-5 flex flex-wrap items-center gap-3 rounded-card border border-border bg-surface-2 px-4 py-3 text-sm text-text-2">
+                            <Archive size={16} aria-hidden="true" className="shrink-0" />
+                            <span className="min-w-0 flex-1">{t("NotebookArchivedBanner")}</span>
+                            <button type="button" onClick={() => void archive(topicId, false)} data-testid="topic-unarchive"
+                                className="inline-flex h-8 items-center gap-1.5 rounded-control border border-border bg-surface px-3 text-[13px] font-semibold text-text hover:bg-surface-2">
+                                <ArchiveRestore size={14} aria-hidden="true" />{t("NotebookUnarchiveTopic")}
+                            </button>
+                        </div>
+                    )}
 
                     <div className="mt-8 flex flex-col gap-3.5">
                         <button type="button" onClick={() => setPickingIcon(true)} aria-label={t("NotebookChangeIcon")} title={t("NotebookChangeIcon")}

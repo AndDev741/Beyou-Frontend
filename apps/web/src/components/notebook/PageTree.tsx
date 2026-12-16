@@ -145,7 +145,9 @@ export default function PageTree({ topicId, currentPageId }: { topicId: string; 
                     <Link2 size={15} className="text-text-3" aria-hidden="true" />{t("NotebookSources")}
                     <span className="ml-auto font-mono text-[11px] text-text-2">{tree?.sourcesCount ?? 0}</span>
                 </span>
-                <Link to={`/notebook/review?page=${topicId}`} className="flex h-8 items-center gap-2 rounded-lg px-2 text-text hover:bg-surface-2">
+                {/* The topic's own cards, the same ones the count beside it adds up: a page linked on a
+                    board from another topic belongs to that topic's review. */}
+                <Link to={`/notebook/review?topic=${topicId}`} data-testid="tree-review" className="flex h-8 items-center gap-2 rounded-lg px-2 text-text hover:bg-surface-2">
                     <Layers size={15} className="text-text-3" aria-hidden="true" />{t("NotebookCardsTitle")}
                     {(tree?.cardsDue ?? 0) > 0 && (
                         <span className="ml-auto rounded-full bg-flame-soft px-2 text-[11px] font-semibold leading-5 text-flame">

@@ -62,6 +62,7 @@ import type { NotificationPreferencesPatch } from "./notification/notificationPr
 import type {
     Board,
     BoardChange,
+    ArchivedTopic,
     BoardEdge,
     BoardNode,
     ChatMessage,
@@ -197,6 +198,7 @@ export type ContractChecks = [
     Matches<FieldsMissingFromWire<TopicSummary, Schemas["TopicSummaryDTO"]>>,
     Matches<FieldsMissingFromWire<ReviewSummary, Schemas["ReviewSummaryDTO"]>>,
     Matches<FieldsMissingFromWire<TopicDue, Schemas["TopicDueDTO"]>>,
+    Matches<FieldsMissingFromWire<ArchivedTopic, Schemas["ArchivedTopicDTO"]>>,
     Matches<FieldsMissingFromWire<NotebookTree, Schemas["TreeResponseDTO"]>>,
     Matches<FieldsMissingFromWire<TreeItem, Schemas["TreeItemDTO"]>>,
     Matches<FieldsMissingFromWire<PageStatus, Schemas["PageStatusDTO"]>>,

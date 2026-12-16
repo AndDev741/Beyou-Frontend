@@ -22,10 +22,20 @@ export const updateCard = (
 export const deleteCard = (cardId: string, t: TFunction): Promise<Result<void>> =>
     call(() => http().delete<void>(`/notebook/cards/${cardId}`), t);
 
-/** Today's queue, everywhere or under one page. */
+/**
+ * Today's queue: everywhere (archived topics left out), or under one page and what its boards
+ * show, pages of other topics included.
+ */
 export const getDueCards = (scopePageId: string | null, t: TFunction): Promise<Result<DueCards>> =>
     call(() => http().get<DueCards>('/notebook/cards/due',
         scopePageId ? { params: { scopePageId } } : undefined), t);
+
+/**
+ * Today's queue for one topic's own pages, and no other topic's: "review just this one". The
+ * number the home shows for the topic is the size of this queue. Works on an archived topic too.
+ */
+export const getTopicDueCards = (topicId: string, t: TFunction): Promise<Result<DueCards>> =>
+    call(() => http().get<DueCards>('/notebook/cards/due', { params: { topicId } }), t);
 
 export const reviewCard = (cardId: string, rating: CardRating, t: TFunction): Promise<Result<ReviewResult>> =>
     call(() => http().post<ReviewResult>(`/notebook/cards/${cardId}/review`, { rating }), t);

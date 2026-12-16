@@ -3,10 +3,11 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 import { useTranslation } from 'react-i18next';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useDispatch, useSelector } from 'react-redux';
-import { ChevronLeft, ChevronRight, Ellipsis, FileText, PenLine, Sparkles, Timer, Workflow } from 'lucide-react-native';
-import { getBoard, getPage, getTopicTree } from '@beyou/api/notebook';
+import { Archive, ArchiveRestore, ChevronLeft, ChevronRight, Ellipsis, FileText, PenLine, Sparkles, Timer, Workflow } from 'lucide-react-native';
+import { getBoard, getPage, getTopicTree, setTopicArchived } from '@beyou/api/notebook';
 import { getFriendlyErrorMessage } from '@beyou/api/apiError';
 import { enterBoard, enterNotebookPage, enterNotebookTree, progressShare } from '@beyou/state';
+import { topicArchiveError } from '@beyou/state/notebook/topicArchive';
 import type { BoardNode, NotebookStatus, StatusChoice } from '@beyou/types/notebook/notebook';
 import Button from '../../../src/ui/Button';
 import Card from '../../../src/ui/Card';
@@ -118,6 +119,18 @@ export default function NotebookPageScreen() {
     else notify.info(t('NotebookMobileFocusAlreadyRunning'));
   };
 
+  /** Brings the topic back to the home, from any page of it. */
+  const unarchive = async () => {
+    if (!page) return;
+    const response = await setTopicArchived(page.topicId ?? page.id, false, t);
+    if (response.error) {
+      notify.error(topicArchiveError(response.error, t));
+      return;
+    }
+    notify.success(t('NotebookTopicUnarchivedToast'));
+    void load();
+  };
+
   const goBack = () => (router.canGoBack() ? router.back() : router.replace('/notebook'));
   const openEditor = () => {
     if (page) router.push({ pathname: '/notebook-editor', params: { id: page.id } });
@@ -174,6 +187,23 @@ export default function NotebookPageScreen() {
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 40, gap: 14 }}
         keyboardShouldPersistTaps="handled"
       >
+        {page.topicArchivedAt ? (
+          <View className="gap-2 rounded-2xl border border-border bg-surface-2 p-3" testID="topic-archived-banner">
+            <View className="flex-row items-start gap-2">
+              <Archive size={16} color={theme.text2} />
+              <Text className="flex-1 text-[13px] leading-[18px] text-text-2">{t('NotebookArchivedBanner')}</Text>
+            </View>
+            <Pressable
+              onPress={() => void unarchive()}
+              accessibilityRole="button"
+              className="min-h-11 flex-row items-center gap-1.5 self-start rounded-xl border border-border bg-surface px-3 active:bg-surface-2"
+              testID="topic-unarchive"
+            >
+              <ArchiveRestore size={16} color={theme.text} />
+              <Text className="text-[13px] font-semibold text-text">{t('NotebookUnarchiveTopic')}</Text>
+            </Pressable>
+          </View>
+        ) : null}
         <View className="flex-row items-center gap-3">
           {page.icon ? (
             <IconTile size={44}>
