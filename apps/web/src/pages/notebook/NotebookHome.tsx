@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { toast } from "react-toastify";
 import { useDispatch, useSelector } from "react-redux";
 import { useTranslation } from "react-i18next";
-import { Flame, Layers, NotebookPen, Plus, Repeat, Sparkles, Timer, Trash2, Trophy, Workflow } from "lucide-react";
+import { Archive, ArchiveRestore, Flame, Layers, NotebookPen, Plus, Repeat, Sparkles, Timer, Trash2, Trophy, Workflow } from "lucide-react";
 import type { RootState } from "@beyou/state/rootReducer";
 import { enterNotebookHome, progressShare } from "@beyou/state";
 import { canStartNotebookFocus } from "@beyou/state/focus/notebookFocus";
-import { deleteRoadmapDraft, getNotebookHome, listRoadmapDrafts } from "@beyou/api/notebook";
+import { archivedTopics, homeIsEmpty, topicArchiveError } from "@beyou/state/notebook/topicArchive";
+import { deleteRoadmapDraft, getNotebookHome, listRoadmapDrafts, setTopicArchived } from "@beyou/api/notebook";
 import type { ApiErrorPayload } from "@beyou/api/apiError";
-import type { RoadmapDraftSummary, TopicSummary } from "@beyou/types/notebook/notebook";
+import type { ArchivedTopic, RoadmapDraftSummary, TopicSummary } from "@beyou/types/notebook/notebook";
 import PageHeader from "../../ui/PageHeader";
 import EmptyState from "../../components/EmptyState";
 import ErrorNotice from "../../components/ErrorNotice";
@@ -27,6 +29,9 @@ const DRAFTS_POLL_MS = 4000;
 /**
  * The notebook's front page: today's study cycle slice, what to continue, what to review, the
  * roadmap drafts waiting for a decision, and every topic with its roadmap in miniature.
+ *
+ * Archived topics sit at the bottom in a list of their own, closed by default; the server already
+ * leaves them out of the topics, the counts and the general review.
  */
 export default function NotebookHome() {
     const { t } = useTranslation();
@@ -80,12 +85,26 @@ export default function NotebookHome() {
         loadDrafts();
     };
 
-    useEffect(() => {
+    const loadHome = useCallback(() => {
         void getNotebookHome(t).then((response) => {
             if (response.success) dispatch(enterNotebookHome(response.success));
             else setError(response.error ?? null);
         });
     }, [t, dispatch]);
+
+    useEffect(() => {
+        loadHome();
+    }, [loadHome]);
+
+    const unarchive = async (topic: ArchivedTopic) => {
+        const response = await setTopicArchived(topic.id, false, t);
+        if (response.error) {
+            toast.error(topicArchiveError(response.error, t));
+            return;
+        }
+        toast.success(t("NotebookTopicUnarchivedToast"));
+        loadHome();
+    };
 
     const totals = (home?.topics ?? []).reduce(
         (acc, topic) => ({ done: acc.done + topic.progress.done, total: acc.total + topic.progress.total }),
@@ -171,7 +190,9 @@ export default function NotebookHome() {
                                 </span>
                                 <div className="min-w-0">
                                     <p className="text-lg font-semibold tracking-[-0.01em]">{t("NotebookCardsDue", { count: home.review.due })}</p>
-                                    <p className="text-[13px] text-text-2">{home.review.byTopic.map((d) => `${d.title} ${d.due}`).join(" · ")}</p>
+                                    {home.review.byTopic.length === 1 && (
+                                        <p className="text-[13px] text-text-2">{home.review.byTopic.map((d) => `${d.title} ${d.due}`).join(" · ")}</p>
+                                    )}
                                 </div>
                             </div>
                             <p className="text-[13px] text-text-2">{t("NotebookReviewExplain")}</p>
@@ -181,6 +202,21 @@ export default function NotebookHome() {
                                     {t("NotebookReviewNow")}
                                 </Link>
                             </div>
+                            {/* With cards from more than one topic, each topic is its own way in: its
+                                queue holds that topic's cards and leaves every other topic's alone. */}
+                            {home.review.byTopic.length > 1 && (
+                                <div className="flex flex-wrap items-center gap-1.5" data-testid="notebook-review-topics">
+                                    <span className="text-[13px] text-text-2">{t("NotebookReviewJustOne")}</span>
+                                    {home.review.byTopic.map((d) => (
+                                        <Link key={d.topicId} to={`/notebook/review?topic=${d.topicId}`} data-testid="notebook-review-topic-link"
+                                            aria-label={t("NotebookReviewTopicLabel", { title: d.title, count: d.due })}
+                                            className="inline-flex h-8 max-w-full items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-[13px] font-semibold text-text hover:bg-surface-2">
+                                            <span className="truncate">{d.title}</span>
+                                            <span className="font-mono text-xs text-text-2">{d.due}</span>
+                                        </Link>
+                                    ))}
+                                </div>
+                            )}
                         </div>
                     )}
                 </section>
@@ -198,7 +234,7 @@ export default function NotebookHome() {
                 </>
             )}
 
-            {home && home.topics.length === 0 ? (
+            {home && homeIsEmpty(home) ? (
                 <div className="mt-6">
                     <EmptyState
                         icon={<NotebookPen size={28} aria-hidden="true" />}
@@ -223,6 +259,9 @@ export default function NotebookHome() {
                                 <span className="max-w-[220px] text-[13px]">{t("NotebookNewTopicHint")}</span>
                             </button>
                         </section>
+                        {archivedTopics(home).length > 0 && (
+                            <ArchivedTopics topics={archivedTopics(home)} onUnarchive={(topic) => void unarchive(topic)} />
+                        )}
                     </>
                 )
             )}
@@ -289,6 +328,48 @@ function TopicCard({ topic }: { topic: TopicSummary }) {
                 )}
             </div>
         </Link>
+    );
+}
+
+/**
+ * The archived topics, closed until opened. Each one still opens, still shows its own cards due
+ * (reviewed from inside the topic), and comes back to the home with one button.
+ */
+function ArchivedTopics({ topics, onUnarchive }: { topics: ArchivedTopic[]; onUnarchive: (topic: ArchivedTopic) => void }) {
+    const { t } = useTranslation();
+    return (
+        <details className="group mt-8" data-testid="notebook-archived">
+            <summary className="flex cursor-pointer list-none items-center gap-2 text-base font-semibold text-text [&::-webkit-details-marker]:hidden">
+                <Archive size={16} aria-hidden="true" className="text-text-2" />
+                {t("NotebookArchived")}
+                <span className="font-mono text-xs font-semibold text-text-2">{topics.length}</span>
+                <span aria-hidden="true" className="text-text-3 transition-transform group-open:rotate-90">›</span>
+            </summary>
+            <p className="mb-3 mt-1 text-[13px] text-text-2">{t("NotebookArchivedHint")}</p>
+            <ul className="flex flex-col gap-2">
+                {topics.map((topic) => (
+                    <li key={topic.id} className="flex items-center gap-3 rounded-card border border-border bg-surface p-3" data-testid="archived-topic">
+                        <Link to={`/notebook/${topic.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-surface-2 text-text-2">
+                                <NotebookIcon icon={topic.icon} size={18} fallback={<Layers size={18} aria-hidden="true" />} />
+                            </span>
+                            <span className="flex min-w-0 flex-col">
+                                <span className="truncate text-[15px] font-semibold text-text">{topic.title}</span>
+                                <span className="text-[13px] text-text-2">
+                                    <span className="font-mono">{topic.progress.done}/{topic.progress.total}</span>
+                                    {topic.cardsDue > 0 && <> · {t("NotebookArchivedCardsDue", { count: topic.cardsDue })}</>}
+                                </span>
+                            </span>
+                        </Link>
+                        <button type="button" onClick={() => onUnarchive(topic)} data-testid="archived-topic-restore"
+                            aria-label={`${t("NotebookUnarchiveTopic")}: ${topic.title}`}
+                            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-control border border-border px-3 text-sm font-semibold text-text hover:bg-surface-2">
+                            <ArchiveRestore size={15} aria-hidden="true" />{t("NotebookUnarchiveTopic")}
+                        </button>
+                    </li>
+                ))}
+            </ul>
+        </details>
     );
 }
 

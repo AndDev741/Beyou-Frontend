@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Flame, Layers, X } from "lucide-react";
-import { finishReview, getDueCards, reviewCard } from "@beyou/api/notebook";
+import { finishReview, getDueCards, getTopicDueCards, reviewCard } from "@beyou/api/notebook";
 import type { ApiErrorPayload } from "@beyou/api/apiError";
 import type { CardRating, FinishReview } from "@beyou/types/notebook/notebook";
 import { afterAnswer, position, startSession, type ReviewSession } from "@beyou/state/notebook/reviewQueue";
@@ -26,11 +26,17 @@ const RATINGS: { value: CardRating; key: string; primary?: boolean }[] = [
  * the next finish today collects them.
  *
  * Keys: Space shows the answer, 1 to 4 rate.
+ *
+ * Three queues: everything (no parameter), one page and what its boards show (`?page=`), or one
+ * topic's own cards and no other topic's (`?topic=`, "review just this one" on the home).
  */
 export default function NotebookReview() {
     const { t } = useTranslation();
     const [params] = useSearchParams();
-    const scope = params.get("page");
+    const topic = params.get("topic");
+    const scope = topic ? null : params.get("page");
+    // Where closing goes back to: the topic or page the queue was opened from.
+    const origin = topic ?? scope;
     // The queue's rules (AGAIN goes to the back, the header never counts a card twice) live in
     // @beyou/state, shared with the mobile review screen.
     const [session, setSession] = useState<ReviewSession | null>(null);
@@ -38,18 +44,21 @@ export default function NotebookReview() {
     const [busy, setBusy] = useState(false);
     const [summary, setSummary] = useState<FinishReview | null>(null);
     const [error, setError] = useState<ApiErrorPayload | null>(null);
+    // The topic's name, kept from the first load: the queue empties as cards are answered.
+    const [topicTitle, setTopicTitle] = useState<string | null>(null);
     const [refreshUi, setRefreshUi] = useState<RefreshUI>({});
     useUiRefresh(refreshUi);
 
     useEffect(() => {
-        void getDueCards(scope, t).then((response) => {
+        void (topic ? getTopicDueCards(topic, t) : getDueCards(scope, t)).then((response) => {
             if (response.success) {
                 setSession(startSession(response.success.cards));
+                setTopicTitle(topic ? response.success.cards[0]?.topicTitle ?? null : null);
             } else {
                 setError(response.error ?? null);
             }
         });
-    }, [scope, t]);
+    }, [topic, scope, t]);
 
     const finish = useCallback(async () => {
         const response = await finishReview(t);
@@ -100,11 +109,18 @@ export default function NotebookReview() {
     return (
         <div className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-2xl flex-col gap-5 bg-bg px-4 py-6 text-text" data-testid="notebook-review">
             <header className="flex items-center gap-3">
-                <Link to={scope ? `/notebook/${scope}` : "/notebook"} aria-label={t("NotebookReviewClose")}
+                <Link to={origin ? `/notebook/${origin}` : "/notebook"} aria-label={t("NotebookReviewClose")}
                     className="flex h-10 w-10 items-center justify-center rounded-control text-text hover:bg-surface-2">
                     <X size={20} aria-hidden="true" />
                 </Link>
-                <h1 className="flex-1 text-lg font-semibold">{t("NotebookReview")}</h1>
+                <h1 className="flex min-w-0 flex-1 items-baseline gap-2 text-lg font-semibold">
+                    {t("NotebookReview")}
+                    {topicTitle && (
+                        <span className="truncate text-sm font-medium text-text-2" data-testid="notebook-review-topic">
+                            {t("NotebookReviewOnly", { title: topicTitle })}
+                        </span>
+                    )}
+                </h1>
                 {session && <span className="font-mono text-sm text-text-2">{position(session)} / {total}</span>}
             </header>
             <div className="h-1.5 overflow-hidden rounded-full bg-surface-2">
@@ -127,7 +143,7 @@ export default function NotebookReview() {
                             </span>
                         )}
                     </div>
-                    <Link to={scope ? `/notebook/${scope}` : "/notebook"} className="mt-2 rounded-control bg-accent px-4 py-2 text-sm font-semibold text-on-accent">
+                    <Link to={origin ? `/notebook/${origin}` : "/notebook"} className="mt-2 rounded-control bg-accent px-4 py-2 text-sm font-semibold text-on-accent">
                         {t("NotebookReviewBack")}
                     </Link>
                 </section>

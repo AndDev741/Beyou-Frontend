@@ -1284,6 +1284,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notebook/topics/{topicId}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["archiveTopic"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/notebook/pages/{pageId}/status": {
         parameters: {
             query?: never;
@@ -4036,6 +4052,18 @@ export interface components {
             topics?: components["schemas"]["TopicSummaryDTO"][];
             continueStudying?: components["schemas"]["ContinueDTO"];
             review?: components["schemas"]["ReviewSummaryDTO"];
+            archived?: components["schemas"]["ArchivedTopicDTO"][];
+        };
+        ArchivedTopicDTO: {
+            /** Format: uuid */
+            id?: string;
+            title?: string;
+            icon?: string;
+            progress?: components["schemas"]["ProgressDTO"];
+            /** Format: int32 */
+            cardsDue?: number;
+            /** Format: date-time */
+            archivedAt?: string;
         };
         BoardOrderRequestDTO: {
             order: string[];
@@ -4121,6 +4149,8 @@ export interface components {
             updatedAt?: string;
             /** Format: int64 */
             contentRevision?: number;
+            /** Format: date-time */
+            topicArchivedAt?: string;
         };
         PageSearchHitDTO: {
             /** Format: uuid */
@@ -4330,6 +4360,9 @@ export interface components {
             categoryId?: string;
             /** Format: uuid */
             habitId?: string;
+        };
+        ArchiveTopicRequestDTO: {
+            archived: boolean;
         };
         TopicSummaryDTO: {
             /** Format: uuid */
@@ -7418,6 +7451,30 @@ export interface operations {
             };
         };
     };
+    archiveTopic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                topicId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArchiveTopicRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     setStatus: {
         parameters: {
             query?: never;
@@ -8410,6 +8467,7 @@ export interface operations {
         parameters: {
             query?: {
                 scopePageId?: string;
+                topicId?: string;
             };
             header?: never;
             path?: never;
