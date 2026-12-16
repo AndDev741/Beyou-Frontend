@@ -10,6 +10,7 @@ import reducer, {
     cycleSelected,
     pomodoroAbandoned,
     pomodoroCycleCompleted,
+    pomodoroLengthChanged,
     pomodoroSkipped,
     pomodoroPaused,
     pomodoroResumed,
@@ -17,7 +18,7 @@ import reducer, {
     pomodoroStarted,
     restoreFocusState,
 } from '../focusSlice';
-import { pomodoroNumber } from '../pomodoro';
+import { pomodoroNumber, timerStatus } from '../pomodoro';
 
 const TODAY = '2026-08-28';
 const enter = () => focusEntered(TODAY);
@@ -239,6 +240,80 @@ describe('the pomodoro', () => {
         const running = started(25);
 
         expect(reducer(running, focusEntered('2026-08-29')).timer).toBeNull();
+    });
+});
+
+describe('changing the length of the cycle running now', () => {
+    const NOW = 1_800_000_000_000;
+    const MIN = 60_000;
+    const started = (minutes = 25) =>
+        reducer(
+            reducer(undefined, enter()),
+            pomodoroStarted({ groupId: 'g1', kind: 'pomodoro', minutes, now: NOW, date: TODAY, notebookPageId: 'p1' }),
+        );
+
+    it('moves the end and keeps the twenty minutes already run', () => {
+        const longer = reducer(started(25), pomodoroLengthChanged({ minutes: 45, now: NOW + 20 * MIN }));
+
+        expect(longer.timer).toMatchObject({
+            durationMinutes: 45,
+            endsAt: NOW + 45 * MIN,
+            // The server is told when it started, so an edit must not move it.
+            startedAt: NOW,
+            pausedRemainingMs: null,
+            notebookPageId: 'p1',
+        });
+    });
+
+    it('counts only the time that ran, not the pause', () => {
+        // Ten minutes in, paused, back half an hour later: ten minutes ran, not forty.
+        const paused = reducer(started(25), pomodoroPaused({ now: NOW + 10 * MIN }));
+        const edited = reducer(paused, pomodoroLengthChanged({ minutes: 15, now: NOW + 40 * MIN }));
+
+        expect(edited.timer).toMatchObject({ durationMinutes: 15, pausedRemainingMs: 5 * MIN });
+        // Still paused: changing the length is not a resume.
+        expect(timerStatus(edited.timer, NOW + 41 * MIN)).toBe('paused');
+    });
+
+    it('cannot be made shorter than what already ran', () => {
+        // Twenty minutes and a half in, asking for 10 lands on 21: the cycle ends within the minute.
+        const at = NOW + 20 * MIN + 30_000;
+        const shorter = reducer(started(25), pomodoroLengthChanged({ minutes: 10, now: at }));
+
+        expect(shorter.timer).toMatchObject({ durationMinutes: 21, endsAt: at + 30_000 });
+    });
+
+    it('ends now when edited down to exactly what ran, and leaves the report to PomodoroOwner', () => {
+        const paused = reducer(started(25), pomodoroPaused({ now: NOW + 20 * MIN }));
+        const ended = reducer(paused, pomodoroLengthChanged({ minutes: 20, now: NOW + 30 * MIN }));
+
+        // Not parked as paused at zero, which would freeze the clock at 00:00 for good.
+        expect(ended.timer).toMatchObject({ durationMinutes: 20, endsAt: NOW + 30 * MIN, pausedRemainingMs: null, finished: false });
+        expect(timerStatus(ended.timer, NOW + 30 * MIN)).toBe('elapsed');
+    });
+
+    it('clamps a typo to the longest cycle there is', () => {
+        const edited = reducer(started(25), pomodoroLengthChanged({ minutes: 999, now: NOW + MIN }));
+
+        expect(edited.timer?.durationMinutes).toBe(180);
+    });
+
+    it('leaves the settings alone: the next pomodoro is as long as they say', () => {
+        const edited = reducer(started(25), pomodoroLengthChanged({ minutes: 45, now: NOW + MIN }));
+
+        expect(edited.settings.pomodoro).toBe(25);
+    });
+
+    it('does nothing with no cycle, or one that already ran out', () => {
+        const idle = reducer(undefined, enter());
+        expect(reducer(idle, pomodoroLengthChanged({ minutes: 45, now: NOW }))).toEqual(idle);
+
+        const done = reducer(started(25), pomodoroCycleCompleted());
+        expect(reducer(done, pomodoroLengthChanged({ minutes: 45, now: NOW }))).toEqual(done);
+
+        // Crossed zero but not yet handed over: the report is on its way, the length is settled.
+        const crossed = started(25);
+        expect(reducer(crossed, pomodoroLengthChanged({ minutes: 45, now: NOW + 26 * MIN }))).toEqual(crossed);
     });
 });
 

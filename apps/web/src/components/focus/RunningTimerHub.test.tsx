@@ -54,7 +54,7 @@ describe("when a cycle is live", () => {
             route: "/dashboard",
         });
 
-        expect(screen.getByTestId("focus-running-hub-kind")).toHaveTextContent("FocusPause");
+        expect(screen.getByTestId("focus-running-hub-kind")).toHaveTextContent("FocusPaused");
         expect(screen.getByTestId("focus-running-hub-remaining")).toHaveTextContent("24:00");
     });
 

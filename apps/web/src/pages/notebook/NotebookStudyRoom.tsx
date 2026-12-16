@@ -20,6 +20,7 @@ import StudioPanel from "../../components/notebook/study/StudioPanel";
 import StudySetup, { StudySetupBar } from "../../components/notebook/study/StudySetup";
 import { PanelRail, ResizeHandle } from "../../components/notebook/study/StudyColumns";
 import StudyNotes from "../../components/notebook/study/StudyNotes";
+import StudyFocusControl from "../../components/notebook/study/StudyFocusControl";
 import type { NotebookEditorHandle } from "../../components/notebook/editor/NotebookEditor";
 import { RAIL_WIDTH, STUDY_VIEWS, useStudyLayout, useStudyView, type StudyView } from "../../components/notebook/study/studyLayout";
 import { BookOpenerContext, type BookOpener } from "../../components/notebook/study/book/BookOpenerContext";
@@ -68,6 +69,8 @@ const READING_SAVE_MS = 3000;
  * It covers the app shell like the focus screen does (`fixed inset-0`), because a study session
  * is one thing at a time and the sidebar is a way out of it. Escape leaves for the page, unless a
  * dialog is open: the shared `Modal` closes on Escape too, and one keypress must not do both.
+ * Covering the shell also covers the floating timer hub, so the header carries the focus timer
+ * itself (StudyFocusControl): start, pause, change the length and stop, in every view.
  *
  * The book view opens a PDF from the sources (one the server kept the file of) in the wide column,
  * with the chat, the notes or the book's highlights beside it. Its state lives in the URL
@@ -330,7 +333,8 @@ export default function NotebookStudyRoom() {
                             )}
                         </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                    {room && <StudyFocusControl page={room.page} />}
                     <div role="group" aria-label={t("NotebookStudyView")} data-testid="study-view-switch"
                         className="flex gap-0.5 rounded-control bg-surface-2 p-[3px]">
                         {STUDY_VIEWS.map((option) => {
@@ -388,8 +392,6 @@ export default function NotebookStudyRoom() {
                                 <Suspense fallback={<p className="p-6 text-sm text-text-2" role="status">{t("NotebookBookLoading")}</p>}>
                                     <BookView
                                         key={book.id}
-                                        pageId={pageId}
-                                        pageTitle={room.page.title}
                                         books={readable}
                                         book={book}
                                         onPickBook={(id) => openBook(id)}

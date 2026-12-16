@@ -420,6 +420,45 @@ const focusSlice = createSlice({
         },
 
         /**
+         * Change how long the cycle running now lasts, keeping what has already run.
+         *
+         * Asked for in the study room: twenty minutes into a pomodoro and still reading, the person
+         * wants 45 minutes, and stopping to start again would throw those twenty away. So only the
+         * end moves. `startedAt` stays put (the server is told it), and so does the pause: a paused
+         * cycle stays paused with the new remainder frozen.
+         *
+         * It cannot be made shorter than what already ran. The floor is the elapsed minutes rounded
+         * up, so the shortest edit ends the cycle within the minute, and the minutes the server is
+         * told are never fewer than the person sat through. A cycle edited down to exactly what ran
+         * ends now: `endsAt` lands on `now` and `PomodoroOwner` reports it and hands over, as it
+         * does for any cycle that runs out.
+         *
+         * The settings are left alone. This is about one cycle; the next pomodoro is still the
+         * length the settings say.
+         */
+        pomodoroLengthChanged(state, action: PayloadAction<{ minutes: number; now: number }>) {
+            const timer = state.timer;
+            if (!timer || timer.finished) return state;
+            const { now } = action.payload;
+            const left = remainingMs(timer, now);
+            if (left <= 0) return state;
+            const ranMs = Math.max(0, timer.durationMinutes * 60_000 - left);
+            const floor = Math.max(1, Math.ceil(ranMs / 60_000));
+            const minutes = Math.max(clampCycleMinutes(action.payload.minutes), floor);
+            const nextLeft = Math.max(0, minutes * 60_000 - ranMs);
+            const paused = timer.pausedRemainingMs !== null && nextLeft > 0;
+            return {
+                ...state,
+                timer: {
+                    ...timer,
+                    durationMinutes: minutes,
+                    endsAt: now + nextLeft,
+                    pausedRemainingMs: paused ? nextLeft : null,
+                },
+            };
+        },
+
+        /**
          * A finished cycle hands over to the next one, paused at zero so the person starts it
          * when they are ready rather than being pushed into a break they did not ask for.
          *
@@ -474,6 +513,7 @@ export const {
     pomodoroStarted,
     pomodoroPaused,
     pomodoroResumed,
+    pomodoroLengthChanged,
     pomodoroCycleCompleted,
     pomodoroSkipped,
     pomodoroAbandoned,
