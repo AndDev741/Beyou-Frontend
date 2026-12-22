@@ -45,7 +45,7 @@ export default function NewTopicModal({ isOpen, onClose }: { isOpen: boolean; on
                 </label>
                 <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-text">
                     {t("NotebookTopicWhyLabel")}
-                    <textarea value={description} maxLength={512} rows={2} onChange={(e) => setDescription(e.target.value)}
+                    <textarea value={description} maxLength={600} rows={2} onChange={(e) => setDescription(e.target.value)}
                         className="resize-none rounded-control border border-border bg-surface p-3 text-sm font-normal text-text outline-none focus:border-accent" />
                 </label>
                 <div className="flex justify-end gap-2">
