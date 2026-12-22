@@ -3,6 +3,15 @@ import type { PDFDocumentLoadingTask } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { createEmptyImageProbe } from '../emptyImages';
 import { loadPdfjs } from '../pdfjs';
 
+// pdf.js expects Node 22 or newer when it runs outside a browser, and CI runs the tests on Node 20.
+const promises = Promise as unknown as { withResolvers?: () => unknown };
+promises.withResolvers ??= () => {
+    let resolve: unknown;
+    let reject: unknown;
+    const promise = new Promise((yes, no) => { resolve = yes; reject = no; });
+    return { promise, resolve, reject };
+};
+
 const SIDE = 20;
 
 /** One page painting two RGB images: Im1 names an outside file and holds no bytes, Im2 is really black. */
