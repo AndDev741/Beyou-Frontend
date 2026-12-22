@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import type { PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { looksBlack, type EmptyImageProbe, type OpIndexes } from './emptyImages';
 import { mergeLineRects, normalizeClientRects } from './geometry';
 import type { PageSize } from './layout';
 import type { PdfjsLib } from './pdfjs';
@@ -29,6 +30,7 @@ type Props = {
     height: number;
     highlights: ReaderHighlight[];
     maxCanvasPixels: number;
+    emptyImages: EmptyImageProbe;
     label: string;
     selectionFix: SelectionFix;
     onSize(pageNumber: number, size: PageSize): void;
@@ -46,12 +48,14 @@ const sizeLayer = (layer: HTMLElement, width: number, height: number) => {
 const pct = (n: number) => `${(n * 100).toFixed(3)}%`;
 
 function PageViewImpl(props: Props) {
-    const { pdfjs, doc, pageNumber, scale, top, left, width, height, highlights, maxCanvasPixels, label } = props;
+    const { pdfjs, doc, pageNumber, scale, top, left, width, height, highlights, maxCanvasPixels, emptyImages, label } = props;
     const elRef = useRef<HTMLDivElement>(null);
     const canvasHostRef = useRef<HTMLDivElement>(null);
     const layerRef = useRef<HTMLDivElement>(null);
     const indexRef = useRef<LayerIndex | null>(null);
     const readyRef = useRef(false);
+    /** Images on this page with no data, once looked for. Zooming reuses the answer. */
+    const emptyOps = useRef<{ page: PDFPageProxy; ops: OpIndexes } | null>(null);
     const [page, setPage] = useState<PDFPageProxy | null>(null);
     const [flash, setFlash] = useState<{ key: number; rects: NormRect[] | null } | null>(null);
 
@@ -118,12 +122,33 @@ function PageViewImpl(props: Props) {
         canvas.height = Math.max(1, Math.floor(viewport.height * output));
         canvas.setAttribute('aria-hidden', 'true');
         let finished = false;
-        const task = page.render({
+        let cancelled = false;
+        const draw = (operationsFilter: (index: number, list: { fnArray: number[]; argsArray: unknown[][] }) => boolean) => page.render({
             canvas,
             viewport,
             transform: output !== 1 ? [output, 0, 0, output, 0, 0] : undefined,
+            operationsFilter,
         });
-        task.promise.then(() => {
+        const known = emptyOps.current?.page === page ? emptyOps.current.ops : null;
+        const suspects = new Set<number>();
+        let task = draw((index, { fnArray, argsArray }) => {
+            if (known) return !known.has(index);
+            if (fnArray[index] === pdfjs.OPS.paintImageXObject && looksBlack(page, argsArray[index]?.[0], host.ownerDocument)) {
+                suspects.add(index);
+            }
+            return true;
+        });
+        task.promise.then(async () => {
+            if (!known) {
+                const ops = await emptyImages.check(pageNumber, suspects);
+                if (cancelled) return;
+                emptyOps.current = { page, ops };
+                if (ops.size > 0) {
+                    task = draw((index) => !ops.has(index));
+                    await task.promise;
+                }
+            }
+            if (cancelled) return;
             finished = true;
             const old = host.querySelector('canvas');
             if (old) {
@@ -135,9 +160,10 @@ function PageViewImpl(props: Props) {
             }
         }).catch(() => { /* cancelled by a newer render or the page leaving */ });
         return () => {
+            cancelled = true;
             if (!finished) task.cancel();
         };
-    }, [page, scale, maxCanvasPixels]);
+    }, [pdfjs, page, pageNumber, scale, maxCanvasPixels, emptyImages]);
 
     // The text layer: built once per page; zoom only changes the CSS scale variable on the page.
     useEffect(() => {
