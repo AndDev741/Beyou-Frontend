@@ -1,6 +1,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { createEmptyImageProbe, type EmptyImageProbe } from './emptyImages';
 import { mergeLineRects, normalizeClientRects, pointInRects, toViewportRects, unionRect } from './geometry';
 import {
     clampScale, computeLayout, fitWidthScale, mostVisiblePage, PAGE_GAP, PAGE_PAD, pagesInBand,
@@ -51,6 +52,7 @@ export const BookReader = forwardRef<BookReaderHandle, BookReaderProps>(function
     cb.current = props;
 
     const [lib, setLib] = useState<PdfjsLib | null>(null);
+    const [emptyImages, setEmptyImages] = useState<EmptyImageProbe | null>(null);
     const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
     const [sizes, setSizes] = useState<PageSize[]>([]);
     const [loading, setLoading] = useState(true);
@@ -79,6 +81,7 @@ export const BookReader = forwardRef<BookReaderHandle, BookReaderProps>(function
     useEffect(() => {
         let alive = true;
         let task: PDFDocumentLoadingTask | null = null;
+        let probe: EmptyImageProbe | null = null;
         setDoc(null);
         setSizes([]);
         setLoading(true);
@@ -89,11 +92,14 @@ export const BookReader = forwardRef<BookReaderHandle, BookReaderProps>(function
 
         loadPdfjs(workerSrc).then(async (pdfjs) => {
             if (!alive) return;
-            task = pdfjs.getDocument(rangeOnly
+            const source = rangeOnly
                 // pdf.js aborts its first request once the headers show Range support, then reads
                 // only the ranges pages need.
                 ? { url: fileUrl, disableWorkerRendering: true, disableStream: true, disableAutoFetch: true, rangeChunkSize: RANGE_CHUNK }
-                : { url: fileUrl, disableWorkerRendering: true });
+                : { url: fileUrl, disableWorkerRendering: true };
+            task = pdfjs.getDocument(source);
+            probe = createEmptyImageProbe(() => pdfjs.getDocument({ ...source, isOffscreenCanvasSupported: false }));
+            const documentProbe = probe;
             task.onProgress = ({ loaded, total }: { loaded: number; total: number }) => {
                 if (alive) cb.current.onLoadProgress?.(loaded, total);
             };
@@ -102,6 +108,7 @@ export const BookReader = forwardRef<BookReaderHandle, BookReaderProps>(function
             if (!alive) return;
             const vp = first.getViewport({ scale: 1 });
             setLib(pdfjs);
+            setEmptyImages(documentProbe);
             setSizes(Array.from({ length: pdf.numPages }, () => ({ w: vp.width, h: vp.height })));
             setDoc(pdf);
             setLoading(false);
@@ -137,6 +144,7 @@ export const BookReader = forwardRef<BookReaderHandle, BookReaderProps>(function
         return () => {
             alive = false;
             void task?.destroy();
+            probe?.destroy();
         };
     }, [fileUrl, workerSrc, rangeOnly]);
 
@@ -476,7 +484,7 @@ export const BookReader = forwardRef<BookReaderHandle, BookReaderProps>(function
     // --- Render --------------------------------------------------------------------------------
     const innerWidth = Math.max(box.width, layout.maxWidth + PAGE_PAD * 2);
     const pages: number[] = [];
-    if (doc && lib) for (let p = renderFrom; p <= renderTo; p++) pages.push(p);
+    if (doc && lib && emptyImages) for (let p = renderFrom; p <= renderTo; p++) pages.push(p);
     const pageLabel = labels?.page ?? ((p: number) => `Page ${p}`);
 
     return (
@@ -495,7 +503,7 @@ export const BookReader = forwardRef<BookReaderHandle, BookReaderProps>(function
             onClick={onClick}
         >
             <div className="bkr-inner" style={{ width: innerWidth, height: layout.total }}>
-                {doc && lib && selectionFix && pages.map((p) => (
+                {doc && lib && emptyImages && selectionFix && pages.map((p) => (
                     <PageView
                         key={p}
                         pdfjs={lib}
@@ -508,6 +516,7 @@ export const BookReader = forwardRef<BookReaderHandle, BookReaderProps>(function
                         height={layout.heights[p - 1]}
                         highlights={byPage.get(p) ?? EMPTY}
                         maxCanvasPixels={maxCanvasPixels}
+                        emptyImages={emptyImages}
                         label={pageLabel(p)}
                         selectionFix={selectionFix}
                         onSize={onSize}
