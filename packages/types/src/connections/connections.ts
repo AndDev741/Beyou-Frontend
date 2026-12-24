@@ -217,3 +217,35 @@ export type AgentPassResult = {
     outcome: AgentPassOutcome;
     home: AgentHome;
 };
+
+/** An outside agent (Claude, ChatGPT, a coding agent) the person let into their Beyou over MCP. */
+export type ConnectedAgent = {
+    id: string;
+    /** What the app calls itself. It proves nothing. */
+    app: string;
+    /** False: it only reads. */
+    write: boolean;
+    /** Whether it also reaches the apps connected to Beyou (Google, beFree, Notion). */
+    outsideApps: boolean;
+    connectedAt: string;
+    lastUsedAt: string | null;
+};
+
+export type ConnectedAgents = {
+    /** What to paste into an agent: this server's MCP address. */
+    address: string;
+    agents: ConnectedAgent[];
+};
+
+/** What the consent page has to say before the person answers. */
+export type AgentConsent = {
+    app: string;
+    /** The host the answer goes to, which is the part to trust. */
+    returnsTo: string;
+    /** The answer goes to a program on the person's own machine. */
+    local: boolean;
+    /** The apps connected to Beyou, by name. Empty when there is nothing to ask about. */
+    outsideApps: string[];
+};
+
+export type AgentDecision = { approve: boolean; write: boolean; outsideApps: boolean };

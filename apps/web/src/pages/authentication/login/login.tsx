@@ -27,6 +27,7 @@ import BefreeConnectReturn from "../../../components/connections/BefreeConnectRe
 import NotionConnectReturn from "../../../components/connections/NotionConnectReturn";
 import { readGoogleConnectAnswer } from "../../../components/connections/googleConnectReturn";
 import { readBefreeConnectAnswer } from "../../../components/connections/befreeConnectReturn";
+import { pendingAgentConsent } from "../../../components/connections/pendingAgentConsent";
 import { readNotionConnectAnswer } from "../../../components/connections/notionConnectReturn";
 // Assets
 import EmailIcon from "../../../assets/authentication/emailIcon.svg?react";
@@ -47,6 +48,8 @@ function LoginForm() {
 
     const [searchParams] = useSearchParams();
     const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
+    // An outside agent sent the browser here to ask for access, and nobody was signed in.
+    const [agentAsking] = useState(() => pendingAgentConsent() !== null);
     const needsVerification = searchParams.get("verify") === "true";
     const { status: resendStatus, secondsLeft, resend, disabled: resendDisabled } =
         useResendVerification(unverifiedEmail ?? "");
@@ -125,6 +128,15 @@ function LoginForm() {
                             tone="success"
                             title={t("EmailVerificationSentTitle")}
                             message={t("EmailVerificationSentMessage")}
+                            className="mt-4"
+                        />
+                    )}
+
+                    {agentAsking && (
+                        <FormNotice
+                            tone="info"
+                            title={t("AgentConsentSignInTitle")}
+                            message={t("AgentConsentSignInMessage")}
                             className="mt-4"
                         />
                     )}

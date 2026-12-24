@@ -9,6 +9,7 @@ import RunningTimerHub from "./focus/RunningTimerHub";
 import PomodoroOwner from "./focus/PomodoroOwner";
 import CalendarReminderHub from "./calendar/CalendarReminderHub";
 import QuickCaptureHub from "./ideas/QuickCaptureHub";
+import { AGENT_CONSENT_ROUTE, pendingAgentConsent } from "./connections/pendingAgentConsent";
 import { DesktopSpacerProvider } from "./shell/desktopSpacer";
 
 type Props = {
@@ -43,6 +44,11 @@ function ProtectedRoute({ authState }: Props) {
     const hasRuntimeToken = Boolean(axios.defaults.headers.common.Authorization);
     if (authState !== "authenticated" && !hasRuntimeToken) {
         return <Navigate to="/" replace />;
+    }
+    // An outside agent asked for access while nobody was signed in. Every sign-in lands here.
+    const agentConsent = pendingAgentConsent();
+    if (agentConsent !== null) {
+        return <Navigate to={`${AGENT_CONSENT_ROUTE}${agentConsent}`} replace />;
     }
     return (
         // The shell mounts ONCE for every authenticated route: sidebar on desktop,

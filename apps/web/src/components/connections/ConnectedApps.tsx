@@ -31,6 +31,7 @@ import Button from "../Button";
 import Modal from "../modals/Modal";
 import AiPrivacyNotice from "../agent/AiPrivacyNotice";
 import { Shimmer } from "../secondBrain/Block";
+import ConnectedAgents from "./ConnectedAgents";
 import {
     ensureConnections,
     refreshConnections,
@@ -486,7 +487,7 @@ type ConnectedAppsProps = {
  * allowed.
  *
  * beFree and Notion are further apps under Google, each drawn only when the server's answer
- * carries it.
+ * carries it. Under them sit the outside agents that work with this Beyou (`ConnectedAgents`).
  */
 export default function ConnectedApps({ note }: ConnectedAppsProps) {
     const { t, i18n } = useTranslation();
@@ -527,6 +528,7 @@ export default function ConnectedApps({ note }: ConnectedAppsProps) {
                 </p>
                 {befree && <BefreeApp befree={befree} />}
                 {notion && <NotionApp notion={notion} />}
+                <ConnectedAgents formatInstant={formatInstant} />
             </div>
         );
     }
@@ -766,6 +768,7 @@ export default function ConnectedApps({ note }: ConnectedAppsProps) {
 
             {befree && <BefreeApp befree={befree} />}
             {notion && <NotionApp notion={notion} />}
+            <ConnectedAgents formatInstant={formatInstant} />
 
             <AiPrivacyNotice
                 messageKey={connectionsPrivacyNoticeKey(Boolean(befree?.connected), Boolean(notion?.connected))}
