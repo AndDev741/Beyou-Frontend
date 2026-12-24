@@ -24,6 +24,7 @@ import AiPrivacyNotice from '../ui/agent/AiPrivacyNotice';
 import { openAgentPanelAt } from '../ui/agent/agentPanelBus';
 import Button from '../ui/Button';
 import IconTile from '../ui/IconTile';
+import ConnectedAgents from './ConnectedAgents';
 import {
   changeProactive,
   changeSourceLevel,
@@ -477,6 +478,8 @@ export default function ConnectedApps({ secondBrainNote = false, onLeaving, test
               </Text>
             </View>
           ) : null}
+
+          <ConnectedAgents />
 
           {!unavailable || befree?.connected || notion?.connected ? (
             <AiPrivacyNotice

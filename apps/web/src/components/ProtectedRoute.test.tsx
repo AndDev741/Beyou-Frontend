@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ReactElement } from "react";
 import { act, fireEvent, screen } from "@testing-library/react";
-import { Link, Route, Routes } from "react-router-dom";
+import { Link, Route, Routes, useLocation } from "react-router-dom";
 import { describe, expect, test, vi } from "vitest";
 import { renderWithProviders } from "../test/test-utils";
 
@@ -17,6 +17,12 @@ vi.mock("../services/axiosConfig", () => ({
 }));
 
 import ProtectedRoute from "./ProtectedRoute";
+import { AGENT_CONSENT_ROUTE, forgetAgentConsent, rememberAgentConsent } from "./connections/pendingAgentConsent";
+
+function Address() {
+    const { pathname, search } = useLocation();
+    return <p data-testid="address">{pathname + search}</p>;
+}
 
 describe("ProtectedRoute", () => {
     /**
@@ -66,5 +72,21 @@ describe("ProtectedRoute", () => {
         expect(await screen.findByText("page-b")).toBeVisible();
         expect(screen.queryByTestId("page-fallback")).not.toBeInTheDocument();
         expect(screen.getByTestId("shell-agent")).toBeVisible();
+    });
+
+    // Every sign-in ends on /dashboard, so this is where an agent's waiting request is taken up.
+    test("a request from an outside agent that waited for the sign-in goes back to its page", () => {
+        rememberAgentConsent("?client_id=beyou_x");
+        renderWithProviders(
+            <Routes>
+                <Route path={AGENT_CONSENT_ROUTE} element={<Address />} />
+                <Route element={<ProtectedRoute authState="unauthenticated" />}>
+                    <Route path="/dashboard" element={<p>dashboard</p>} />
+                </Route>
+            </Routes>,
+            { route: "/dashboard" }
+        );
+        expect(screen.getByTestId("address")).toHaveTextContent("/oauth/authorize?client_id=beyou_x");
+        forgetAgentConsent();
     });
 });

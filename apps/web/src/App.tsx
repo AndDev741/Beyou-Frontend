@@ -5,6 +5,7 @@ import { ToastContainer } from "react-toastify";
 import ErrorBoundary from "./components/ErrorBoundary";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AssistantRedirect, { ASSISTANT_ROUTE } from "./components/agent/assistantRoute";
+import { AGENT_CONSENT_ROUTE } from "./components/connections/pendingAgentConsent";
 import { useSilentRefresh } from "./hooks/useSilentRefresh";
 import CelebrationOverlay from "./components/celebration/CelebrationOverlay";
 import { ToastCloseButton, ToastTypeIcon } from "./lib/notify";
@@ -20,6 +21,7 @@ const ForgotPassword = lazy(() => import("./pages/authentication/forgot/forgot")
 const ResetPassword = lazy(() => import("./pages/authentication/reset/reset"));
 const VerifyEmail = lazy(() => import("./pages/authentication/verify/verify"));
 const Unsubscribe = lazy(() => import("./pages/notification/unsubscribe"));
+const AgentConsent = lazy(() => import("./pages/agentConsent/AgentConsent"));
 const Dashboard = lazy(() => import("./pages/dashboard/dashboard"));
 const Categories = lazy(() => import("./pages/categories/categories"));
 const Habits = lazy(() => import("./pages/habits/habits"));
@@ -78,6 +80,9 @@ function AppContent() {
           {/* Public on purpose: an unsubscribe link has to work for somebody who is not
               signed in, which is most of the population these mails go to. */}
           <Route path="/unsubscribe" element={<Unsubscribe />} />
+          {/* An outside agent (Claude, ChatGPT) asking for access. Outside the shell, and it does
+              its own signed-in check, because it has to keep the request across the sign-in. */}
+          <Route path={AGENT_CONSENT_ROUTE} element={<AgentConsent authState={authState} />} />
           <Route element={<ProtectedRoute authState={authState} />}>
             {/* An address and no page: lands on the dashboard with the assistant's panel open
                 in full screen (components/agent/assistantRoute.tsx). */}
