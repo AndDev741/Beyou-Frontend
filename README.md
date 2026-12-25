@@ -239,6 +239,7 @@ Per-workspace scripts are available too, e.g.:
 npm --workspace @beyou/web run build         # production web build
 npm --workspace @beyou/web run test:watch    # watch-mode web tests
 npm --workspace @beyou/contracts run check   # backend contract drift gate
+npm --workspace @beyou/contracts run refresh # copy the backend's openapi.json here, regenerate types
 ```
 
 ## How the apps share code
@@ -261,6 +262,7 @@ npm --workspace @beyou/contracts run check   # backend contract drift gate
 `@beyou/api` exposes `setHttpClient()`; each app registers its adapter at startup, so repository code
 (`getHabits`, `createGoal`, `checkItem`, …) stays identical across platforms. The backend wire contract
 is generated into `@beyou/contracts` from OpenAPI and verified by `npm --workspace @beyou/contracts run check`.
+CI also compares the spec with the backend's own copy, so a route or DTO that changed there fails the pull request here.
 
 ## Testing & CI
 

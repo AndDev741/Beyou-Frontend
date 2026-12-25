@@ -20,6 +20,43 @@ import type {
     CalendarTask,
     CalendarTaskInput,
 } from "@beyou/types/calendar/calendar";
+import type { CheckDay, CheckHistory } from "@beyou/types/checkday/checkHistory";
+import type {
+    AgentHome,
+    AgentPassResult,
+    AgentProactive,
+    Approval,
+    Approvals,
+    BefreeConnection,
+    ConnectedAgent,
+    ConnectedAgents,
+    Connections,
+    ConnectionSourceState,
+    GoogleConnection,
+    NotionConnection,
+} from "@beyou/types/connections/connections";
+import type {
+    BlockPatch,
+    BlockProgress,
+    BlockRequest,
+    CycleConfigRequest,
+    CycleDay,
+    CycleTopic,
+    LapSummary,
+    PlanRequest,
+    PlanResponse,
+    SessionRequest,
+    SessionResponse,
+    StudyBlock,
+    StudyCycle,
+    StudyCycleSummary,
+    StudyHistory,
+    StudyHistoryDay,
+    StudyToday,
+    StudyTodayCycle,
+    TodayEntry,
+} from "@beyou/types/notebook/studyCycle";
+import type { XpHistory, XpOwnerSeries } from "@beyou/types/xp/xpHistory";
 import type { DiagramLink, DiagramNode, DiagramResult, DiagramSpec } from "@beyou/types/notebook/diagram";
 import type { BookFileUrl, BookHighlight, BookSearchHit, NormRect, PassageRef } from "@beyou/types/notebook/book";
 import type { FocusCycle, FocusDay, FocusMicroTask } from "@beyou/types/focus/focus";
@@ -111,7 +148,7 @@ import type {
 /**
  * Compile-time checks that the hand-written client types still match the API contract.
  *
- * The briefing, calendar, focus, mood and notebook types in @beyou/types are written by hand for readable
+ * The briefing, calendar, connections, focus, mood, notebook and history types in @beyou/types are written by hand for readable
  * names and narrow unions, and nothing tied them to the generated contract: a backend rename
  * passed every typecheck and turned into `undefined` on screen. Each line below says "every field
  * the client reads exists on the DTO the server sends". It checks names, not optionality, because
@@ -251,4 +288,42 @@ export type ContractChecks = [
     Matches<FieldsMissingFromWire<RoadmapDraftSummary, Schemas["RoadmapDraftSummaryDTO"]>>,
     Matches<FieldsMissingFromWire<DraftChoice, Schemas["DraftChoiceDTO"]>>,
     Matches<FieldsMissingFromWire<SuggestedNode, Schemas["SuggestedNodeDTO"]>>,
+    // Study cycles
+    Matches<FieldsMissingFromWire<CycleConfigRequest, Schemas["CycleConfigRequestDTO"]>>,
+    Matches<FieldsMissingFromWire<CycleDay, Schemas["CycleDayDTO"]>>,
+    Matches<FieldsMissingFromWire<CycleTopic, Schemas["CycleTopicDTO"]>>,
+    Matches<FieldsMissingFromWire<PlanRequest, Schemas["PlanRequestDTO"]>>,
+    Matches<FieldsMissingFromWire<PlanResponse, Schemas["PlanResponseDTO"]>>,
+    Matches<FieldsMissingFromWire<BlockProgress, Schemas["BlockProgressDTO"]>>,
+    Matches<FieldsMissingFromWire<StudyBlock, Schemas["StudyBlockDTO"]>>,
+    Matches<FieldsMissingFromWire<LapSummary, Schemas["LapSummaryDTO"]>>,
+    Matches<FieldsMissingFromWire<StudyCycle, Schemas["StudyCycleDTO"]>>,
+    Matches<FieldsMissingFromWire<StudyCycleSummary, Schemas["StudyCycleSummaryDTO"]>>,
+    Matches<FieldsMissingFromWire<TodayEntry, Schemas["TodayEntryDTO"]>>,
+    Matches<FieldsMissingFromWire<StudyTodayCycle, Schemas["StudyTodayCycleDTO"]>>,
+    Matches<FieldsMissingFromWire<StudyToday, Schemas["StudyTodayDTO"]>>,
+    Matches<FieldsMissingFromWire<BlockRequest, Schemas["BlockRequestDTO"]>>,
+    Matches<FieldsMissingFromWire<BlockPatch, Schemas["BlockPatchDTO"]>>,
+    Matches<FieldsMissingFromWire<SessionRequest, Schemas["SessionRequestDTO"]>>,
+    Matches<FieldsMissingFromWire<SessionResponse, Schemas["SessionResponseDTO"]>>,
+    Matches<FieldsMissingFromWire<StudyHistoryDay, Schemas["StudyHistoryDay"]>>,
+    Matches<FieldsMissingFromWire<StudyHistory, Schemas["StudyHistoryDTO"]>>,
+    // Connected apps and the assistant's inbox
+    Matches<FieldsMissingFromWire<Connections, Schemas["ConnectionsDTO"]>>,
+    Matches<FieldsMissingFromWire<GoogleConnection, Schemas["Google"]>>,
+    Matches<FieldsMissingFromWire<ConnectionSourceState, Schemas["Source"]>>,
+    Matches<FieldsMissingFromWire<BefreeConnection, Schemas["Befree"]>>,
+    Matches<FieldsMissingFromWire<NotionConnection, Schemas["Notion"]>>,
+    Matches<FieldsMissingFromWire<Approval, Schemas["ApprovalDTO"]>>,
+    Matches<FieldsMissingFromWire<Approvals, Schemas["ApprovalsDTO"]>>,
+    Matches<FieldsMissingFromWire<AgentHome, Schemas["AgentHomeDTO"]>>,
+    Matches<FieldsMissingFromWire<AgentProactive, Schemas["Proactive"]>>,
+    Matches<FieldsMissingFromWire<AgentPassResult, Schemas["AgentPassResultDTO"]>>,
+    Matches<FieldsMissingFromWire<ConnectedAgent, Schemas["Agent"]>>,
+    Matches<FieldsMissingFromWire<ConnectedAgents, Schemas["Agents"]>>,
+    // Check and XP history
+    Matches<FieldsMissingFromWire<CheckDay, Schemas["CheckDay"]>>,
+    Matches<FieldsMissingFromWire<CheckHistory, Schemas["CheckDayResponseDTO"]>>,
+    Matches<FieldsMissingFromWire<XpOwnerSeries, Schemas["OwnerSeries"]>>,
+    Matches<FieldsMissingFromWire<XpHistory, Schemas["XpHistoryResponseDTO"]>>,
 ];

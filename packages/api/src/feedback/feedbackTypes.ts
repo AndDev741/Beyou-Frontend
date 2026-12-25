@@ -3,22 +3,22 @@ import type { ApiErrorPayload } from "../apiError";
 
 // Wire shapes come straight from the generated OpenAPI contract so a backend
 // rename fails the typecheck instead of silently breaking at runtime.
-export type FeedbackContext = Schemas["FeedbackContext"];
-export type FeedbackCategory = Schemas["CreateFeedbackRequest"]["category"];
-export type CreateFeedbackRequest = Schemas["CreateFeedbackRequest"];
-export type FeedbackResponse = Schemas["FeedbackResponse"];
-export type FeedbackAttachment = Schemas["FeedbackAttachment"];
+export type FeedbackContext = Schemas["FeedbackContextDTO"];
+export type FeedbackCategory = Schemas["CreateFeedbackRequestDTO"]["category"];
+export type CreateFeedbackRequest = Schemas["CreateFeedbackRequestDTO"];
+export type FeedbackResponse = Schemas["FeedbackResponseDTO"];
+export type FeedbackAttachment = Schemas["FeedbackAttachmentDTO"];
 
 // --- Admin triage wire shapes (ROLE_ADMIN-gated endpoints) -------------------
 // `status` exists only on these shapes: it is internal triage state and never
 // travels back to the submitter (see FeedbackResponse, which has no status).
-export type FeedbackStatus = Schemas["UpdateFeedbackStatusRequest"]["status"];
-export type FeedbackSubmitter = Schemas["FeedbackSubmitter"];
-export type FeedbackReply = Schemas["FeedbackReply"];
-export type FeedbackAdminItem = Schemas["FeedbackAdminItem"];
-export type FeedbackAdminDetail = Schemas["FeedbackAdminDetail"];
-export type FeedbackAdminPage = Schemas["FeedbackAdminPage"];
-export type FeedbackCounts = Schemas["FeedbackCounts"];
+export type FeedbackStatus = Schemas["UpdateFeedbackStatusRequestDTO"]["status"];
+export type FeedbackSubmitter = Schemas["FeedbackSubmitterDTO"];
+export type FeedbackReply = Schemas["FeedbackReplyDTO"];
+export type FeedbackAdminItem = Schemas["FeedbackAdminItemDTO"];
+export type FeedbackAdminDetail = Schemas["FeedbackAdminDetailDTO"];
+export type FeedbackAdminPage = Schemas["FeedbackAdminPageDTO"];
+export type FeedbackCounts = Schemas["FeedbackStatusCountsDTO"];
 
 /** Every field optional: an omitted filter means "do not filter on it". */
 export type ListFeedbackAdminItemsQuery = {

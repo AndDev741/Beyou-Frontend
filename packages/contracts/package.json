@@ -7,6 +7,8 @@
   "scripts": {
     "generate": "openapi-typescript openapi.json -o src/schema.d.ts",
     "check": "openapi-typescript openapi.json -o /tmp/beyou-contracts-check.d.ts && diff src/schema.d.ts /tmp/beyou-contracts-check.d.ts",
+    "refresh": "node scripts/backend-spec.mjs refresh",
+    "compare": "node scripts/backend-spec.mjs compare",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

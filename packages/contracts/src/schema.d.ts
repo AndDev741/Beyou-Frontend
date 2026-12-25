@@ -4,15 +4,15 @@
  */
 
 export interface paths {
-    "/user": {
+    "/agent/approvals": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["getProfile"];
-        put: operations["editUser"];
+        get: operations["list_3"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -20,87 +20,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/task": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getTasks"];
-        put: operations["editTask"];
-        post: operations["createTask"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/schedule": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getAllSchedules"];
-        put: operations["updateSchedule"];
-        post: operations["createSchedule"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/routine/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getDiaryRoutineById"];
-        put: operations["updateDiaryRoutine"];
-        post?: never;
-        delete: operations["deleteDiaryRoutine"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/habit": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getHabits"];
-        put: operations["editHabit"];
-        post: operations["createHabit"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/goal": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getGoals"];
-        put: operations["editGoal"];
-        post: operations["createGoal"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/goal/increase": {
+    "/agent/approvals/{id}/approve": {
         parameters: {
             query?: never;
             header?: never;
@@ -108,15 +28,15 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["increaseCurrentValue"];
-        post?: never;
+        put?: never;
+        post: operations["approve"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/goal/decrease": {
+    "/agent/approvals/{id}/reject": {
         parameters: {
             query?: never;
             header?: never;
@@ -124,7 +44,23 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["decreaseCurrentValue"];
+        put?: never;
+        post: operations["reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agent/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["home_1"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -132,7 +68,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/goal/archive": {
+    "/agent/home/seen": {
         parameters: {
             query?: never;
             header?: never;
@@ -140,7 +76,23 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["setArchived"];
+        put?: never;
+        post: operations["seen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/agent/proactive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setProactive"];
         post?: never;
         delete?: never;
         options?: never;
@@ -148,7 +100,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/goal/complete": {
+    "/agent/proactive/run": {
         parameters: {
             query?: never;
             header?: never;
@@ -156,7 +108,439 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["setAsComplete"];
+        put?: never;
+        post: operations["run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/agent/chats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getChats"];
+        put?: never;
+        post: operations["createChat"];
+        delete: operations["deleteAllChats"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/agent/chats/{chatId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["renameChat"];
+        post?: never;
+        delete: operations["deleteChat"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/agent/chats/{chatId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMessages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ai/agent/chats/{chatId}/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["streamMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/apple/mobile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["appleMobileAuth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/forgot-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["forgotPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["googleAuth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/google/mobile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["googleMobileAuth"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["doLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/oidc/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["oidcProviders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/oidc/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["oidcLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/oidc/{provider}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["oidcLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/oidc/{provider}/mobile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["oidcLoginMobile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["refreshAccess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["doRegister"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/resend-verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resendVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/reset-password/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["validateResetPasswordToken"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["verifyAuthentication"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/verify-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["verifyEmail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendar/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["create_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendar/tasks/upcoming": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["upcoming"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendar/tasks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["update_1"];
+        post?: never;
+        delete: operations["delete_3"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendar/tasks/{id}/ack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["acknowledge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/calendar/tasks/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["toggleComplete"];
         post?: never;
         delete?: never;
         options?: never;
@@ -180,23 +564,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/routine": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getAllDiaryRoutines"];
-        put?: never;
-        post: operations["createDiaryRoutine"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/routine/snapshot/skip": {
+    "/category/{categoryId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -205,14 +573,78 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["skipSnapshotItem"];
+        post?: never;
+        delete: operations["deleteCategory"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/check-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getCheckHistory"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/routine/snapshot/check": {
+    "/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connections/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["agents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connections/agents/authorize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["consent"];
+        put?: never;
+        post: operations["decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connections/agents/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -221,14 +653,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["checkSnapshotItem"];
-        delete?: never;
+        post?: never;
+        delete: operations["disconnect_1"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/routine/skip": {
+    "/connections/befree": {
         parameters: {
             query?: never;
             header?: never;
@@ -237,14 +669,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["skipItem"];
-        delete?: never;
+        post?: never;
+        delete: operations["disconnectBefree"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/routine/check": {
+    "/connections/befree/complete": {
         parameters: {
             query?: never;
             header?: never;
@@ -253,14 +685,30 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["checkItem"];
+        post: operations["completeBefree"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/docs/admin/import/projects": {
+    "/connections/befree/level": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setBefreeLevel"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connections/befree/start": {
         parameters: {
             query?: never;
             header?: never;
@@ -269,14 +717,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["importProjects"];
+        post: operations["startBefree"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/docs/admin/import/blog": {
+    "/connections/google": {
         parameters: {
             query?: never;
             header?: never;
@@ -285,14 +733,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["importBlog"];
-        delete?: never;
+        post?: never;
+        delete: operations["disconnect"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/docs/admin/import/architecture": {
+    "/connections/google/complete": {
         parameters: {
             query?: never;
             header?: never;
@@ -301,7 +749,151 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["importArchitecture"];
+        post: operations["complete_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connections/google/sources/{source}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setLevel_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connections/google/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connections/notion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["disconnectNotion"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connections/notion/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["completeNotion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connections/notion/level": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setNotionLevel"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/connections/notion/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["startNotion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/daily-briefing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getBriefing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/daily-briefing/narrative": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getNarrative"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/daily-briefing/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["markSeen"];
         delete?: never;
         options?: never;
         head?: never;
@@ -324,7 +916,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/reset-password": {
+    "/docs/admin/import/architecture": {
         parameters: {
             query?: never;
             header?: never;
@@ -333,14 +925,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["resetPassword"];
+        post: operations["importArchitecture"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/auth/register": {
+    "/docs/admin/import/blog": {
         parameters: {
             query?: never;
             header?: never;
@@ -349,14 +941,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["doRegister"];
+        post: operations["importBlog"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/auth/refresh": {
+    "/docs/admin/import/projects": {
         parameters: {
             query?: never;
             header?: never;
@@ -365,69 +957,21 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["refreshAccess"];
+        post: operations["importProjects"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/auth/logout": {
+    "/docs/api/controllers": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
-        post: operations["logout"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/login": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["doLogin"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/forgot-password": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["forgotPassword"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/user/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["exportUserData"];
+        get: operations["getControllers"];
         put?: never;
         post?: never;
         delete?: never;
@@ -436,126 +980,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/routine/{routineId}/snapshots": {
+    "/docs/api/controllers/{key}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["getSnapshotDatesForMonth"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/routine/{routineId}/snapshot": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getSnapshot"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/routine/today": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getTodayRoutineScheduled"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/docs/search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["search"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/docs/projects/topics": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getTopics"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/docs/projects/topics/{key}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getTopic"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/docs/blog/topics": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getTopics_1"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/docs/blog/topics/{key}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getTopic_1"];
+        get: operations["getController"];
         put?: never;
         post?: never;
         delete?: never;
@@ -596,14 +1028,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/docs/api/controllers": {
+    "/docs/blog/topics": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["getControllers"];
+        get: operations["getTopics_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -612,14 +1044,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/docs/api/controllers/{key}": {
+    "/docs/blog/topics/{key}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["getController"];
+        get: operations["getTopic_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -628,14 +1060,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/verify": {
+    "/docs/projects/topics": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["verifyAuthentication"];
+        get: operations["getTopics"];
         put?: never;
         post?: never;
         delete?: never;
@@ -644,34 +1076,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/resend-verification": {
+    "/docs/projects/topics/{key}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
-        /**
-         * Send another email-verification link
-         * @description Answers 200 for every outcome: the address is unknown, it is already verified, it is still inside its cooldown, or a mail is genuinely on its way. Telling those apart would let a caller ask this endpoint which addresses hold an account, so the body never says which happened and a client can only ever promise the inbox, never the account. Issuing a new token invalidates the previous one, so a single inbox never holds two live links. Public and unauthenticated: it shares the per-address auth rate-limit bucket with login and register, and the account carries a 60-second cooldown of its own on top of that.
-         */
-        post: operations["resendVerification"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/verify-email": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["verifyEmail"];
+        get: operations["getTopic"];
         put?: never;
         post?: never;
         delete?: never;
@@ -680,113 +1092,17 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/reset-password/validate": {
+    "/docs/search": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["validateResetPasswordToken"];
+        get: operations["search_2"];
         put?: never;
         post?: never;
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/google": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["googleAuth"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/task/{taskId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["deleteTask"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/schedule/{scheduleId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["deleteSchedule"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/habit/{habitId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["deleteHabit"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/goal/{goalId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["deleteGoal"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/category/{categoryId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["deleteCategory"];
         options?: never;
         head?: never;
         patch?: never;
@@ -801,64 +1117,21 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Submit user feedback
-         * @description Authenticated. Rate limited to 10 submissions per hour per user; over
-         *     budget the request is rejected with 429 and a Retry-After header.
-         *     The response deliberately omits `status` — triage state is internal.
-         */
-        post: operations["createFeedback"];
+        post: operations["submitFeedback"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/feedback/{feedbackId}/attachments": {
+    "/feedback/admin/counts": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
-        /**
-         * Attach one image to a feedback submission
-         * @description Authenticated, owner only. One image per request, sent as
-         *     `multipart/form-data` in a part named `file`. Accepted upload types are
-         *     `image/jpeg`, `image/png`, `image/webp` and `image/gif`. Ceilings:
-         *     5 MB, 25 MP pre-decode, and 5 attachments per submission. Stored images
-         *     are always re-encoded to JPEG and capped at 1920 px on the longest edge,
-         *     so the returned `contentType` is always `image/jpeg` and
-         *     `width`/`height` are the stored, post-downscale dimensions.
-         *
-         *     Error keys: `FEEDBACK_ATTACHMENT_NO_FILE`,
-         *     `FEEDBACK_ATTACHMENT_INVALID_TYPE`, `FEEDBACK_ATTACHMENT_TOO_LARGE`,
-         *     `FEEDBACK_ATTACHMENT_CORRUPT`, `FEEDBACK_ATTACHMENT_STORE_FAILED`,
-         *     `FEEDBACK_ATTACHMENT_LIMIT_REACHED`, `FEEDBACK_ATTACHMENT_NOT_FOUND`,
-         *     `FEEDBACK_NOT_OWNED`, `FEEDBACK_NOT_FOUND`.
-         */
-        post: operations["uploadFeedbackAttachment"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/feedback/{feedbackId}/attachments/{attachmentId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Download a stored attachment
-         * @description Authenticated. Readable by the feedback owner or by an admin. The body
-         *     is the raw stored JPEG.
-         */
-        get: operations["getFeedbackAttachment"];
+        get: operations["countSubmissions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -874,33 +1147,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * List feedback for triage
-         * @description ROLE_ADMIN only. Filters are AND-ed; results are sorted by `createdAt`
-         *     descending. Totals describe the filtered set. Rows carry no attachment
-         *     or reply counts — fetch the detail endpoint for those.
-         */
-        get: operations["getFeedbackItems"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/feedback/admin/counts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Unfiltered triage counters
-         * @description ROLE_ADMIN only. Takes no parameters and ignores any filter.
-         */
-        get: operations["getFeedbackCounts"];
+        get: operations["listSubmissions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -916,33 +1163,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Full feedback detail
-         * @description ROLE_ADMIN only. Attachments and replies are both ordered oldest first.
-         *     An unknown id returns 400 with `errorKey` `FEEDBACK_NOT_FOUND`.
-         */
-        get: operations["getFeedbackItem"];
+        get: operations["getSubmission"];
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/feedback/admin/items/{feedbackId}/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /**
-         * Move a feedback item through triage
-         * @description ROLE_ADMIN only. Sends no notification to the submitter.
-         */
-        put: operations["updateFeedbackStatus"];
         post?: never;
         delete?: never;
         options?: never;
@@ -959,28 +1181,22 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Reply to a feedback item
-         * @description ROLE_ADMIN only. The author is always the authenticated admin — it is
-         *     never read from the request body. A storage failure returns 400 with
-         *     `errorKey` `FEEDBACK_REPLY_FAILED`.
-         */
-        post: operations["createFeedbackReply"];
+        post: operations["reply"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/notification/preferences": {
+    "/feedback/admin/items/{feedbackId}/status": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["getPreferences"];
-        put: operations["updatePreferences"];
+        get?: never;
+        put: operations["updateStatus"];
         post?: never;
         delete?: never;
         options?: never;
@@ -988,7 +1204,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/notification/unsubscribe": {
+    "/feedback/{feedbackId}/attachments": {
         parameters: {
             query?: never;
             header?: never;
@@ -997,11 +1213,23 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Disable engagement emails for the holder of an unsubscribe token
-         * @description Public: no session required, because the whole point of an unsubscribe link is that it works for someone who cannot sign in. The token in the body is the entire proof of ownership. Rate limited per address. Idempotent — unsubscribing twice reports the same success. A token matching no account is refused with 400 and `errorKey` INVALID_REQUEST.
-         */
-        post: operations["unsubscribe"];
+        post: operations["addAttachment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/feedback/{feedbackId}/attachments/{attachmentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["serveAttachment"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1056,23 +1284,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/focus/micro-tasks/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/focus/micro-tasks/{id}/toggle": {
+    "/focus/micro-tasks/reorder": {
         parameters: {
             query?: never;
             header?: never;
@@ -1085,7 +1297,23 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["toggle"];
+        patch: operations["reorder"];
+        trace?: never;
+    };
+    "/focus/micro-tasks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["delete_7"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/focus/micro-tasks/{id}/pin": {
@@ -1104,7 +1332,7 @@ export interface paths {
         patch: operations["pin"];
         trace?: never;
     };
-    "/focus/micro-tasks/reorder": {
+    "/focus/micro-tasks/{id}/toggle": {
         parameters: {
             query?: never;
             header?: never;
@@ -1117,19 +1345,34 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["reorder"];
+        patch: operations["toggle"];
         trace?: never;
     };
-    "/auth/oidc/providers": {
+    "/goal": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** @description The federated sign-in providers this deployment offers. Public, and an empty list is the normal answer when none is configured. */
-        get: operations["oidcProviders"];
-        put?: never;
+        get: operations["getGoals"];
+        put: operations["editGoal"];
+        post: operations["createGoal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/goal/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setArchived"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1137,7 +1380,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/oidc/{provider}": {
+    "/goal/complete": {
         parameters: {
             query?: never;
             header?: never;
@@ -1145,16 +1388,15 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
-        /** @description Federated sign-in. The client sends the verified ID token, not the authorization code: the code_verifier never leaves the device that generated it. 403 FEDERATED_LINK_REQUIRED means the identity verified but may not enter on its own. */
-        post: operations["oidcLogin"];
+        put: operations["setAsComplete"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/auth/oidc/{provider}/mobile": {
+    "/goal/decrease": {
         parameters: {
             query?: never;
             header?: never;
@@ -1162,16 +1404,31 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
-        /** @description As above, on the mobile contract: X-Access-Token header and refreshToken in the body. */
-        post: operations["oidcLoginMobile"];
+        put: operations["decreaseCurrentValue"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/auth/oidc/{provider}/link": {
+    "/goal/increase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["increaseCurrentValue"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/goal/{goalId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1180,9 +1437,56 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Attaches a federated identity to the account making the request. AUTHENTICATED, and the only way an identity reaches an account that already exists. */
-        post: operations["oidcLink"];
+        post?: never;
+        delete: operations["deleteGoal"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/habit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getHabits"];
+        put: operations["editHabit"];
+        post: operations["createHabit"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/habit/{habitId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteHabit"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mcp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["noStream"];
+        put?: never;
+        post: operations["message"];
+        delete: operations["noStream_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1214,45 +1518,13 @@ export interface paths {
         get?: never;
         put: operations["upsert"];
         post?: never;
-        delete: operations["delete"];
+        delete: operations["delete_2"];
         options?: never;
         head?: never;
         patch: operations["setLevel"];
         trace?: never;
     };
-    "/daily-briefing": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getBriefing"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/daily-briefing/narrative": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getNarrative"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/daily-briefing/seen": {
+    "/notebook/ai/drafts": {
         parameters: {
             query?: never;
             header?: never;
@@ -1261,14 +1533,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["markSeen"];
+        post: operations["startDraft"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/notebook/topics/{topicId}/links": {
+    "/notebook/ai/drafts/{draftId}/redraft": {
         parameters: {
             query?: never;
             header?: never;
@@ -1276,15 +1548,15 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["setLinks"];
-        post?: never;
+        put?: never;
+        post: operations["redraft"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/notebook/topics/{topicId}/archive": {
+    "/notebook/ai/pages/{pageId}/cards": {
         parameters: {
             query?: never;
             header?: never;
@@ -1292,15 +1564,15 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["archiveTopic"];
-        post?: never;
+        put?: never;
+        post: operations["cards"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/notebook/pages/{pageId}/status": {
+    "/notebook/ai/pages/{pageId}/chat": {
         parameters: {
             query?: never;
             header?: never;
@@ -1308,15 +1580,15 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["setStatus"];
-        post?: never;
+        put?: never;
+        post: operations["chat"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/notebook/pages/{pageId}/content": {
+    "/notebook/ai/pages/{pageId}/diagram": {
         parameters: {
             query?: never;
             header?: never;
@@ -1324,8 +1596,536 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["saveContent"];
+        put?: never;
+        post: operations["diagram"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/ai/pages/{pageId}/discover-sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["discoverSources"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/ai/pages/{pageId}/explain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["explain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/ai/pages/{pageId}/outputs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["generate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/ai/pages/{pageId}/suggest-nodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["suggestNodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/board/edges/{edgeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
         post?: never;
+        delete: operations["deleteEdge"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/board/nodes/{nodeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteNode"];
+        options?: never;
+        head?: never;
+        patch: operations["updateNode"];
+        trace?: never;
+    };
+    "/notebook/book-files/{sourceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["file"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/cards/due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["due"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/cards/{cardId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["delete_6"];
+        options?: never;
+        head?: never;
+        patch: operations["update_4"];
+        trace?: never;
+    };
+    "/notebook/cards/{cardId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/cycles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_1"];
+        put?: never;
+        post: operations["create_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/cycles/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["plan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/cycles/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["today"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/cycles/{cycleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get"];
+        put: operations["update"];
+        post?: never;
+        delete: operations["delete_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/cycles/{cycleId}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["archive_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/cycles/{cycleId}/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["replaceBlocks"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/cycles/{cycleId}/blocks/{blockId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["patchBlock"];
+        trace?: never;
+    };
+    "/notebook/cycles/{cycleId}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["history_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["drafts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/drafts/{draftId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["draft"];
+        put?: never;
+        post?: never;
+        delete: operations["deleteDraft"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/drafts/{draftId}/choices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveDraftChoices"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/highlights/{highlightId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteHighlight"];
+        options?: never;
+        head?: never;
+        patch: operations["updateHighlight"];
+        trace?: never;
+    };
+    "/notebook/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["home"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/outputs/{outputId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["output"];
+        put?: never;
+        post?: never;
+        delete: operations["deleteOutput"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/outputs/{outputId}/quiz-result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["grade"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createPage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/pages/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["search_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/pages/{pageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["page"];
+        put?: never;
+        post?: never;
+        delete: operations["delete_5"];
+        options?: never;
+        head?: never;
+        patch: operations["update_3"];
+        trace?: never;
+    };
+    "/notebook/pages/{pageId}/append": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["append"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/pages/{pageId}/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["board"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/pages/{pageId}/board/edges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addEdge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/pages/{pageId}/board/layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["layout"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/pages/{pageId}/board/nodes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addNode"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1348,7 +2148,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/notebook/pages/{pageId}/board/layout": {
+    "/notebook/pages/{pageId}/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list"];
+        put?: never;
+        post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/pages/{pageId}/content": {
         parameters: {
             query?: never;
             header?: never;
@@ -1356,7 +2172,311 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["layout"];
+        put: operations["saveContent"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/pages/{pageId}/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/pages/{pageId}/sources/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/pages/{pageId}/sources/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addPdf"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/pages/{pageId}/sources/text": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addText"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/pages/{pageId}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/pages/{pageId}/study": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["study"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/pages/{pageId}/study/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["clearChat"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/pages/{pageId}/study/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveSetup"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/reviews/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["finish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["logSession"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/sessions/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/sources/{sourceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["delete_4"];
+        options?: never;
+        head?: never;
+        patch: operations["update_2"];
+        trace?: never;
+    };
+    "/notebook/sources/{sourceId}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["complete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/sources/{sourceId}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["attach"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/sources/{sourceId}/file-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fileUrl"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/sources/{sourceId}/highlights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["highlights"];
+        put?: never;
+        post: operations["createHighlight"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/sources/{sourceId}/passages/{chunkId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["passage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/sources/{sourceId}/reading": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveReading"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notebook/sources/{sourceId}/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["search"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1396,7 +2516,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/notebook/reviews/finish": {
+    "/notebook/topics/{topicId}/archive": {
         parameters: {
             query?: never;
             header?: never;
@@ -1404,287 +2524,15 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
-        post: operations["finish"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/pages": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["createPage"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/pages/{pageId}/sources/text": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["addText"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/pages/{pageId}/sources/pdf": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["addPdf"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/pages/{pageId}/sources/link": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["addLink"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/pages/{pageId}/cards": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["list"];
-        put?: never;
-        post: operations["create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/pages/{pageId}/board/nodes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["addNode"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/pages/{pageId}/board/edges": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["addEdge"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/pages/{pageId}/append": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["append"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/outputs/{outputId}/quiz-result": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["grade"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/cards/{cardId}/review": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["review"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/ai/pages/{pageId}/suggest-nodes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["suggestNodes"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/ai/pages/{pageId}/outputs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["generate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/ai/pages/{pageId}/explain": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["explain"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/ai/pages/{pageId}/chat": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["chat"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/ai/pages/{pageId}/cards": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["cards"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/sources/{sourceId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
+        put: operations["archiveTopic"];
         post?: never;
-        delete: operations["delete_1"];
+        delete?: never;
         options?: never;
         head?: never;
-        patch: operations["update"];
+        patch?: never;
         trace?: never;
     };
-    "/notebook/pages/{pageId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["page"];
-        put?: never;
-        post?: never;
-        delete: operations["delete_2"];
-        options?: never;
-        head?: never;
-        patch: operations["update_1"];
-        trace?: never;
-    };
-    "/notebook/cards/{cardId}": {
+    "/notebook/topics/{topicId}/links": {
         parameters: {
             query?: never;
             header?: never;
@@ -1692,28 +2540,12 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        put: operations["setLinks"];
         post?: never;
-        delete: operations["delete_3"];
+        delete?: never;
         options?: never;
         head?: never;
-        patch: operations["update_2"];
-        trace?: never;
-    };
-    "/notebook/board/nodes/{nodeId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["deleteNode"];
-        options?: never;
-        head?: never;
-        patch: operations["updateNode"];
+        patch?: never;
         trace?: never;
     };
     "/notebook/topics/{topicId}/tree": {
@@ -1732,14 +2564,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/notebook/sources/{sourceId}/passages/{chunkId}": {
+    "/notification/preferences": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["passage"];
+        get: operations["getPreferences"];
+        put: operations["updatePreferences"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notification/push": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["status"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1748,15 +2596,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/notebook/pages/{pageId}/study": {
+    "/notification/push/device": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["study"];
-        put?: never;
+        get?: never;
+        put: operations["register"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1764,103 +2612,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/notebook/pages/{pageId}/sources": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["list_1"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/pages/{pageId}/board": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["board"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/pages/search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["search"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/outputs/{outputId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["output"];
-        put?: never;
-        post?: never;
-        delete: operations["deleteOutput"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/home": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["home"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/cards/due": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["due"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/pages/{pageId}/study/messages": {
+    "/notification/push/device/forget": {
         parameters: {
             query?: never;
             header?: never;
@@ -1869,14 +2621,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post?: never;
-        delete: operations["clearChat"];
+        post: operations["forget"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/notebook/board/edges/{edgeId}": {
+    "/notification/unsubscribe": {
         parameters: {
             query?: never;
             header?: never;
@@ -1885,30 +2637,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post?: never;
-        delete: operations["deleteEdge"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/drafts/{draftId}/choices": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["saveDraftChoices"];
-        post?: never;
+        post: operations["unsubscribe"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/notebook/ai/drafts": {
+    "/oauth/register": {
         parameters: {
             query?: never;
             header?: never;
@@ -1917,14 +2653,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["startDraft"];
+        post: operations["register_1"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/notebook/ai/drafts/{draftId}/redraft": {
+    "/oauth/revoke": {
         parameters: {
             query?: never;
             header?: never;
@@ -1933,62 +2669,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["redraft"];
+        post: operations["revoke"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/notebook/drafts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["drafts"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/drafts/{draftId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["draft"];
-        put?: never;
-        post?: never;
-        delete: operations["deleteDraft"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/pages/{pageId}/study/setup": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["saveSetup"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/ai/pages/{pageId}/discover-sources": {
+    "/oauth/token": {
         parameters: {
             query?: never;
             header?: never;
@@ -1997,30 +2685,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["discoverSources"];
+        post: operations["token"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/calendar": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getOverview"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/calendar/tasks": {
+    "/onboarding/suggestions": {
         parameters: {
             query?: never;
             header?: never;
@@ -2029,87 +2701,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["create_1"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/calendar/tasks/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["update_3"];
-        post?: never;
-        delete: operations["delete_4"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/calendar/tasks/{id}/complete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["toggleComplete"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/calendar/tasks/{id}/ack": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["acknowledge"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/calendar/tasks/upcoming": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["upcoming"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/ai/pages/{pageId}/diagram": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["diagram"];
+        post: operations["suggest"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2125,7 +2717,7 @@ export interface paths {
         };
         get: operations["listActive"];
         put?: never;
-        post: operations["createQuickNote"];
+        post: operations["create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2190,7 +2782,7 @@ export interface paths {
         get?: never;
         put: operations["edit"];
         post?: never;
-        delete: operations["deleteQuickNote"];
+        delete: operations["delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2244,6 +2836,198 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/routine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAllDiaryRoutines"];
+        put?: never;
+        post: operations["createDiaryRoutine"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/routine/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["checkItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/routine/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["skipItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/routine/snapshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSnapshotsForDay"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/routine/snapshot/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["checkSnapshotItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/routine/snapshot/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["skipSnapshotItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/routine/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getTodayRoutineScheduled"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/routine/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getDiaryRoutineById"];
+        put: operations["updateDiaryRoutine"];
+        post?: never;
+        delete: operations["deleteDiaryRoutine"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/routine/{routineId}/snapshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSnapshot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/routine/{routineId}/snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSnapshotDatesForMonth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getAllSchedules"];
+        put: operations["updateSchedule"];
+        post: operations["createSchedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/schedule/{scheduleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteSchedule"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/second-brain": {
         parameters: {
             query?: never;
@@ -2253,22 +3037,6 @@ export interface paths {
         };
         get: operations["overview"];
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/second-brain/sources/{source}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["setSource"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2303,6 +3071,102 @@ export interface paths {
         put: operations["editFact"];
         post?: never;
         delete: operations["deleteFact"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/second-brain/insight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["turnAiOff"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/second-brain/insight/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["refreshInsight"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/second-brain/notes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["editNote"];
+        post?: never;
+        delete: operations["deleteNote"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/second-brain/old-note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteOldNote"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/second-brain/old-note/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["discardOldNoteLine"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/second-brain/old-note/keep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["keepOldNoteLine"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2356,102 +3220,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/second-brain/insight/refresh": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["refreshInsight"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/second-brain/notes/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["editNote"];
-        post?: never;
-        delete: operations["deleteNote"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/second-brain/old-note/keep": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["keepOldNoteLine"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/second-brain/old-note/discard": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["discardOldNoteLine"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/second-brain/old-note": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["deleteOldNote"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/second-brain/insight": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["turnAiOff"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/second-brain/reviews": {
         parameters: {
             query?: never;
@@ -2484,22 +3252,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/second-brain/reviews/{id}/seen": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["markReviewSeen"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/second-brain/reviews/{id}/intention": {
         parameters: {
             query?: never;
@@ -2516,7 +3268,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/notebook/sources/{sourceId}/file": {
+    "/second-brain/reviews/{id}/seen": {
         parameters: {
             query?: never;
             header?: never;
@@ -2525,14 +3277,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["attachBookFile"];
+        post: operations["markReviewSeen"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/notebook/sources/{sourceId}/complete": {
+    "/second-brain/sources/{source}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2540,23 +3292,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
-        post: operations["completeBook"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/sources/{sourceId}/file-url": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["bookFileUrl"];
-        put?: never;
+        put: operations["setSource"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2564,55 +3300,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/notebook/sources/{sourceId}/reading": {
+    "/task": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put: operations["saveReading"];
-        post?: never;
+        get: operations["getTasks"];
+        put: operations["editTask"];
+        post: operations["createTask"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/notebook/sources/{sourceId}/search": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["searchBook"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/sources/{sourceId}/highlights": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["listHighlights"];
-        put?: never;
-        post: operations["createHighlight"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notebook/highlights/{highlightId}": {
+    "/task/{taskId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -2622,1200 +3326,436 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["deleteHighlight"];
+        delete: operations["deleteTask"];
         options?: never;
         head?: never;
-        patch: operations["updateHighlight"];
+        patch?: never;
+        trace?: never;
+    };
+    "/user": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getProfile"];
+        put: operations["editUser"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/user/deletion/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requestDeletionCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/user/deletion/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["deleteAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/user/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exportUserData"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/user/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["upload"];
+        delete: operations["remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/user/photo/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["serve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/xp/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["history"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        UserEditDTO: {
-            name?: string;
-            photo?: string;
-            phrase?: string;
-            phrase_author?: string;
-            widgetsId?: string[];
-            theme?: string;
-            /** @enum {string} */
-            constanceConfiguration?: "ANY" | "COMPLETE";
-            language?: string;
-            isTutorialCompleted?: boolean;
-            timezone?: string;
-            /** @enum {string} */
-            timezoneSource?: "DEFAULT" | "DETECTED" | "EXPLICIT";
-            /** @enum {string} */
-            xpDecayStrategy?: "GRADUAL" | "FLAT" | "TIME_WINDOW";
+        AddLinkRequestDTO: {
+            url: string;
         };
-        UserResponseDTO: {
-            /** Format: uuid */
-            id?: string;
-            name?: string;
-            email?: string;
-            phrase?: string;
-            phrase_author?: string;
-            /** Format: int32 */
-            constance?: number;
-            photo?: string;
-            isGoogleAccount?: boolean;
-            widgetsId?: string[];
-            themeInUse?: string;
-            /** Format: double */
-            xp?: number;
-            /** Format: double */
-            actualLevelXp?: number;
-            /** Format: double */
-            nextLevelXp?: number;
-            /** Format: int32 */
-            level?: number;
-            /** @enum {string} */
-            constanceConfiguration?: "ANY" | "COMPLETE";
-            constanceIncreaseToday?: boolean;
-            /** Format: int32 */
-            maxConstance?: number;
-            isTutorialCompleted?: boolean;
-            languageInUse?: string;
-            timezone?: string;
-            /** @enum {string} */
-            timezoneSource?: "DEFAULT" | "DETECTED" | "EXPLICIT";
-            /** @enum {string} */
-            xpDecayStrategy?: "GRADUAL" | "FLAT" | "TIME_WINDOW";
-            createdAt?: string;
+        AddTextRequestDTO: {
+            text: string;
+            title: string;
         };
-        EditTaskRequestDTO: {
-            /** Format: uuid */
-            taskId?: string;
-            name?: string;
-            description?: string;
-            iconId?: string;
-            /**
-             * Format: int32
-             * @description Optional. 1 to 5 when sent; omit or send null to leave the task without an importance. Missing values count as 1 for XP.
-             */
-            importance?: number;
-            /**
-             * Format: int32
-             * @description Optional, same contract as importance. Missing values count as 1 for XP.
-             */
-            difficulty?: number;
-            categoriesId?: string[];
-            oneTimeTask?: boolean;
-        };
-        UpdateScheduleDTO: {
-            /** Format: uuid */
-            scheduleId?: string;
-            days?: ("Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday")[];
-            /** Format: uuid */
-            routineId?: string;
-        };
-        Schedule: {
-            /** Format: uuid */
-            id?: string;
-            days?: ("Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday")[];
-        };
-        DiaryRoutineRequestDTO: {
-            name?: string;
-            iconId?: string;
-            /** @enum {string} */
-            type?: "DAILY" | "LIST";
-            routineSections?: components["schemas"]["RoutineSectionRequestDTO"][];
-            items?: components["schemas"]["RoutineItemRequestDTO"][];
-        };
-        HabitGroupCheck: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: date */
-            checkDate?: string;
-            checkTime?: string;
-            checked?: boolean;
-            skipped?: boolean;
-            /** Format: double */
-            xpGenerated?: number;
-        };
-        HabitGroupDTO: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            habitId?: string;
-            startTime?: string;
-            endTime?: string;
-            habitGroupCheck?: components["schemas"]["HabitGroupCheck"][];
-            /** @description The weekdays this item runs on, inside the days the routine runs. Null or absent keeps what the item already has; an empty array clears it, so the item follows the routine again. All seven days are stored as empty. */
-            days?: ("Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday")[];
-        };
-        RoutineSectionRequestDTO: {
-            /** Format: uuid */
-            id?: string;
-            name?: string;
-            iconId?: string;
-            startTime?: string;
-            endTime?: string;
-            taskGroup?: components["schemas"]["TaskGroupDTO"][];
-            habitGroup?: components["schemas"]["HabitGroupDTO"][];
-            favorite?: boolean;
-        };
-        TaskGroupCheck: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: date */
-            checkDate?: string;
-            checkTime?: string;
-            checked?: boolean;
-            skipped?: boolean;
-            /** Format: double */
-            xpGenerated?: number;
-        };
-        TaskGroupDTO: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            taskId?: string;
-            startTime?: string;
-            endTime?: string;
-            taskGroupCheck?: components["schemas"]["TaskGroupCheck"][];
-            /** @description The weekdays this item runs on, inside the days the routine runs. Null or absent keeps what the item already has; an empty array clears it, so the item follows the routine again. All seven days are stored as empty. */
-            days?: ("Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday")[];
-        };
-        DiaryRoutineResponseDTO: {
-            /** Format: uuid */
-            id?: string;
-            name?: string;
-            iconId?: string;
-            /** @enum {string} */
-            type?: "DAILY" | "LIST";
-            routineSections?: components["schemas"]["RoutineSectionResponseDTO"][];
-            items?: components["schemas"]["RoutineItemResponseDTO"][];
-            schedule?: components["schemas"]["ScheduleResponseDTO"];
-            /** Format: double */
-            xp?: number;
-            /** Format: double */
-            actualLevelXp?: number;
-            /** Format: double */
-            nextLevelXp?: number;
-            /** Format: int32 */
-            level?: number;
-        };
-        HabitGroupResponseDTO: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            habitId?: string;
-            startTime?: string;
-            endTime?: string;
-            habitGroupChecks?: components["schemas"]["HabitGroupCheck"][];
-            /** @description The weekdays this item runs on, inside the days the routine runs. Empty means it follows the routine. */
-            days?: ("Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday")[];
-        };
-        RoutineSectionResponseDTO: {
-            /** Format: uuid */
-            id?: string;
-            name?: string;
-            iconId?: string;
-            startTime?: string;
-            endTime?: string;
-            taskGroup?: components["schemas"]["TaskGroupResponseDTO"][];
-            habitGroup?: components["schemas"]["HabitGroupResponseDTO"][];
-            favorite?: boolean;
-        };
-        ScheduleResponseDTO: {
-            /** Format: uuid */
-            id?: string;
-            days?: ("Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday")[];
-        };
-        TaskGroupResponseDTO: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            taskId?: string;
-            startTime?: string;
-            endTime?: string;
-            taskGroupChecks?: components["schemas"]["TaskGroupCheck"][];
-            /** @description The weekdays this item runs on, inside the days the routine runs. Empty means it follows the routine. */
-            days?: ("Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday")[];
-        };
-        EditHabitDTO: {
-            /** Format: uuid */
-            habitId?: string;
-            name?: string;
-            description?: string;
-            motivationalPhrase?: string;
-            iconId?: string;
-            /** Format: int32 */
-            importance: number;
-            /** Format: int32 */
-            dificulty: number;
-            categoriesId?: string[];
-        };
-        EditGoalRequestDTO: {
-            /** Format: uuid */
-            goalId: string;
-            name: string;
-            iconId?: string;
-            description?: string;
-            /** Format: double */
-            targetValue: number;
-            unit: string;
-            /** Format: double */
-            currentValue: number;
-            complete: boolean;
-            categoriesId: string[];
-            motivation?: string;
-            /** Format: date */
-            startDate: string;
-            /** Format: date */
-            endDate: string;
-            /** @enum {string} */
-            status: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
-            /** @enum {string} */
-            term: "SHORT_TERM" | "MEDIUM_TERM" | "LONG_TERM";
-            /**
-             * Format: uuid
-             * @description Optional parent goal; null detaches the goal to the top level. Same rules as on create.
-             */
-            parentId?: string;
-        };
-        CategoryMiniDTO: {
-            name?: string;
-            iconId?: string;
-        };
-        GoalResponseDTO: {
-            /** Format: uuid */
-            id?: string;
-            name?: string;
-            iconId?: string;
-            description?: string;
-            /** Format: double */
-            targetValue?: number;
-            unit?: string;
-            /** Format: double */
-            currentValue?: number;
-            complete?: boolean;
-            categories?: {
-                [key: string]: components["schemas"]["CategoryMiniDTO"];
-            };
-            motivation?: string;
-            /** Format: date */
-            startDate?: string;
-            /** Format: date */
-            endDate?: string;
-            /** Format: double */
-            xpReward?: number;
-            /** @enum {string} */
-            status?: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
-            /** @enum {string} */
-            term?: "SHORT_TERM" | "MEDIUM_TERM" | "LONG_TERM";
-            /** Format: date */
-            completeDate?: string;
-            /** Format: uuid */
-            parentId?: string;
+        Agent: {
+            app?: string;
             /** Format: date-time */
-            archivedAt?: string;
-        };
-        BaseCheck: {
+            connectedAt?: string;
             /** Format: uuid */
             id?: string;
-            /** Format: date */
-            checkDate?: string;
-            checkTime?: string;
-            checked?: boolean;
-            skipped?: boolean;
-            /** Format: double */
-            xpGenerated?: number;
-        };
-        RefreshItemCheckedDTO: {
-            /** Format: uuid */
-            groupItemId?: string;
-            check?: components["schemas"]["BaseCheck"];
-        };
-        RefreshObjectDTO: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: double */
-            xp?: number;
-            /** Format: int32 */
-            level?: number;
-            /** Format: double */
-            actualLevelXp?: number;
-            /** Format: double */
-            nextLevelXp?: number;
-            /** Format: int32 */
-            currentStreak?: number;
-            /** Format: int32 */
-            bestStreak?: number;
-            /** Format: int32 */
-            totalCheckIns?: number;
-        };
-        RefreshUiDTO: {
-            refreshUser?: components["schemas"]["RefreshUserDTO"];
-            refreshCategories?: components["schemas"]["RefreshObjectDTO"][];
-            refreshHabit?: components["schemas"]["RefreshObjectDTO"];
-            refreshItemChecked?: components["schemas"]["RefreshItemCheckedDTO"];
-        };
-        RefreshUserDTO: {
-            /** Format: int32 */
-            currentConstance?: number;
-            alreadyIncreaseConstanceToday?: boolean;
-            /** Format: int32 */
-            maxConstance?: number;
-            /** Format: double */
-            xp?: number;
-            /** Format: int32 */
-            level?: number;
-            /** Format: double */
-            actualLevelXp?: number;
-            /** Format: double */
-            nextLevelXp?: number;
-        };
-        CategoryEditRequestDTO: {
-            categoryId: string;
-            name: string;
-            icon: string;
-            description?: string;
-        };
-        CreateTaskRequestDTO: {
-            name: string;
-            description?: string;
-            iconId: string;
-            /**
-             * Format: int32
-             * @description Optional. 1 to 5 when sent; omit or send null to leave the task without an importance. Missing values count as 1 for XP.
-             */
-            importance?: number;
-            /**
-             * Format: int32
-             * @description Optional, same contract as importance. Missing values count as 1 for XP.
-             */
-            difficulty?: number;
-            categoriesId?: string[];
-            oneTimeTask?: boolean;
-        };
-        CreateScheduleDTO: {
-            days: ("Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday")[];
-            /** Format: uuid */
-            routineId: string;
-        };
-        SnapshotCheckRequestDTO: {
-            /** Format: uuid */
-            snapshotId: string;
-            /** Format: uuid */
-            snapshotCheckId: string;
-        };
-        HabitGroupRequestDTO: {
-            /** Format: uuid */
-            habitGroupId?: string;
-            startTime?: string;
-        };
-        SkipGroupRequestDTO: {
-            /** Format: uuid */
-            routineId?: string;
-            taskGroupDTO?: components["schemas"]["TaskGroupRequestDTO"];
-            habitGroupDTO?: components["schemas"]["HabitGroupRequestDTO"];
-            /** Format: date */
-            date?: string;
-            skip?: boolean;
-        };
-        TaskGroupRequestDTO: {
-            /** Format: uuid */
-            taskGroupId?: string;
-            startTime?: string;
-        };
-        CheckGroupRequestDTO: {
-            /** Format: uuid */
-            routineId?: string;
-            taskGroupDTO?: components["schemas"]["TaskGroupRequestDTO"];
-            habitGroupDTO?: components["schemas"]["HabitGroupRequestDTO"];
-            /** Format: date */
-            date?: string;
-        };
-        CreateHabitDTO: {
-            name: string;
-            description?: string;
-            motivationalPhrase?: string;
-            iconId: string;
-            /** Format: int32 */
-            importance: number;
-            /** Format: int32 */
-            dificulty: number;
-            categoriesId?: string[];
-            /** @enum {string} */
-            experience: "BEGINNER" | "INTERMEDIARY" | "ADVANCED";
-        };
-        CreateGoalRequestDTO: {
-            name: string;
-            description?: string;
-            iconId?: string;
-            /** Format: double */
-            targetValue: number;
-            unit: string;
-            /** Format: double */
-            currentValue: number;
-            categoriesId: string[];
-            motivation?: string;
-            /** Format: date */
-            startDate: string;
-            /** Format: date */
-            endDate: string;
-            /** @enum {string} */
-            status: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
-            /** @enum {string} */
-            term: "SHORT_TERM" | "MEDIUM_TERM" | "LONG_TERM";
-            /**
-             * Format: uuid
-             * @description Optional parent goal. Must belong to the same user, must not create a cycle, and the chain may be at most three goals deep (GoalService.resolveParent).
-             */
-            parentId?: string;
-        };
-        ProjectDocsImportRequestDTO: {
-            repoOwner?: string;
-            repoName?: string;
-            branch?: string;
-            path?: string;
-            token?: string;
-        };
-        BlogDocsImportRequestDTO: {
-            repoOwner?: string;
-            repoName?: string;
-            branch?: string;
-            path?: string;
-            token?: string;
-        };
-        ArchitectureDocsImportRequestDTO: {
-            repoOwner?: string;
-            repoName?: string;
-            branch?: string;
-            path?: string;
-            token?: string;
-        };
-        ApiDocsImportRequestDTO: {
-            repoOwner?: string;
-            repoName?: string;
-            branch?: string;
-            path?: string;
-            token?: string;
-        };
-        CategoryRequestDTO: {
-            name: string;
-            icon: string;
-            description?: string;
-            /** @enum {string} */
-            experience: "BEGINNER" | "INTERMEDIARY" | "ADVANCED";
-        };
-        ResendVerificationRequestDTO: {
-            /**
-             * Format: email
-             * @description The address that never received its verification mail.
-             */
-            email: string;
-        };
-        ResetPasswordRequestDTO: {
-            token: string;
-            password: string;
-        };
-        UserRegisterDTO: {
-            name: string;
-            /** Format: email */
-            email: string;
-            password: string;
-            timezone?: string;
-            language?: string;
-        };
-        UserLoginDTO: {
-            email: string;
-            password: string;
-        };
-        ForgotPasswordRequestDTO: {
-            /** Format: email */
-            email: string;
-        };
-        TaskResponseDTO: {
-            /** Format: uuid */
-            id?: string;
-            name?: string;
-            description?: string;
-            iconId?: string;
-            /**
-             * Format: int32
-             * @description Null when the user chose nothing.
-             */
-            importance?: number | null;
-            /**
-             * Format: int32
-             * @description Null when the user chose nothing.
-             */
-            difficulty?: number | null;
-            categories?: {
-                [key: string]: components["schemas"]["CategoryMiniDTO"];
-            };
-            oneTimeTask?: boolean;
-            /** Format: date */
-            markedToDelete?: string;
-            /** Format: date */
-            createdAt?: string;
-            /** Format: date */
-            updatedAt?: string;
-        };
-        SnapshotMonthResponseDTO: {
-            dates?: string[];
-        };
-        SnapshotCheckResponseDTO: {
-            /** Format: uuid */
-            id?: string;
-            /** @enum {string} */
-            itemType?: "HABIT" | "TASK";
-            itemName?: string;
-            itemIconId?: string;
-            sectionName?: string;
-            /** Format: uuid */
-            originalGroupId?: string;
-            /** Format: int32 */
-            difficulty?: number;
-            /** Format: int32 */
-            importance?: number;
-            checked?: boolean;
-            skipped?: boolean;
-            checkTime?: string;
-            /** Format: double */
-            xpGenerated?: number;
-            microTasks?: components["schemas"]["FocusMicroTaskResponseDTO"][];
-            /** Format: int32 */
-            pomodoros?: number;
-        };
-        SnapshotResponseDTO: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            routineId?: string;
-            /** Format: date */
-            snapshotDate?: string;
-            routineName?: string;
-            routineIconId?: string;
-            completed?: boolean;
-            structure?: string;
-            checks?: components["schemas"]["SnapshotCheckResponseDTO"][];
-            focusCycles?: components["schemas"]["FocusCycleResponseDTO"][];
-        };
-        Category: {
-            /** Format: uuid */
-            id?: string;
-            name: string;
-            description?: string;
-            iconId?: string;
-            xpProgress?: components["schemas"]["XpProgress"];
             /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
+            lastUsedAt?: string;
+            outsideApps?: boolean;
+            write?: boolean;
         };
-        HabitResponseDTO: {
+        AgentHomeDTO: {
+            /** Format: int64 */
+            pendingApprovals?: number;
+            proactive?: components["schemas"]["Proactive"];
+        };
+        AgentMessageDTO: {
+            role?: string;
+            segments?: components["schemas"]["AgentSegment"][];
+        };
+        AgentPassResultDTO: {
+            home?: components["schemas"]["AgentHomeDTO"];
+            /** @enum {string} */
+            outcome?: "POSTED" | "QUIET" | "UNAVAILABLE";
+        };
+        AgentSegment: {
             /** Format: uuid */
-            id?: string;
-            name?: string;
-            description?: string;
-            motivationalPhrase?: string;
-            iconId?: string;
-            /** Format: int32 */
-            importance?: number;
-            /** Format: int32 */
-            dificulty?: number;
-            categories?: components["schemas"]["Category"][];
-            /** Format: double */
-            xp?: number;
-            /** Format: double */
-            actualLevelXp?: number;
-            /** Format: double */
-            nextLevelXp?: number;
-            /** Format: int32 */
-            level?: number;
-            /** Format: int32 */
-            constance?: number;
-            /** Format: date */
-            createdAt?: string;
-            /** Format: date */
-            updatedAt?: string;
-            routines?: {
-                [key: string]: string;
-            };
-        };
-        XpProgress: {
-            /** Format: double */
-            xp?: number;
-            /** Format: int32 */
-            level?: number;
-            /** Format: double */
-            actualLevelXp?: number;
-            /** Format: double */
-            nextLevelXp?: number;
-        };
-        SearchHighlightDTO: {
-            title?: string[];
-            summary?: string[];
-        };
-        SearchResultDTO: {
+            approvalId?: string;
+            diagram?: components["schemas"]["DiagramSpec"];
+            domains?: string[];
+            error?: string;
+            /** Format: uuid */
+            pageId?: string;
+            pageTitle?: string;
+            text?: string;
+            tool?: string;
             type?: string;
+        };
+        Agents: {
+            address?: string;
+            agents?: components["schemas"]["Agent"][];
+        };
+        AiAgentRequest: {
+            currentPage?: string;
+            selectedItemGroupId?: string;
+            userInput: string;
+        };
+        AiCardsRequestDTO: {
+            /** Format: int32 */
+            count?: number;
+            text?: string;
+        };
+        AnswerDTO: {
+            citations?: components["schemas"]["CitationDTO"][];
+            markdown?: string;
+        };
+        ApiControllerDetailDTO: {
+            apiCatalog?: string;
             key?: string;
-            title?: string;
             summary?: string;
+            title?: string;
             /** Format: date-time */
             updatedAt?: string;
-            /** Format: double */
-            score?: number;
-            highlight?: components["schemas"]["SearchHighlightDTO"];
         };
-        ProjectTopicListItemDTO: {
+        ApiControllerListItemDTO: {
             key?: string;
-            title?: string;
-            summary?: string;
             /** Format: int32 */
             orderIndex?: number;
+            summary?: string;
+            title?: string;
             /** Format: date-time */
             updatedAt?: string;
+        };
+        ApiDocsImportRequestDTO: {
+            branch?: string;
+            path?: string;
+            repoName?: string;
+            repoOwner?: string;
+            token?: string;
+        };
+        AppendRequestDTO: {
+            bookQuote?: components["schemas"]["BookQuoteDTO"];
+            diagram?: components["schemas"]["DiagramSpec"];
+            markdown?: string;
+        };
+        AppleMobileLoginDTO: {
+            authorizationCode?: string;
+            familyName?: string;
+            givenName?: string;
+            identityToken: string;
+            language?: string;
+            nonce: string;
+            timezone?: string;
+        };
+        ApprovalDTO: {
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            decidedAt?: string;
+            detail?: {
+                [key: string]: unknown;
+            };
+            errorKey?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            kind?: "GOOGLE_CALENDAR_EVENT" | "GMAIL_SEND" | "CALENDAR_TASK" | "BEFREE_ACTION" | "NOTION_ACTION";
+            link?: string;
+            /** @enum {string} */
+            origin?: "CHAT" | "PASS";
+            reason?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "DONE" | "REJECTED" | "EXPIRED" | "FAILED";
+            title?: string;
+        };
+        ApprovalsDTO: {
+            pending?: components["schemas"]["ApprovalDTO"][];
+            recent?: components["schemas"]["ApprovalDTO"][];
+        };
+        ArchitectureDocsImportRequestDTO: {
+            branch?: string;
+            path?: string;
+            repoName?: string;
+            repoOwner?: string;
+            token?: string;
+        };
+        ArchitectureTopicDetailDTO: {
+            diagramMermaid?: string;
+            docMarkdown?: string;
+            key?: string;
+            projectKey?: string;
             status?: string;
             tags?: string;
-        };
-        ProjectTopicDetailDTO: {
-            key?: string;
             title?: string;
-            docMarkdown?: string;
-            diagramMermaid?: string;
-            designTopicKey?: string;
-            architectureTopicKey?: string;
-            repositoryUrl?: string;
-            tags?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-        };
-        BlogTopicListItemDTO: {
-            key?: string;
-            title?: string;
-            summary?: string;
-            category?: string;
-            tags?: string;
-            featured?: boolean;
-            /** Format: date-time */
-            publishedAt?: string;
-            coverColor?: string;
-            coverEmoji?: string;
-            author?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-        };
-        BlogTopicDetailDTO: {
-            key?: string;
-            title?: string;
-            docMarkdown?: string;
-            category?: string;
-            tags?: string;
-            featured?: boolean;
-            /** Format: date-time */
-            publishedAt?: string;
-            coverColor?: string;
-            coverEmoji?: string;
-            author?: string;
             /** Format: date-time */
             updatedAt?: string;
         };
         ArchitectureTopicListItemDTO: {
             key?: string;
-            title?: string;
-            summary?: string;
             /** Format: int32 */
             orderIndex?: number;
-            /** Format: date-time */
-            updatedAt?: string;
-            status?: string;
-            tags?: string;
             projectKey?: string;
-        };
-        ArchitectureTopicDetailDTO: {
-            key?: string;
-            title?: string;
-            diagramMermaid?: string;
-            docMarkdown?: string;
-            /** Format: date-time */
-            updatedAt?: string;
             status?: string;
+            summary?: string;
             tags?: string;
-            projectKey?: string;
-        };
-        ApiControllerListItemDTO: {
-            key?: string;
             title?: string;
-            summary?: string;
-            /** Format: int32 */
-            orderIndex?: number;
             /** Format: date-time */
             updatedAt?: string;
-        };
-        ApiControllerDetailDTO: {
-            key?: string;
-            title?: string;
-            summary?: string;
-            apiCatalog?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-        };
-        CategoryResponseDTO: {
-            /** Format: uuid */
-            id?: string;
-            name?: string;
-            description?: string;
-            iconId?: string;
-            habits?: {
-                [key: string]: string;
-            };
-            tasks?: {
-                [key: string]: string;
-            };
-            goals?: {
-                [key: string]: string;
-            };
-            /** Format: double */
-            xp?: number;
-            /** Format: double */
-            nextLevelXp?: number;
-            /** Format: double */
-            actualLevelXp?: number;
-            /** Format: int32 */
-            level?: number;
-            /** Format: date-time */
-            createdAt?: string;
-        };
-        /** @description Shape produced by the global exception handler. */
-        ApiErrorResponse: {
-            /** @description Stable machine-readable key the clients translate. */
-            errorKey?: string;
-            message?: string;
-            /** @description Optional per-field validation detail. */
-            errors?: {
-                [key: string]: unknown;
-            };
-        };
-        /**
-         * @description Client-supplied capture context. Every field is optional on the way in
-         *     and null on the way out when it was not supplied.
-         */
-        FeedbackContext: {
-            screen?: string;
-            appVersion?: string;
-            platform?: string;
-            language?: string;
-            theme?: string;
-        };
-        CreateFeedbackRequest: {
-            /** @enum {string} */
-            category: "BUG" | "FEATURE_REQUEST" | "OTHER";
-            body: string;
-            context?: components["schemas"]["FeedbackContext"];
-        };
-        /**
-         * @description What the submitter gets back. `status` is deliberately absent — it is
-         *     internal triage state.
-         */
-        FeedbackResponse: {
-            /** Format: uuid */
-            id?: string;
-            /** @enum {string} */
-            category?: "BUG" | "FEATURE_REQUEST" | "OTHER";
-            body?: string;
-            context?: components["schemas"]["FeedbackContext"];
-            /**
-             * Format: date-time
-             * @description Local date-time, no zone offset.
-             */
-            createdAt?: string;
-        };
-        FeedbackAttachmentUploadRequest: {
-            /**
-             * Format: binary
-             * @description One image, max 5 MB and 25 MP pre-decode. Accepted types are
-             *     image/jpeg, image/png, image/webp and image/gif.
-             */
-            file: string;
-        };
-        FeedbackAttachment: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            feedbackId?: string;
-            /** @description Always `/feedback/{feedbackId}/attachments/{id}`. */
-            url?: string;
-            /** @description Always `image/jpeg` — everything is re-encoded. */
-            contentType?: string;
-            /**
-             * Format: int32
-             * @description Stored, post-downscale width.
-             */
-            width?: number;
-            /**
-             * Format: int32
-             * @description Stored, post-downscale height.
-             */
-            height?: number;
-            /** Format: int64 */
-            sizeBytes?: number;
-            /** Format: date-time */
-            createdAt?: string;
-        };
-        FeedbackReply: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            feedbackId?: string;
-            body?: string;
-            authorName?: string;
-            /** Format: date-time */
-            createdAt?: string;
-        };
-        FeedbackSubmitter: {
-            /** Format: uuid */
-            id?: string;
-            name?: string;
-            email?: string;
-        };
-        FeedbackAdminItem: {
-            /** Format: uuid */
-            id?: string;
-            /** @enum {string} */
-            category?: "BUG" | "FEATURE_REQUEST" | "OTHER";
-            /** @enum {string} */
-            status?: "OPEN" | "TAKING_CARE" | "CLOSED";
-            body?: string;
-            context?: components["schemas"]["FeedbackContext"];
-            submitter?: components["schemas"]["FeedbackSubmitter"];
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-        };
-        /** @description Every FeedbackAdminItem field plus attachments and replies. */
-        FeedbackAdminDetail: {
-            /** Format: uuid */
-            id?: string;
-            /** @enum {string} */
-            category?: "BUG" | "FEATURE_REQUEST" | "OTHER";
-            /** @enum {string} */
-            status?: "OPEN" | "TAKING_CARE" | "CLOSED";
-            body?: string;
-            context?: components["schemas"]["FeedbackContext"];
-            submitter?: components["schemas"]["FeedbackSubmitter"];
-            /** @description Oldest first. */
-            attachments?: components["schemas"]["FeedbackAttachment"][];
-            /** @description Oldest first. */
-            replies?: components["schemas"]["FeedbackReply"][];
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-        };
-        FeedbackAdminPage: {
-            items?: components["schemas"]["FeedbackAdminItem"][];
-            /** Format: int32 */
-            page?: number;
-            /** Format: int32 */
-            size?: number;
-            /**
-             * Format: int64
-             * @description Size of the filtered set, not of the whole table.
-             */
-            totalItems?: number;
-            /** Format: int32 */
-            totalPages?: number;
-        };
-        /** @description Unfiltered counters. Every field is present, `0` rather than absent. */
-        FeedbackCounts: {
-            /** Format: int64 */
-            open?: number;
-            /** Format: int64 */
-            takingCare?: number;
-            /** Format: int64 */
-            closed?: number;
-            /** Format: int64 */
-            total?: number;
-        };
-        UpdateFeedbackStatusRequest: {
-            /** @enum {string} */
-            status: "OPEN" | "TAKING_CARE" | "CLOSED";
-        };
-        CreateFeedbackReplyRequest: {
-            body: string;
         };
         ArchiveGoalRequestDTO: {
+            archived: boolean;
             /** Format: uuid */
             goalId: string;
+        };
+        ArchiveTopicRequestDTO: {
             archived: boolean;
         };
-        UpdateGoalValueDTO: {
-            /** Format: uuid */
-            goalId: string;
-            /** Format: double */
-            value?: number;
-        };
-        NotificationPreferencesResponseDTO: {
-            engagementEmail?: boolean;
-            reminderEmail?: boolean;
-            reminderWeb?: boolean;
-            /** Format: time-local */
-            reminderDefaultTime?: string;
-            secondBrainEmail?: boolean;
-        };
-        UpdateNotificationPreferencesDTO: {
-            engagementEmail?: boolean;
-            reminderEmail?: boolean;
-            reminderWeb?: boolean;
-            /** Format: time-local */
-            reminderDefaultTime?: string;
-            secondBrainEmail?: boolean;
-        };
-        UnsubscribeRequestDTO: {
-            token: string;
-        };
-        RoutineItemRequestDTO: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            habitId?: string;
-            /** Format: uuid */
-            taskId?: string;
-            /** @description The weekdays this item runs on, inside the days the routine runs. Null or absent keeps what the item already has; an empty array clears it, so the item follows the routine again. All seven days are stored as empty. */
-            days?: ("Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday")[];
-        };
-        RoutineItemResponseDTO: {
-            /** Format: uuid */
-            id?: string;
-            /** @enum {string} */
-            type?: "HABIT" | "TASK";
-            /** Format: uuid */
-            habitId?: string;
-            /** Format: uuid */
-            taskId?: string;
+        ArchivedTopicDTO: {
+            /** Format: date-time */
+            archivedAt?: string;
             /** Format: int32 */
-            orderIndex?: number;
-            checks?: components["schemas"]["BaseCheck"][];
-            /** @description The weekdays this item runs on, inside the days the routine runs. Empty means it follows the routine. */
-            days?: ("Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday")[];
-        };
-        FocusCycleResponseDTO: {
+            cardsDue?: number;
+            icon?: string;
             /** Format: uuid */
             id?: string;
-            /** Format: date */
-            date?: string;
+            progress?: components["schemas"]["ProgressDTO"];
+            title?: string;
+        };
+        Area: {
             /** Format: uuid */
-            itemGroupId?: string;
+            categoryId?: string;
+            iconId?: string;
+            name?: string;
+            /** Format: int32 */
+            percent?: number;
+            /** Format: int32 */
+            previousPercent?: number;
+        };
+        BaseCheck: {
+            /** Format: date */
+            checkDate?: string;
+            /** Format: time-local */
+            checkTime?: string;
+            checked?: boolean;
+            /** Format: uuid */
+            id?: string;
+            skipped?: boolean;
+            /** Format: double */
+            xpGenerated?: number;
+        };
+        Befree: {
+            connected?: boolean;
+            /** Format: date-time */
+            connectedAt?: string;
+            granted?: ("OFF" | "READ" | "ACT")[];
             /** @enum {string} */
-            kind?: "POMODORO" | "SHORT_BREAK" | "LONG_BREAK";
+            level?: "OFF" | "READ" | "ACT";
+            needsReconnect?: boolean;
+        };
+        BefreeCompleteRequest: {
+            code: string;
+            state: string;
+        };
+        BefreeStartRequest: {
+            /** @enum {string} */
+            level: "OFF" | "READ" | "ACT";
+        };
+        BefreeStartResponse: {
+            authUrl?: string;
+        };
+        Block: {
+            /** Format: int32 */
+            plannedMinutes?: number;
+            /** Format: int32 */
+            position?: number;
+            /** Format: uuid */
+            topicId?: string;
+        };
+        BlockPatchDTO: {
+            /** @enum {string} */
+            goalSource?: "NEXT" | "PAGE";
+            /** @enum {string} */
+            mode?: "TIME" | "GOAL";
+            note?: string;
+            /** Format: uuid */
+            pageId?: string;
+            /** Format: int32 */
+            plannedMinutes?: number;
+            requireQuiz?: boolean;
+        };
+        BlockProgressDTO: {
             /** Format: date-time */
-            startedAt?: string;
-            /** Format: date-time */
-            endedAt?: string;
+            closedAt?: string;
+            /** Format: int32 */
+            lapNumber?: number;
             /** Format: int32 */
             minutes?: number;
-            /** Format: uuid */
-            notebookPageId?: string;
-        };
-        FocusMicroTaskResponseDTO: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: date */
-            date?: string;
-            /** Format: uuid */
-            itemGroupId?: string;
-            name?: string;
-            pinned?: boolean;
-            /** Format: date-time */
-            doneAt?: string;
-        };
-        FocusDayResponseDTO: {
-            /** Format: date */
-            date?: string;
-            cycles?: components["schemas"]["FocusCycleResponseDTO"][];
-            microTasks?: components["schemas"]["FocusMicroTaskResponseDTO"][];
-        };
-        RecordCycleRequestDTO: {
-            /** Format: uuid */
-            itemGroupId?: string;
+            quizPassed?: boolean;
             /** @enum {string} */
-            kind: "POMODORO" | "SHORT_BREAK" | "LONG_BREAK";
-            /** Format: date-time */
-            startedAt: string;
-            /** Format: date-time */
-            endedAt: string;
-            /** Format: int32 */
-            minutes: number;
-            /** Format: uuid */
-            notebookPageId?: string;
+            state?: "OPEN" | "DONE" | "UNDERSTOOD" | "TURN_USED";
+            target?: components["schemas"]["TargetDTO"];
+            targetPreview?: boolean;
         };
-        CreateMicroTaskRequestDTO: {
-            /** Format: uuid */
-            itemGroupId: string;
-            name: string;
-            pinned?: boolean;
-        };
-        ReorderMicroTasksRequestDTO: {
-            /** Format: uuid */
-            itemGroupId: string;
-            ids: string[];
-        };
-        OidcLoginDTO: {
-            /** @description The raw ID token from the provider. Signature, issuer, audience, azp and expiry are verified server-side before any claim is read. */
-            idToken: string;
-            /** @description Claimed by the client, never by the issuer, and applied only when an account is created. */
-            timezone?: string;
-            /** @description The language the client is showing (en, pt or a regional tag like pt-BR). Claimed by the client and applied only when an account is created. */
-            language?: string;
-        };
-        MoodEntryResponseDTO: {
+        BlockRequestDTO: {
+            /** @enum {string} */
+            goalSource?: "NEXT" | "PAGE";
             /** Format: uuid */
             id?: string;
-            /** Format: date */
-            date?: string;
-            /** Format: int32 */
-            mood?: number;
+            /** @enum {string} */
+            mode: "TIME" | "GOAL";
             note?: string;
+            /** Format: uuid */
+            pageId?: string;
+            /** Format: int32 */
+            plannedMinutes: number;
+            requireQuiz?: boolean;
+            /** Format: uuid */
+            topicId: string;
+        };
+        BlogDocsImportRequestDTO: {
+            branch?: string;
+            path?: string;
+            repoName?: string;
+            repoOwner?: string;
+            token?: string;
+        };
+        BlogTopicDetailDTO: {
+            author?: string;
+            category?: string;
+            coverColor?: string;
+            coverEmoji?: string;
+            docMarkdown?: string;
+            featured?: boolean;
+            key?: string;
+            /** Format: date-time */
+            publishedAt?: string;
+            tags?: string;
+            title?: string;
             /** Format: date-time */
             updatedAt?: string;
         };
-        SetMoodLevelDTO: {
-            /** Format: int32 */
-            mood: number;
-        };
-        UpsertMoodEntryDTO: {
-            /** Format: int32 */
-            mood: number;
-            note?: string;
-        };
-        OpenItem: {
-            /** Format: uuid */
-            snapshotId?: string;
-            /** Format: uuid */
-            snapshotCheckId?: string;
-            /** Format: date */
-            date?: string;
-            /** Format: uuid */
-            routineId?: string;
-            routineName?: string;
-            /** @enum {string} */
-            itemType?: "HABIT" | "TASK";
-            itemName?: string;
-            itemIconId?: string;
-            sectionName?: string;
-            /** Format: double */
-            xpIfCheckedNow?: number;
-        };
-        YesterdayRecap: {
-            /** Format: date */
-            date?: string;
-            hadRoutine?: boolean;
-            complete?: boolean;
-            /** Format: int32 */
-            doneCount?: number;
-            /** Format: int32 */
-            skippedCount?: number;
-            /** Format: double */
-            xpEarned?: number;
-            openItems?: components["schemas"]["OpenItem"][];
-            /** Format: int32 */
-            focusCycles?: number;
-            /** Format: int32 */
-            moodLevel?: number;
-            /** Format: int32 */
-            studyMinutes?: number;
-            /** Format: int32 */
-            conceptsUnderstood?: number;
-        };
-        GoalAhead: {
-            /** Format: uuid */
-            id?: string;
-            name?: string;
-            iconId?: string;
-            /** Format: double */
-            currentValue?: number;
-            /** Format: double */
-            targetValue?: number;
-            unit?: string;
-            /** Format: date */
-            endDate?: string;
-            /** Format: int64 */
-            daysRemaining?: number;
-            /** Format: int32 */
-            percentComplete?: number;
-            /** Format: double */
-            remainingValue?: number;
-            /** Format: double */
-            requiredPerDay?: number;
-            /** Format: int32 */
-            expectedPercent?: number;
-            /** @enum {string} */
-            pace?: "ON_TRACK" | "BEHIND" | "OVERDUE" | "REACHED" | "ONE_TIME";
-        };
-        RecoveryWindow: {
-            /** Format: date */
-            oldestOpenDay?: string;
-            /** Format: int64 */
-            daysUntilExpiry?: number;
-            /** Format: int32 */
-            remainingXpPercent?: number;
-            openItems?: components["schemas"]["OpenItem"][];
-        };
-        TodayAhead: {
-            /** Format: int32 */
-            scheduledItemCount?: number;
-            scheduledToday?: boolean;
-            /** Format: int32 */
-            currentStreak?: number;
-            /** Format: int32 */
-            bestStreak?: number;
-            goalsApproaching?: components["schemas"]["GoalAhead"][];
-            recovery?: components["schemas"]["RecoveryWindow"];
-            goalsAhead?: components["schemas"]["GoalAhead"][];
-            study?: components["schemas"]["StudyAhead"][];
-        };
-        BriefingNarrative: {
-            /** @enum {string} */
-            status?: "PENDING" | "READY" | "UNAVAILABLE";
-            todayLines?: string[];
-            yesterdayLines?: string[];
-        };
-        BriefingSecondBrain: {
-            /** Format: date */
-            reviewWeekStart?: string;
-            drift?: components["schemas"]["SecondBrainDriftItemDTO"][];
-        };
-        DailyBriefingResponseDTO: {
-            /** Format: date */
-            date?: string;
-            yesterday?: components["schemas"]["YesterdayRecap"];
-            today?: components["schemas"]["TodayAhead"];
-            narrative?: components["schemas"]["BriefingNarrative"];
+        BlogTopicListItemDTO: {
+            author?: string;
+            category?: string;
+            coverColor?: string;
+            coverEmoji?: string;
+            featured?: boolean;
+            key?: string;
             /** Format: date-time */
-            seenAt?: string;
-            secondBrain?: components["schemas"]["BriefingSecondBrain"];
-        };
-        AddLinkRequestDTO: {
-            url: string;
-        };
-        AddTextRequestDTO: {
-            title: string;
-            text: string;
-        };
-        AiCardsRequestDTO: {
-            text?: string;
-            /** Format: int32 */
-            count?: number;
-        };
-        AnswerDTO: {
-            markdown?: string;
-            citations?: components["schemas"]["CitationDTO"][];
-        };
-        AppendRequestDTO: {
-            markdown?: string;
-            diagram?: components["schemas"]["DiagramSpec"];
-            bookQuote?: components["schemas"]["BookQuoteRequestDTO"];
+            publishedAt?: string;
+            summary?: string;
+            tags?: string;
+            title?: string;
+            /** Format: date-time */
+            updatedAt?: string;
         };
         BoardChangeResponseDTO: {
-            node?: components["schemas"]["BoardNodeDTO"];
             changed?: components["schemas"]["PageStatusDTO"][];
+            node?: components["schemas"]["BoardNodeDTO"];
             refreshUi?: components["schemas"]["RefreshUiDTO"];
         };
         BoardEdgeDTO: {
@@ -3827,111 +3767,333 @@ export interface components {
             target?: string;
         };
         BoardNodeDTO: {
+            hasBoard?: boolean;
+            /** Format: double */
+            height?: number;
+            homeTopicTitle?: string;
+            icon?: string;
             /** Format: uuid */
             id?: string;
             /** @enum {string} */
             kind?: "PAGE" | "SECTION";
+            linked?: boolean;
             /** Format: uuid */
             pageId?: string;
-            title?: string;
-            icon?: string;
+            progress?: components["schemas"]["ProgressDTO"];
             /** @enum {string} */
             status?: "TO_STUDY" | "STUDYING" | "DONE";
-            progress?: components["schemas"]["ProgressDTO"];
-            hasBoard?: boolean;
+            title?: string;
+            /** Format: double */
+            width?: number;
             /** Format: double */
             x?: number;
             /** Format: double */
             y?: number;
-            /** Format: double */
-            width?: number;
-            /** Format: double */
-            height?: number;
-            linked?: boolean;
-            homeTopicTitle?: string;
+        };
+        BoardOrderRequestDTO: {
+            order: string[];
         };
         BoardResponseDTO: {
+            edges?: components["schemas"]["BoardEdgeDTO"][];
+            nodes?: components["schemas"]["BoardNodeDTO"][];
             /** Format: uuid */
             pageId?: string;
-            nodes?: components["schemas"]["BoardNodeDTO"][];
-            edges?: components["schemas"]["BoardEdgeDTO"][];
+        };
+        BookFileUrlDTO: {
+            /** Format: date-time */
+            expiresAt?: string;
+            url?: string;
+        };
+        BookQuoteDTO: {
+            /** @enum {string} */
+            color?: "YELLOW" | "GREEN" | "BLUE" | "PINK";
+            /** Format: int32 */
+            pageNumber: number;
+            /** Format: uuid */
+            sourceId: string;
+            text: string;
+        };
+        BookSearchHitDTO: {
+            /** Format: uuid */
+            chunkId?: string;
+            excerpt?: string;
+            /** Format: int32 */
+            pageNumber?: number;
+        };
+        BriefingNarrative: {
+            /** @enum {string} */
+            status?: "PENDING" | "READY" | "UNAVAILABLE";
+            todayLines?: string[];
+            yesterdayLines?: string[];
+        };
+        BriefingSecondBrain: {
+            drift?: components["schemas"]["SecondBrainDriftItemDTO"][];
+            /** Format: date */
+            reviewWeekStart?: string;
+        };
+        CalendarDayDTO: {
+            /** Format: date */
+            date?: string;
+            goals?: components["schemas"]["CalendarGoalDTO"][];
+            mood?: components["schemas"]["CalendarMoodDTO"];
+            routines?: components["schemas"]["CalendarRoutineDTO"][];
+            tasks?: components["schemas"]["CalendarTaskResponseDTO"][];
+        };
+        CalendarGoalDTO: {
+            complete?: boolean;
+            /** Format: uuid */
+            goalId?: string;
+            iconId?: string;
+            name?: string;
+        };
+        CalendarMoodDTO: {
+            hasNote?: boolean;
+            /** Format: int32 */
+            level?: number;
+        };
+        CalendarOverviewDTO: {
+            days?: components["schemas"]["CalendarDayDTO"][];
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            /** Format: date */
+            today?: string;
+        };
+        CalendarRoutineDTO: {
+            /** Format: int32 */
+            checkedItems?: number;
+            completed?: boolean;
+            iconId?: string;
+            name?: string;
+            /** Format: uuid */
+            routineId?: string;
+            /** @enum {string} */
+            source?: "SNAPSHOT" | "SCHEDULE";
+            /** Format: int32 */
+            totalItems?: number;
+        };
+        CalendarTaskCompletionDTO: {
+            refreshUi?: components["schemas"]["RefreshUiDTO"];
+            task?: components["schemas"]["CalendarTaskResponseDTO"];
+        };
+        CalendarTaskRequestDTO: {
+            /** Format: int32 */
+            advanceMinutes?: number;
+            /** Format: date */
+            date: string;
+            note?: string;
+            /** Format: time-local */
+            time?: string;
+            title: string;
+        };
+        CalendarTaskResponseDTO: {
+            /** Format: int32 */
+            advanceMinutes?: number;
+            completed?: boolean;
+            /** Format: date-time */
+            completedAt?: string;
+            /** Format: date */
+            date?: string;
+            /** Format: uuid */
+            id?: string;
+            note?: string;
+            /** Format: date-time */
+            notifyAt?: string;
+            /** Format: time-local */
+            time?: string;
+            title?: string;
+            /** Format: double */
+            xpAwarded?: number;
         };
         CardDTO: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            pageId?: string;
-            front?: string;
             back?: string;
-            sourceLabel?: string;
-            /** Format: date */
-            dueOn?: string;
-            /** Format: int32 */
-            intervalDays?: number;
-            /** Format: int32 */
-            reps?: number;
             /** Format: date-time */
             createdAt?: string;
-        };
-        ChatMessageDTO: {
+            /** Format: date */
+            dueOn?: string;
+            front?: string;
             /** Format: uuid */
             id?: string;
-            role?: string;
-            content?: string;
+            /** Format: int32 */
+            intervalDays?: number;
+            /** Format: uuid */
+            pageId?: string;
+            /** Format: int32 */
+            reps?: number;
+            sourceLabel?: string;
+        };
+        Category: {
+            /** Format: date-time */
+            createdAt?: string;
+            description?: string;
+            iconId?: string;
+            /** Format: uuid */
+            id?: string;
+            name: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            xpProgress?: components["schemas"]["XpProgress"];
+        };
+        CategoryEditRequestDTO: {
+            categoryId: string;
+            description?: string;
+            icon: string;
+            name: string;
+        };
+        CategoryMiniDTO: {
+            iconId?: string;
+            name?: string;
+        };
+        CategoryRequestDTO: {
+            description?: string;
+            /** @enum {string} */
+            experience: "BEGINNER" | "INTERMEDIARY" | "ADVANCED";
+            icon: string;
+            name: string;
+        };
+        CategoryResponseDTO: {
+            /** Format: double */
+            actualLevelXp?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            description?: string;
+            goals?: {
+                [key: string]: string;
+            };
+            habits?: {
+                [key: string]: string;
+            };
+            iconId?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            level?: number;
+            name?: string;
+            /** Format: double */
+            nextLevelXp?: number;
+            tasks?: {
+                [key: string]: string;
+            };
+            /** Format: double */
+            xp?: number;
+        };
+        CategorySuggestion: {
+            description?: string;
+            iconId?: string;
+            name?: string;
+        };
+        ChatMessageDTO: {
             citations?: components["schemas"]["CitationDTO"][];
+            content?: string;
             /** Format: date-time */
             createdAt?: string;
             diagram?: components["schemas"]["DiagramSpec"];
+            /** Format: uuid */
+            id?: string;
             passage?: components["schemas"]["PassageRefDTO"];
+            role?: string;
         };
         ChatRequestDTO: {
             message: string;
             passage?: components["schemas"]["PassageRequestDTO"];
         };
+        ChatResponseDTO: {
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            id?: string;
+            title?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
         ChatTurnDTO: {
-            question?: components["schemas"]["ChatMessageDTO"];
             answer?: components["schemas"]["ChatMessageDTO"];
+            question?: components["schemas"]["ChatMessageDTO"];
+        };
+        CheckDay: {
+            /** Format: date */
+            day?: string;
+            /** @enum {string} */
+            outcome?: "DONE" | "SKIPPED" | "MISSED" | "NOT_SCHEDULED" | "NOT_IN_ROUTINE" | "UNKNOWN";
+        };
+        CheckDayResponseDTO: {
+            days?: components["schemas"]["CheckDay"][];
+            /** Format: date */
+            from?: string;
+            /** Format: uuid */
+            ownerId?: string;
+            /** @enum {string} */
+            ownerType?: "HABIT" | "TASK" | "ROUTINE" | "USER";
+            /** Format: date */
+            to?: string;
+        };
+        CheckGroupRequestDTO: {
+            /** Format: date */
+            date?: string;
+            habitGroupDTO?: components["schemas"]["HabitGroupRequestDTO"];
+            /** Format: uuid */
+            routineId?: string;
+            taskGroupDTO?: components["schemas"]["TaskGroupRequestDTO"];
         };
         CitationDTO: {
-            /** Format: int32 */
-            n?: number;
-            kind?: string;
-            /** Format: uuid */
-            sourceId?: string;
             /** Format: uuid */
             chunkId?: string;
+            excerpt?: string;
+            kind?: string;
+            /** Format: int32 */
+            n?: number;
             /** Format: uuid */
             pageId?: string;
-            title?: string;
             /** Format: int32 */
             pageNumber?: number;
-            excerpt?: string;
+            /** Format: uuid */
+            sourceId?: string;
+            title?: string;
+        };
+        ConfirmAccountDeletionDTO: {
+            code: string;
+        };
+        ConnectionsDTO: {
+            available?: boolean;
+            befree?: components["schemas"]["Befree"];
+            google?: components["schemas"]["Google"];
+            notion?: components["schemas"]["Notion"];
+        };
+        Consent: {
+            app?: string;
+            local?: boolean;
+            outsideApps?: string[];
+            returnsTo?: string;
         };
         ContentSavedDTO: {
+            /** Format: int64 */
+            contentRevision?: number;
             /** Format: uuid */
             id?: string;
             /** Format: date-time */
             updatedAt?: string;
-            /** Format: int64 */
-            contentRevision?: number;
         };
         ContinueDTO: {
+            icon?: string;
+            /** Format: date-time */
+            lastOpenedAt?: string;
             /** Format: uuid */
             pageId?: string;
+            progress?: components["schemas"]["ProgressDTO"];
+            studyingTitle?: string;
             title?: string;
-            icon?: string;
             /** Format: uuid */
             topicId?: string;
             topicTitle?: string;
-            studyingTitle?: string;
-            progress?: components["schemas"]["ProgressDTO"];
-            /** Format: date-time */
-            lastOpenedAt?: string;
         };
         CreateCardRequestDTO: {
-            front: string;
             back: string;
+            front: string;
             sourceLabel?: string;
+        };
+        CreateChatRequest: {
+            title?: string;
         };
         CreateEdgeRequestDTO: {
             /** Format: uuid */
@@ -3939,134 +4101,840 @@ export interface components {
             /** Format: uuid */
             target: string;
         };
+        CreateFeedbackReplyRequestDTO: {
+            body: string;
+        };
+        CreateFeedbackRequestDTO: {
+            body: string;
+            /** @enum {string} */
+            category: "BUG" | "FEATURE_REQUEST" | "OTHER";
+            context?: components["schemas"]["FeedbackContextDTO"];
+        };
         CreateFromDraftRequestDTO: {
-            title: string;
+            /** Format: uuid */
+            categoryId?: string;
             description?: string;
-            icon?: string;
+            /** Format: uuid */
+            draftId?: string;
             /** Format: uuid */
             goalId?: string;
             /** Format: uuid */
-            categoryId?: string;
-            /** Format: uuid */
             habitId?: string;
+            icon?: string;
             nodes: components["schemas"]["DraftNodeInputDTO"][];
+            title: string;
+        };
+        CreateGoalRequestDTO: {
+            categoriesId: string[];
+            /** Format: double */
+            currentValue: number;
+            description?: string;
+            /** Format: date */
+            endDate: string;
+            iconId?: string;
+            motivation?: string;
+            name: string;
             /** Format: uuid */
-            draftId?: string;
+            parentId?: string;
+            /** Format: date */
+            startDate: string;
+            /** @enum {string} */
+            status: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
+            /** Format: double */
+            targetValue: number;
+            /** @enum {string} */
+            term: "SHORT_TERM" | "MEDIUM_TERM" | "LONG_TERM";
+            unit: string;
+        };
+        CreateHabitDTO: {
+            categoriesId: string[];
+            description?: string;
+            /** Format: int32 */
+            dificulty: number;
+            /** @enum {string} */
+            experience: "BEGINNER" | "INTERMEDIARY" | "ADVANCED";
+            iconId: string;
+            /** Format: int32 */
+            importance: number;
+            motivationalPhrase?: string;
+            name: string;
+        };
+        CreateHighlightRequestDTO: {
+            /** @enum {string} */
+            color: "YELLOW" | "GREEN" | "BLUE" | "PINK";
+            note?: string;
+            /** Format: int32 */
+            pageNumber: number;
+            prefix?: string;
+            quote: string;
+            rects: components["schemas"]["RectDTO"][];
+            suffix?: string;
+        };
+        CreateMicroTaskRequestDTO: {
+            /** Format: uuid */
+            itemGroupId: string;
+            name: string;
+            pinned?: boolean;
         };
         CreateNodeRequestDTO: {
+            /** Format: uuid */
+            after?: string;
+            /** Format: double */
+            height?: number;
             /** @enum {string} */
             kind?: "PAGE" | "SECTION";
-            title?: string;
+            label?: string;
             /** Format: uuid */
             linkPageId?: string;
-            label?: string;
+            title?: string;
+            /** Format: double */
+            width?: number;
             /** Format: double */
             x?: number;
             /** Format: double */
             y?: number;
-            /** Format: double */
-            width?: number;
-            /** Format: double */
-            height?: number;
-            /** Format: uuid */
-            after?: string;
         };
         CreatePageRequestDTO: {
+            icon?: string;
             /** Format: uuid */
             parentId: string;
             title: string;
-            icon?: string;
+        };
+        CreateScheduleDTO: {
+            days: ("Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday")[];
+            /** Format: uuid */
+            routineId: string;
+        };
+        CreateTaskRequestDTO: {
+            categoriesId?: string[];
+            description?: string;
+            /** Format: int32 */
+            difficulty?: number;
+            iconId: string;
+            /** Format: int32 */
+            importance?: number;
+            name: string;
+            oneTimeTask?: boolean;
         };
         CreateTopicRequestDTO: {
-            title: string;
+            /** Format: uuid */
+            categoryId?: string;
             description?: string;
-            icon?: string;
             /** Format: uuid */
             goalId?: string;
             /** Format: uuid */
-            categoryId?: string;
-            /** Format: uuid */
             habitId?: string;
+            icon?: string;
+            title: string;
+        };
+        Credited: {
+            /** Format: uuid */
+            blockId?: string;
+            /** Format: uuid */
+            cycleId?: string;
+            cycleName?: string;
+            /** Format: int32 */
+            minutesAfter?: number;
+            /** Format: int32 */
+            minutesBefore?: number;
+            /** Format: int32 */
+            plannedMinutes?: number;
+            /** Format: int32 */
+            position?: number;
+            /** @enum {string} */
+            state?: "OPEN" | "DONE" | "UNDERSTOOD" | "TURN_USED";
+        };
+        CycleConfigRequestDTO: {
+            days: components["schemas"]["CycleDayDTO"][];
+            /** @enum {string} */
+            defaultMode: "TIME" | "GOAL";
+            /** Format: int32 */
+            maxBlockMinutes: number;
+            name: string;
+            topics: components["schemas"]["CycleTopicDTO"][];
+        };
+        CycleDayDTO: {
+            /** Format: int32 */
+            minutes: number;
+            startTime?: string;
+            /** @enum {string} */
+            weekday: "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
+        };
+        CycleTopicDTO: {
+            /** Format: int32 */
+            importance: number;
+            /** Format: int32 */
+            mastery: number;
+            /** Format: int32 */
+            minutesOverride?: number;
+            /** Format: uuid */
+            topicId: string;
+        };
+        CycleTopicViewDTO: {
+            /** Format: int32 */
+            importance?: number;
+            /** Format: int32 */
+            mastery?: number;
+            /** Format: int32 */
+            minutesOverride?: number;
+            topic?: components["schemas"]["SubjectRefDTO"];
+            /** Format: uuid */
+            topicId?: string;
+        };
+        DailyBriefingResponseDTO: {
+            /** Format: date */
+            date?: string;
+            narrative?: components["schemas"]["BriefingNarrative"];
+            secondBrain?: components["schemas"]["BriefingSecondBrain"];
+            /** Format: date-time */
+            seenAt?: string;
+            today?: components["schemas"]["TodayAhead"];
+            yesterday?: components["schemas"]["YesterdayRecap"];
+        };
+        Day: {
+            /** Format: int32 */
+            asked?: number;
+            /** Format: int32 */
+            checked?: number;
+            /** Format: date */
+            date?: string;
+            /** Format: int32 */
+            skipped?: number;
+        };
+        Decision: {
+            approve: boolean;
+            outsideApps?: boolean;
+            write?: boolean;
+        };
+        DiagramLink: {
+            dashed?: boolean;
+            from?: string;
+            label?: string;
+            to?: string;
+        };
+        DiagramNode: {
+            detail?: string;
+            id?: string;
+            label?: string;
+            /** @enum {string} */
+            tone?: "NEUTRAL" | "ACCENT" | "SUCCESS" | "WARNING" | "DANGER";
+        };
+        DiagramRequestDTO: {
+            base?: components["schemas"]["DiagramSpec"];
+            grounded?: boolean;
+            /** @enum {string} */
+            kind?: "FLOW" | "MAP" | "CYCLE" | "SEQUENCE" | "LAYERS" | "TIMELINE";
+            prompt: string;
+        };
+        DiagramResultDTO: {
+            diagram?: components["schemas"]["DiagramSpec"];
+            fromNotes?: boolean;
+        };
+        DiagramSpec: {
+            /** @enum {string} */
+            kind?: "FLOW" | "MAP" | "CYCLE" | "SEQUENCE" | "LAYERS" | "TIMELINE";
+            links?: components["schemas"]["DiagramLink"][];
+            nodes?: components["schemas"]["DiagramNode"][];
+            title?: string;
+            /** Format: int32 */
+            v?: number;
+        };
+        DiaryRoutineRequestDTO: {
+            iconId?: string;
+            items?: components["schemas"]["RoutineItemRequestDTO"][];
+            name?: string;
+            routineSections?: components["schemas"]["RoutineSectionRequestDTO"][];
+            /** @enum {string} */
+            type?: "DAILY" | "LIST";
+        };
+        DiaryRoutineResponseDTO: {
+            /** Format: double */
+            actualLevelXp?: number;
+            iconId?: string;
+            /** Format: uuid */
+            id?: string;
+            items?: components["schemas"]["RoutineItemResponseDTO"][];
+            /** Format: int32 */
+            level?: number;
+            name?: string;
+            /** Format: double */
+            nextLevelXp?: number;
+            routineSections?: components["schemas"]["RoutineSectionResponseDTO"][];
+            schedule?: components["schemas"]["ScheduleResponseDTO"];
+            /** @enum {string} */
+            type?: "DAILY" | "LIST";
+            /** Format: double */
+            xp?: number;
+        };
+        DiscoverSourcesRequestDTO: {
+            description: string;
+        };
+        DiscoveredSourceDTO: {
+            domain?: string;
+            summary?: string;
+            title?: string;
+            url?: string;
+        };
+        DiscoveryResultDTO: {
+            provider?: string;
+            /** Format: int32 */
+            skipped?: number;
+            sources?: components["schemas"]["DiscoveredSourceDTO"][];
+        };
+        DraftChoiceDTO: {
+            keep?: boolean;
+            link?: boolean;
+        };
+        DraftChoicesRequestDTO: {
+            choices: components["schemas"]["DraftChoiceDTO"][];
         };
         DraftNodeDTO: {
-            title?: string;
-            why?: string;
-            subtopics?: string[];
             /** Format: int32 */
             estimatedHours?: number;
-            optional?: boolean;
             /** Format: uuid */
             existingPageId?: string;
-            existingTopicTitle?: string;
             existingProgress?: components["schemas"]["ProgressDTO"];
+            existingTopicTitle?: string;
+            optional?: boolean;
+            subtopics?: string[];
+            title?: string;
+            why?: string;
         };
         DraftNodeInputDTO: {
-            title: string;
-            why?: string;
-            subtopics?: string[];
             /** Format: int32 */
             estimatedHours?: number;
             /** Format: uuid */
             linkPageId?: string;
+            subtopics?: string[];
+            title: string;
+            why?: string;
         };
         DueCardDTO: {
+            back?: string;
+            front?: string;
             /** Format: uuid */
             id?: string;
-            /** Format: uuid */
-            pageId?: string;
-            pageTitle?: string;
-            /** Format: uuid */
-            topicId?: string;
-            topicTitle?: string;
-            front?: string;
-            back?: string;
-            sourceLabel?: string;
             intervals?: {
                 [key: string]: number;
             };
+            /** Format: uuid */
+            pageId?: string;
+            pageTitle?: string;
+            sourceLabel?: string;
+            /** Format: uuid */
+            topicId?: string;
+            topicTitle?: string;
         };
         DueCardsResponseDTO: {
             cards?: components["schemas"]["DueCardDTO"][];
             /** Format: int32 */
-            total?: number;
-            /** Format: int32 */
             streak?: number;
+            /** Format: int32 */
+            total?: number;
+        };
+        EditGoalRequestDTO: {
+            categoriesId: string[];
+            complete: boolean;
+            /** Format: double */
+            currentValue: number;
+            description?: string;
+            /** Format: date */
+            endDate: string;
+            /** Format: uuid */
+            goalId: string;
+            iconId?: string;
+            motivation?: string;
+            name: string;
+            /** Format: uuid */
+            parentId?: string;
+            /** Format: date */
+            startDate: string;
+            /** @enum {string} */
+            status: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
+            /** Format: double */
+            targetValue: number;
+            /** @enum {string} */
+            term: "SHORT_TERM" | "MEDIUM_TERM" | "LONG_TERM";
+            unit: string;
+        };
+        EditHabitDTO: {
+            categoriesId: string[];
+            description?: string;
+            /** Format: int32 */
+            dificulty: number;
+            /** Format: uuid */
+            habitId?: string;
+            iconId?: string;
+            /** Format: int32 */
+            importance: number;
+            motivationalPhrase?: string;
+            name?: string;
+        };
+        EditTaskRequestDTO: {
+            categoriesId?: string[];
+            description?: string;
+            /** Format: int32 */
+            difficulty?: number;
+            iconId?: string;
+            /** Format: int32 */
+            importance?: number;
+            name?: string;
+            oneTimeTask?: boolean;
+            /** Format: uuid */
+            taskId?: string;
+        };
+        Entry: {
+            /** Format: int32 */
+            minutesToday?: number;
+            /** @enum {string} */
+            mode?: "TIME" | "GOAL";
+            title?: string;
         };
         ExplainRequestDTO: {
             text: string;
         };
+        FeedbackAdminDetailDTO: {
+            attachments?: components["schemas"]["FeedbackAttachmentDTO"][];
+            body?: string;
+            /** @enum {string} */
+            category?: "BUG" | "FEATURE_REQUEST" | "OTHER";
+            context?: components["schemas"]["FeedbackContextDTO"];
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            id?: string;
+            replies?: components["schemas"]["FeedbackReplyDTO"][];
+            /** @enum {string} */
+            status?: "OPEN" | "TAKING_CARE" | "CLOSED";
+            submitter?: components["schemas"]["FeedbackSubmitterDTO"];
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        FeedbackAdminItemDTO: {
+            body?: string;
+            /** @enum {string} */
+            category?: "BUG" | "FEATURE_REQUEST" | "OTHER";
+            context?: components["schemas"]["FeedbackContextDTO"];
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            status?: "OPEN" | "TAKING_CARE" | "CLOSED";
+            submitter?: components["schemas"]["FeedbackSubmitterDTO"];
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        FeedbackAdminPageDTO: {
+            items?: components["schemas"]["FeedbackAdminItemDTO"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalItems?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
+        FeedbackAttachmentDTO: {
+            contentType?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            feedbackId?: string;
+            /** Format: int32 */
+            height?: number;
+            /** Format: uuid */
+            id?: string;
+            /** Format: int64 */
+            sizeBytes?: number;
+            url?: string;
+            /** Format: int32 */
+            width?: number;
+        };
+        FeedbackContextDTO: {
+            appVersion?: string;
+            language?: string;
+            platform?: string;
+            screen?: string;
+            theme?: string;
+        };
+        FeedbackReplyDTO: {
+            authorName?: string;
+            body?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            feedbackId?: string;
+            /** Format: uuid */
+            id?: string;
+        };
+        FeedbackResponseDTO: {
+            body?: string;
+            /** @enum {string} */
+            category?: "BUG" | "FEATURE_REQUEST" | "OTHER";
+            context?: components["schemas"]["FeedbackContextDTO"];
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            id?: string;
+        };
+        FeedbackStatusCountsDTO: {
+            /** Format: int64 */
+            closed?: number;
+            /** Format: int64 */
+            open?: number;
+            /** Format: int64 */
+            takingCare?: number;
+            /** Format: int64 */
+            total?: number;
+        };
+        FeedbackSubmitterDTO: {
+            email?: string;
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+        };
         FinishReviewResponseDTO: {
             /** Format: int32 */
             paidReviews?: number;
-            /** Format: double */
-            xpEarned?: number;
+            refreshUi?: components["schemas"]["RefreshUiDTO"];
             /** Format: int32 */
             streak?: number;
-            refreshUi?: components["schemas"]["RefreshUiDTO"];
+            /** Format: double */
+            xpEarned?: number;
+        };
+        Focus: components["schemas"]["HistoryEntryDTO"] & {
+            /** Format: date-time */
+            at?: string;
+            kind?: string;
+            /** Format: int32 */
+            minutes?: number;
+            page?: components["schemas"]["PageRefDTO"];
+            topic?: components["schemas"]["SubjectRefDTO"];
+        };
+        FocusCycleResponseDTO: {
+            /** Format: date */
+            date?: string;
+            /** Format: date-time */
+            endedAt?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            itemGroupId?: string;
+            /** @enum {string} */
+            kind?: "POMODORO" | "SHORT_BREAK" | "LONG_BREAK";
+            /** Format: int32 */
+            minutes?: number;
+            /** Format: uuid */
+            notebookPageId?: string;
+            /** Format: date-time */
+            startedAt?: string;
+        };
+        FocusDayResponseDTO: {
+            cycles?: components["schemas"]["FocusCycleResponseDTO"][];
+            /** Format: date */
+            date?: string;
+            microTasks?: components["schemas"]["FocusMicroTaskResponseDTO"][];
+        };
+        FocusMicroTaskResponseDTO: {
+            /** Format: date */
+            date?: string;
+            /** Format: date-time */
+            doneAt?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            itemGroupId?: string;
+            name?: string;
+            pinned?: boolean;
+        };
+        ForgotPasswordRequestDTO: {
+            /** Format: email */
+            email: string;
         };
         GenerateOutputRequestDTO: {
             /** @enum {string} */
             kind: "OVERVIEW" | "SUMMARY" | "STUDY_GUIDE" | "QUIZ";
         };
-        HomeResponseDTO: {
-            topics?: components["schemas"]["TopicSummaryDTO"][];
-            continueStudying?: components["schemas"]["ContinueDTO"];
-            review?: components["schemas"]["ReviewSummaryDTO"];
-            archived?: components["schemas"]["ArchivedTopicDTO"][];
-        };
-        ArchivedTopicDTO: {
+        GoalAhead: {
+            /** Format: double */
+            currentValue?: number;
+            /** Format: int64 */
+            daysRemaining?: number;
+            /** Format: date */
+            endDate?: string;
+            /** Format: int32 */
+            expectedPercent?: number;
+            iconId?: string;
             /** Format: uuid */
             id?: string;
-            title?: string;
-            icon?: string;
-            progress?: components["schemas"]["ProgressDTO"];
+            name?: string;
+            /** @enum {string} */
+            pace?: "ON_TRACK" | "BEHIND" | "OVERDUE" | "REACHED" | "ONE_TIME";
             /** Format: int32 */
-            cardsDue?: number;
+            percentComplete?: number;
+            /** Format: double */
+            remainingValue?: number;
+            /** Format: double */
+            requiredPerDay?: number;
+            /** Format: double */
+            targetValue?: number;
+            unit?: string;
+        };
+        GoalBehind: {
+            /** Format: int64 */
+            daysRemaining?: number;
+            name?: string;
+        };
+        GoalDone: {
+            name?: string;
+        };
+        GoalMoved: {
+            /** Format: double */
+            from?: number;
+            name?: string;
+            /** Format: double */
+            target?: number;
+            /** Format: double */
+            to?: number;
+            unit?: string;
+        };
+        GoalResponseDTO: {
             /** Format: date-time */
             archivedAt?: string;
+            categories?: {
+                [key: string]: components["schemas"]["CategoryMiniDTO"];
+            };
+            complete?: boolean;
+            /** Format: date */
+            completeDate?: string;
+            /** Format: double */
+            currentValue?: number;
+            description?: string;
+            /** Format: date */
+            endDate?: string;
+            iconId?: string;
+            /** Format: uuid */
+            id?: string;
+            motivation?: string;
+            name?: string;
+            /** Format: uuid */
+            parentId?: string;
+            /** Format: date */
+            startDate?: string;
+            /** @enum {string} */
+            status?: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED";
+            /** Format: double */
+            targetValue?: number;
+            /** @enum {string} */
+            term?: "SHORT_TERM" | "MEDIUM_TERM" | "LONG_TERM";
+            unit?: string;
+            /** Format: double */
+            xpReward?: number;
         };
-        BoardOrderRequestDTO: {
-            order: string[];
+        GoalSuggestion: {
+            categoryName?: string;
+            description?: string;
+            /** Format: int32 */
+            durationDays?: number;
+            iconId?: string;
+            motivation?: string;
+            name?: string;
+            /** Format: double */
+            targetValue?: number;
+            term?: string;
+            unit?: string;
+        };
+        Goals: {
+            behind?: components["schemas"]["GoalBehind"][];
+            completed?: components["schemas"]["GoalDone"][];
+            moved?: components["schemas"]["GoalMoved"][];
+        };
+        Google: {
+            account?: string;
+            connected?: boolean;
+            needsReconnect?: boolean;
+            sources?: components["schemas"]["Source"][];
+        };
+        GoogleCompleteRequest: {
+            code: string;
+            state: string;
+        };
+        GoogleMobileLoginDTO: {
+            idToken: string;
+            language?: string;
+            timezone?: string;
+        };
+        GoogleStartRequest: {
+            /** @enum {string} */
+            calendar: "OFF" | "READ" | "ACT";
+            /** @enum {string} */
+            client: "WEB" | "MOBILE";
+            /** @enum {string} */
+            gmail: "OFF" | "READ" | "ACT";
+        };
+        GoogleStartResponse: {
+            authUrl?: string;
+        };
+        HabitGroupCheck: {
+            /** Format: date */
+            checkDate?: string;
+            /** Format: time-local */
+            checkTime?: string;
+            checked?: boolean;
+            /** Format: uuid */
+            id?: string;
+            skipped?: boolean;
+            /** Format: double */
+            xpGenerated?: number;
+        };
+        HabitGroupDTO: {
+            days?: ("Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday")[];
+            /** Format: time-local */
+            endTime?: string;
+            habitGroupCheck?: components["schemas"]["HabitGroupCheck"][];
+            /** Format: uuid */
+            habitId?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: time-local */
+            startTime?: string;
+        };
+        HabitGroupRequestDTO: {
+            /** Format: uuid */
+            habitGroupId?: string;
+            /** Format: time-local */
+            startTime?: string;
+        };
+        HabitGroupResponseDTO: {
+            days?: ("Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday")[];
+            endTime?: string;
+            habitGroupChecks?: components["schemas"]["HabitGroupCheck"][];
+            /** Format: uuid */
+            habitId?: string;
+            /** Format: uuid */
+            id?: string;
+            startTime?: string;
+        };
+        HabitResponseDTO: {
+            /** Format: double */
+            actualLevelXp?: number;
+            /** Format: int32 */
+            bestStreak?: number;
+            categories?: components["schemas"]["Category"][];
+            /** Format: date */
+            createdAt?: string;
+            /** Format: int32 */
+            currentStreak?: number;
+            description?: string;
+            /** Format: int32 */
+            dificulty?: number;
+            /** Format: date */
+            firstCheckInDate?: string;
+            iconId?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            importance?: number;
+            /** Format: int32 */
+            level?: number;
+            motivationalPhrase?: string;
+            name?: string;
+            /** Format: double */
+            nextLevelXp?: number;
+            routines?: {
+                [key: string]: string;
+            };
+            streakDormant?: boolean;
+            /** Format: int32 */
+            totalCheckIns?: number;
+            /** Format: date */
+            updatedAt?: string;
+            /** Format: double */
+            xp?: number;
+        };
+        HabitSuggestion: {
+            categoryName?: string;
+            description?: string;
+            /** Format: int32 */
+            difficulty?: number;
+            iconId?: string;
+            /** Format: int32 */
+            importance?: number;
+            motivationalPhrase?: string;
+            name?: string;
+        };
+        HighlightDTO: {
+            /** @enum {string} */
+            color?: "YELLOW" | "GREEN" | "BLUE" | "PINK";
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            id?: string;
+            note?: string;
+            /** Format: int32 */
+            pageNumber?: number;
+            prefix?: string;
+            quote?: string;
+            rects?: components["schemas"]["RectDTO"][];
+            /** Format: uuid */
+            sourceId?: string;
+            suffix?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        HistoryEntryDTO: unknown;
+        HomeResponseDTO: {
+            archived?: components["schemas"]["ArchivedTopicDTO"][];
+            continueStudying?: components["schemas"]["ContinueDTO"];
+            review?: components["schemas"]["ReviewSummaryDTO"];
+            topics?: components["schemas"]["TopicSummaryDTO"][];
+        };
+        Item: {
+            /** Format: int32 */
+            asked?: number;
+            /** Format: int32 */
+            checked?: number;
+            name?: string;
+            /** Format: int32 */
+            skipped?: number;
+        };
+        ItemPlacement: {
+            endTime?: string;
+            name?: string;
+            startTime?: string;
+        };
+        ItemRef: {
+            categoryName?: string;
+            name?: string;
+        };
+        LapClosed: components["schemas"]["HistoryEntryDTO"] & {
+            /** Format: date-time */
+            at?: string;
+            kind?: string;
+            /** Format: int32 */
+            lapNumber?: number;
+        };
+        LapSummaryDTO: {
+            /** Format: int32 */
+            blocks?: number;
+            /** Format: int32 */
+            blocksClosed?: number;
+            /** Format: date-time */
+            closedAt?: string;
+            /** Format: int32 */
+            minutes?: number;
+            /** Format: int32 */
+            number?: number;
+            /** Format: int32 */
+            plannedMinutes?: number;
+            /** Format: date-time */
+            startedAt?: string;
+            /** Format: int32 */
+            turnsUsed?: number;
+            /** Format: int32 */
+            understood?: number;
         };
         LayoutRequestDTO: {
             positions: components["schemas"]["NodePositionDTO"][];
@@ -4075,6 +4943,18 @@ export interface components {
             /** Format: uuid */
             id?: string;
             name?: string;
+        };
+        Manual: components["schemas"]["HistoryEntryDTO"] & {
+            /** Format: date-time */
+            at?: string;
+            kind?: string;
+            /** Format: int32 */
+            minutes?: number;
+            note?: string;
+            page?: components["schemas"]["PageRefDTO"];
+            /** Format: uuid */
+            sessionId?: string;
+            topic?: components["schemas"]["SubjectRefDTO"];
         };
         MiniEdgeDTO: {
             /** Format: uuid */
@@ -4085,12 +4965,31 @@ export interface components {
         MiniNodeDTO: {
             /** Format: uuid */
             id?: string;
+            /** @enum {string} */
+            status?: "TO_STUDY" | "STUDYING" | "DONE";
             /** Format: double */
             x?: number;
             /** Format: double */
             y?: number;
-            /** @enum {string} */
-            status?: "TO_STUDY" | "STUDYING" | "DONE";
+        };
+        Mood: {
+            /** Format: double */
+            average?: number;
+            /** Format: int32 */
+            daysLogged?: number;
+            /** Format: double */
+            previousAverage?: number;
+        };
+        MoodEntryResponseDTO: {
+            /** Format: date */
+            date?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            mood?: number;
+            note?: string;
+            /** Format: date-time */
+            updatedAt?: string;
         };
         NodePositionDTO: {
             /** Format: uuid */
@@ -4100,65 +4999,146 @@ export interface components {
             /** Format: double */
             y: number;
         };
-        OverviewDTO: {
+        NotificationPreferencesResponseDTO: {
+            engagementEmail?: boolean;
+            /** Format: time-local */
+            reminderDefaultTime?: string;
+            reminderEmail?: boolean;
+            reminderWeb?: boolean;
+            secondBrainEmail?: boolean;
+        };
+        Notion: {
+            connected?: boolean;
+            /** Format: date-time */
+            connectedAt?: string;
+            granted?: ("OFF" | "READ" | "ACT")[];
+            /** @enum {string} */
+            level?: "OFF" | "READ" | "ACT";
+            needsReconnect?: boolean;
+            workspace?: string;
+        };
+        NotionCompleteRequest: {
+            code: string;
+            iss?: string;
+            state: string;
+        };
+        NotionStartRequest: {
+            /** @enum {string} */
+            level: "OFF" | "READ" | "ACT";
+        };
+        NotionStartResponse: {
+            authUrl?: string;
+        };
+        OidcLoginDTO: {
+            idToken: string;
+            language?: string;
+            timezone?: string;
+        };
+        OnboardingContext: {
+            categories?: string[];
+            feedback?: string;
+            freeTexts?: string[];
+            habits?: components["schemas"]["ItemRef"][];
+            tasks?: components["schemas"]["ItemRef"][];
+        };
+        OnboardingSuggestionRequest: {
+            categoryNames?: string[];
+            context?: components["schemas"]["OnboardingContext"];
+            newRequest?: string;
+            /** @enum {string} */
+            step: "CATEGORIES" | "HABITS_TASKS" | "ROUTINE" | "GOALS";
+        };
+        OnboardingSuggestions: {
+            categories?: components["schemas"]["CategorySuggestion"][];
+            goals?: components["schemas"]["GoalSuggestion"][];
+            habits?: components["schemas"]["HabitSuggestion"][];
+            routine?: components["schemas"]["RoutineSuggestion"];
+            tasks?: components["schemas"]["TaskSuggestion"][];
+        };
+        OpenItem: {
+            /** Format: date */
+            date?: string;
+            itemIconId?: string;
+            itemName?: string;
+            /** @enum {string} */
+            itemType?: "HABIT" | "TASK";
             /** Format: uuid */
-            id?: string;
-            summary?: string;
-            questions?: string[];
+            routineId?: string;
+            routineName?: string;
+            sectionName?: string;
+            /** Format: uuid */
+            snapshotCheckId?: string;
+            /** Format: uuid */
+            snapshotId?: string;
+            /** Format: double */
+            xpIfCheckedNow?: number;
+        };
+        OverviewDTO: {
             citations?: components["schemas"]["CitationDTO"][];
             /** Format: date-time */
             createdAt?: string;
+            /** Format: uuid */
+            id?: string;
+            questions?: string[];
+            summary?: string;
+        };
+        OwnerSeries: {
+            /** Format: uuid */
+            ownerId?: string;
+            /** @enum {string} */
+            ownerType?: "USER" | "CATEGORY" | "HABIT" | "ROUTINE";
+            values?: number[];
         };
         PageRefDTO: {
+            icon?: string;
             /** Format: uuid */
             id?: string;
             title?: string;
-            icon?: string;
         };
         PageResponseDTO: {
-            /** Format: uuid */
-            id?: string;
-            /** @enum {string} */
-            kind?: "TOPIC" | "PAGE";
-            /** Format: uuid */
-            topicId?: string;
-            /** Format: uuid */
-            parentId?: string;
-            title?: string;
-            icon?: string;
-            description?: string;
-            content?: string;
-            /** @enum {string} */
-            status?: "TO_STUDY" | "STUDYING" | "DONE";
-            statusManual?: boolean;
-            hasBoard?: boolean;
-            progress?: components["schemas"]["ProgressDTO"];
             breadcrumb?: components["schemas"]["PageRefDTO"][];
-            goal?: components["schemas"]["LinkRefDTO"];
-            category?: components["schemas"]["LinkRefDTO"];
-            habit?: components["schemas"]["LinkRefDTO"];
-            /** Format: int32 */
-            focusMinutes?: number;
-            /** Format: int32 */
-            cardsTotal?: number;
             /** Format: int32 */
             cardsDue?: number;
             /** Format: int32 */
-            sourcesCount?: number;
-            /** Format: date-time */
-            updatedAt?: string;
+            cardsTotal?: number;
+            category?: components["schemas"]["LinkRefDTO"];
+            content?: string;
             /** Format: int64 */
             contentRevision?: number;
-            /** Format: date-time */
-            topicArchivedAt?: string;
-        };
-        PageSearchHitDTO: {
+            description?: string;
+            /** Format: int32 */
+            focusMinutes?: number;
+            goal?: components["schemas"]["LinkRefDTO"];
+            habit?: components["schemas"]["LinkRefDTO"];
+            hasBoard?: boolean;
+            icon?: string;
             /** Format: uuid */
             id?: string;
-            title?: string;
-            icon?: string;
             /** @enum {string} */
             kind?: "TOPIC" | "PAGE";
+            /** Format: uuid */
+            parentId?: string;
+            progress?: components["schemas"]["ProgressDTO"];
+            /** Format: int32 */
+            sourcesCount?: number;
+            /** @enum {string} */
+            status?: "TO_STUDY" | "STUDYING" | "DONE";
+            statusManual?: boolean;
+            title?: string;
+            /** Format: date-time */
+            topicArchivedAt?: string;
+            /** Format: uuid */
+            topicId?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        PageSearchHitDTO: {
+            icon?: string;
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            kind?: "TOPIC" | "PAGE";
+            title?: string;
             /** Format: uuid */
             topicId?: string;
             topicTitle?: string;
@@ -4170,19 +5150,62 @@ export interface components {
             status?: "TO_STUDY" | "STUDYING" | "DONE";
         };
         PassageDTO: {
+            after?: string;
+            before?: string;
+            /** Format: uuid */
+            chunkId?: string;
+            /** @enum {string} */
+            kind?: "PDF" | "LINK" | "TEXT";
+            /** Format: int32 */
+            pageNumber?: number;
             /** Format: uuid */
             sourceId?: string;
             sourceTitle?: string;
-            /** @enum {string} */
-            kind?: "PDF" | "LINK" | "TEXT";
+            text?: string;
             url?: string;
-            /** Format: uuid */
-            chunkId?: string;
+        };
+        PassageRefDTO: {
             /** Format: int32 */
             pageNumber?: number;
+            /** Format: uuid */
+            sourceId?: string;
+            sourceTitle?: string;
             text?: string;
-            before?: string;
-            after?: string;
+        };
+        PassageRequestDTO: {
+            /** Format: int32 */
+            pageNumber: number;
+            /** Format: uuid */
+            sourceId: string;
+            text: string;
+        };
+        PlanRequestDTO: {
+            days: components["schemas"]["CycleDayDTO"][];
+            /** Format: int32 */
+            maxBlockMinutes: number;
+            topics: components["schemas"]["CycleTopicDTO"][];
+        };
+        PlanResponseDTO: {
+            blocks?: components["schemas"]["Block"][];
+            /** Format: int32 */
+            lapDays?: number;
+            /** Format: int32 */
+            plannedMinutes?: number;
+            topics?: components["schemas"]["Topic"][];
+            /** Format: int32 */
+            weekMinutes?: number;
+        };
+        Proactive: {
+            available?: boolean;
+            enabled?: boolean;
+            /** Format: date-time */
+            lastRunAt?: string;
+            unread?: boolean;
+            /** Format: uuid */
+            updatesChatId?: string;
+        };
+        ProactiveRequest: {
+            enabled: boolean;
         };
         ProgressDTO: {
             /** Format: int32 */
@@ -4190,456 +5213,60 @@ export interface components {
             /** Format: int32 */
             total?: number;
         };
-        QuizAnswerDTO: {
-            /** Format: int32 */
-            index?: number;
-            /** Format: int32 */
-            chosen?: number;
-            /** Format: int32 */
-            correct?: number;
-            right?: boolean;
-            explanation?: string;
-            citation?: components["schemas"]["CitationDTO"];
+        ProjectDocsImportRequestDTO: {
+            branch?: string;
+            path?: string;
+            repoName?: string;
+            repoOwner?: string;
+            token?: string;
         };
-        QuizAnswersRequestDTO: {
-            answers: number[];
-        };
-        QuizQuestionDTO: {
-            /** Format: int32 */
-            index?: number;
-            question?: string;
-            options?: string[];
-        };
-        QuizResultDTO: {
-            /** Format: int32 */
-            score?: number;
-            /** Format: int32 */
-            total?: number;
-            passed?: boolean;
-            answers?: components["schemas"]["QuizAnswerDTO"][];
-            /** Format: double */
-            xpEarned?: number;
-            refreshUi?: components["schemas"]["RefreshUiDTO"];
-        };
-        ReviewRequestDTO: {
-            /** @enum {string} */
-            rating: "AGAIN" | "HARD" | "GOOD" | "EASY";
-        };
-        ReviewResponseDTO: {
-            /** Format: uuid */
-            cardId?: string;
-            /** Format: date */
-            dueOn?: string;
-            /** Format: int32 */
-            intervalDays?: number;
-            dueAgainToday?: boolean;
-        };
-        ReviewSummaryDTO: {
-            /** Format: int32 */
-            due?: number;
-            byTopic?: components["schemas"]["TopicDueDTO"][];
-            /** Format: int32 */
-            streak?: number;
-        };
-        RoadmapDraftDTO: {
-            nodes?: components["schemas"]["DraftNodeDTO"][];
-            /** Format: int32 */
-            totalHours?: number;
-        };
-        RoadmapDraftRequestDTO: {
-            title: string;
-            why?: string;
-            /** @enum {string} */
-            level?: "NEW" | "SOME" | "SOLID";
-            /** Format: int32 */
-            hoursPerWeek?: number;
-            /** Format: uuid */
-            goalId?: string;
-            references?: string[];
-            changeRequest?: string;
-            previous?: components["schemas"]["DraftNodeInputDTO"][];
-        };
-        SetStatusRequestDTO: {
-            /** @enum {string} */
-            status: "TO_STUDY" | "STUDYING" | "DONE" | "AUTO";
-        };
-        SourceDTO: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            pageId?: string;
-            pageTitle?: string;
-            inherited?: boolean;
-            /** @enum {string} */
-            kind?: "PDF" | "LINK" | "TEXT";
+        ProjectTopicDetailDTO: {
+            architectureTopicKey?: string;
+            designTopicKey?: string;
+            diagramMermaid?: string;
+            docMarkdown?: string;
+            key?: string;
+            repositoryUrl?: string;
+            tags?: string;
             title?: string;
-            url?: string;
-            /** @enum {string} */
-            status?: "PENDING" | "READING" | "READY" | "FAILED";
-            /** Format: int32 */
-            progress?: number;
-            errorKey?: string;
-            enabled?: boolean;
-            /** Format: int32 */
-            pageCount?: number;
-            /** Format: int32 */
-            charCount?: number;
-            /** Format: date-time */
-            createdAt?: string;
-            hasFile?: boolean;
-            /** Format: int64 */
-            fileSize?: number;
-            fileSha256?: string;
-            /** Format: int32 */
-            readingPage?: number;
-        };
-        StatusChangeResponseDTO: {
-            /** Format: uuid */
-            pageId?: string;
-            /** @enum {string} */
-            status?: "TO_STUDY" | "STUDYING" | "DONE";
-            statusManual?: boolean;
-            changed?: components["schemas"]["PageStatusDTO"][];
-            /** Format: double */
-            xpEarned?: number;
-            refreshUi?: components["schemas"]["RefreshUiDTO"];
-        };
-        StudyOutputDTO: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            pageId?: string;
-            /** @enum {string} */
-            kind?: "OVERVIEW" | "SUMMARY" | "STUDY_GUIDE" | "QUIZ";
-            title?: string;
-            markdown?: string;
-            citations?: components["schemas"]["CitationDTO"][];
-            questions?: components["schemas"]["QuizQuestionDTO"][];
-            /** Format: int32 */
-            score?: number;
-            /** Format: int32 */
-            total?: number;
-            /** Format: date-time */
-            passedAt?: string;
-            /** Format: date-time */
-            createdAt?: string;
-        };
-        StudyResponseDTO: {
-            page?: components["schemas"]["PageRefDTO"];
-            breadcrumb?: components["schemas"]["PageRefDTO"][];
-            overview?: components["schemas"]["OverviewDTO"];
-            messages?: components["schemas"]["ChatMessageDTO"][];
-            outputs?: components["schemas"]["StudyOutputDTO"][];
-            sources?: components["schemas"]["SourceDTO"][];
-            /** Format: int32 */
-            cardsTotal?: number;
-            /** Format: int32 */
-            cardsDue?: number;
-            setup?: components["schemas"]["StudySetupDTO"];
-            scopes?: components["schemas"]["StudyScopeOptionDTO"][];
-            discovery?: boolean;
-        };
-        SuggestNodesRequestDTO: {
-            fromSources?: boolean;
-        };
-        SuggestedNodeDTO: {
-            title?: string;
-            why?: string;
-        };
-        TopicDueDTO: {
-            /** Format: uuid */
-            topicId?: string;
-            title?: string;
-            /** Format: int32 */
-            due?: number;
-        };
-        TopicLinksRequestDTO: {
-            /** Format: uuid */
-            goalId?: string;
-            /** Format: uuid */
-            categoryId?: string;
-            /** Format: uuid */
-            habitId?: string;
-        };
-        ArchiveTopicRequestDTO: {
-            archived: boolean;
-        };
-        TopicSummaryDTO: {
-            /** Format: uuid */
-            id?: string;
-            title?: string;
-            icon?: string;
-            description?: string;
-            progress?: components["schemas"]["ProgressDTO"];
-            /** Format: int32 */
-            cardsDue?: number;
-            /** Format: int32 */
-            sourcesCount?: number;
-            next?: components["schemas"]["PageRefDTO"];
-            goal?: components["schemas"]["LinkRefDTO"];
-            habit?: components["schemas"]["LinkRefDTO"];
-            preview?: components["schemas"]["MiniNodeDTO"][];
-            previewEdges?: components["schemas"]["MiniEdgeDTO"][];
             /** Format: date-time */
             updatedAt?: string;
         };
-        TreeItemDTO: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            parentId?: string;
-            title?: string;
-            icon?: string;
-            /** @enum {string} */
-            status?: "TO_STUDY" | "STUDYING" | "DONE";
-            onBoard?: boolean;
-            linked?: boolean;
-            progress?: components["schemas"]["ProgressDTO"];
+        ProjectTopicListItemDTO: {
+            key?: string;
             /** Format: int32 */
-            position?: number;
-        };
-        TreeResponseDTO: {
-            topic?: components["schemas"]["PageRefDTO"];
-            items?: components["schemas"]["TreeItemDTO"][];
-            /** Format: int32 */
-            sourcesCount?: number;
-            /** Format: int32 */
-            cardsDue?: number;
-        };
-        UpdateCardRequestDTO: {
-            front?: string;
-            back?: string;
-        };
-        UpdateContentRequestDTO: {
-            content: string;
-            /** Format: int64 */
-            baseRevision?: number;
-        };
-        UpdateNodeRequestDTO: {
-            /** Format: double */
-            x?: number;
-            /** Format: double */
-            y?: number;
-            /** Format: double */
-            width?: number;
-            /** Format: double */
-            height?: number;
-            label?: string;
-        };
-        UpdatePageRequestDTO: {
-            title?: string;
-            icon?: string;
-            description?: string;
-        };
-        UpdateSourceRequestDTO: {
-            enabled: boolean;
-        };
-        RoadmapDraftSummaryDTO: {
-            /** Format: uuid */
-            id?: string;
-            title?: string;
-            /** @enum {string} */
-            status?: "DRAFTING" | "READY" | "FAILED";
-            /** Format: int32 */
-            nodeCount?: number;
-            errorKey?: string;
-            /** Format: date-time */
-            startedAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-        };
-        DraftChoicesRequestDTO: {
-            choices: components["schemas"]["DraftChoiceDTO"][];
-        };
-        DraftChoiceDTO: {
-            keep?: boolean;
-            link?: boolean;
-        };
-        RoadmapDraftRecordDTO: {
-            /** Format: uuid */
-            id?: string;
-            title?: string;
-            /** @enum {string} */
-            status?: "DRAFTING" | "READY" | "FAILED";
-            request?: components["schemas"]["RoadmapDraftRequestDTO"];
-            result?: components["schemas"]["RoadmapDraftDTO"];
-            choices?: components["schemas"]["DraftChoiceDTO"][];
-            errorKey?: string;
-            /** Format: date-time */
-            startedAt?: string;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-        };
-        StudySetupRequestDTO: {
-            goal?: string;
-            /** @enum {string} */
-            scope: "PAGE" | "SUBTREE" | "TOPIC";
-        };
-        DiscoveredSourceDTO: {
-            title?: string;
-            url?: string;
-            domain?: string;
+            orderIndex?: number;
+            status?: string;
             summary?: string;
-        };
-        StudySetupDTO: {
-            goal?: string;
-            /** @enum {string} */
-            scope?: "PAGE" | "SUBTREE" | "TOPIC";
-            /** Format: date-time */
-            configuredAt?: string;
-        };
-        DiscoverSourcesRequestDTO: {
-            description: string;
-        };
-        DiscoveryResultDTO: {
-            provider?: string;
-            sources?: components["schemas"]["DiscoveredSourceDTO"][];
-            /** Format: int32 */
-            skipped?: number;
-        };
-        StudyScopeOptionDTO: {
-            /** @enum {string} */
-            scope?: "PAGE" | "SUBTREE" | "TOPIC";
-            /** Format: int32 */
-            pages?: number;
-            /** Format: int32 */
-            words?: number;
-        };
-        StudyAhead: {
-            cycleName?: string;
-            startTime?: string;
-            /** Format: int32 */
-            minutes?: number;
-            entries?: components["schemas"]["Entry"][];
-        };
-        Entry: {
+            tags?: string;
             title?: string;
-            /** @enum {string} */
-            mode?: "TIME" | "GOAL";
-            /** Format: int32 */
-            minutesToday?: number;
-        };
-        CalendarTaskRequestDTO: {
-            title: string;
-            note?: string;
-            /** Format: date */
-            date: string;
-            time?: string;
-            /** Format: int32 */
-            advanceMinutes?: number;
-        };
-        CalendarTaskResponseDTO: {
-            /** Format: uuid */
-            id?: string;
-            title?: string;
-            note?: string;
-            /** Format: date */
-            date?: string;
-            time?: string;
-            /** Format: int32 */
-            advanceMinutes?: number;
-            completed?: boolean;
             /** Format: date-time */
-            completedAt?: string;
-            /** Format: double */
-            xpAwarded?: number;
-            /** Format: date-time */
-            notifyAt?: string;
+            updatedAt?: string;
         };
-        CalendarTaskCompletionDTO: {
-            task?: components["schemas"]["CalendarTaskResponseDTO"];
-            refreshUi?: components["schemas"]["RefreshUiDTO"];
-        };
-        CalendarMoodDTO: {
-            /** Format: int32 */
-            level?: number;
-            hasNote?: boolean;
-        };
-        CalendarDayDTO: {
-            /** Format: date */
-            date?: string;
-            tasks?: components["schemas"]["CalendarTaskResponseDTO"][];
-            routines?: components["schemas"]["CalendarRoutineDTO"][];
-            goals?: components["schemas"]["CalendarGoalDTO"][];
-            mood?: components["schemas"]["CalendarMoodDTO"];
-        };
-        CalendarOverviewDTO: {
-            /** Format: date */
-            from?: string;
-            /** Format: date */
-            to?: string;
-            /** Format: date */
-            today?: string;
-            days?: components["schemas"]["CalendarDayDTO"][];
-        };
-        CalendarRoutineDTO: {
-            /** Format: uuid */
-            routineId?: string;
-            name?: string;
-            iconId?: string;
+        PushDeviceRequest: {
             /** @enum {string} */
-            source?: "SNAPSHOT" | "SCHEDULE";
-            /** Format: int32 */
-            totalItems?: number;
-            /** Format: int32 */
-            checkedItems?: number;
-            completed?: boolean;
+            platform: "ANDROID" | "IOS";
+            token: string;
         };
-        CalendarGoalDTO: {
-            /** Format: uuid */
-            goalId?: string;
-            name?: string;
-            iconId?: string;
-            complete?: boolean;
+        PushForgetRequest: {
+            token: string;
         };
-        DiagramNode: {
-            id?: string;
-            label?: string;
-            detail?: string;
-            /** @enum {string} */
-            tone?: "NEUTRAL" | "ACCENT" | "SUCCESS" | "WARNING" | "DANGER";
-        };
-        DiagramLink: {
-            from?: string;
-            to?: string;
-            label?: string;
-            dashed?: boolean;
-        };
-        DiagramSpec: {
-            /** Format: int32 */
-            v?: number;
-            /** @enum {string} */
-            kind?: "FLOW" | "MAP" | "CYCLE" | "SEQUENCE" | "LAYERS" | "TIMELINE";
-            title?: string;
-            nodes?: components["schemas"]["DiagramNode"][];
-            links?: components["schemas"]["DiagramLink"][];
-        };
-        DiagramRequestDTO: {
-            prompt: string;
-            /** @enum {string} */
-            kind?: "FLOW" | "MAP" | "CYCLE" | "SEQUENCE" | "LAYERS" | "TIMELINE";
-            grounded?: boolean;
-            base?: components["schemas"]["DiagramSpec"];
-        };
-        DiagramResultDTO: {
-            diagram?: components["schemas"]["DiagramSpec"];
-            fromNotes?: boolean;
+        PushStatusDTO: {
+            available?: boolean;
         };
         QuickNoteCreateRequestDTO: {
-            text: string;
             /** @enum {string} */
             color?: "YELLOW" | "PINK" | "BLUE" | "GREEN" | "PURPLE" | "ORANGE";
+            text: string;
             /** Format: int32 */
             x?: number;
             /** Format: int32 */
             y?: number;
         };
         QuickNoteEditRequestDTO: {
-            text: string;
             /** @enum {string} */
             color: "YELLOW" | "PINK" | "BLUE" | "GREEN" | "PURPLE" | "ORANGE";
+            text: string;
         };
         QuickNoteLayoutRequestDTO: {
             positions: components["schemas"]["QuickNotePositionDTO"][];
@@ -4655,81 +5282,394 @@ export interface components {
             z: number;
         };
         QuickNoteResponseDTO: {
+            /** Format: date-time */
+            archivedAt?: string;
+            /** @enum {string} */
+            color?: "YELLOW" | "PINK" | "BLUE" | "GREEN" | "PURPLE" | "ORANGE";
+            /** Format: uuid */
+            convertedTaskId?: string;
+            /** Format: date-time */
+            createdAt?: string;
             /** Format: uuid */
             id?: string;
             text?: string;
-            /** @enum {string} */
-            color?: "YELLOW" | "PINK" | "BLUE" | "GREEN" | "PURPLE" | "ORANGE";
+            /** Format: date-time */
+            updatedAt?: string;
             /** Format: int32 */
             x?: number;
             /** Format: int32 */
             y?: number;
             /** Format: int32 */
             z?: number;
-            /** Format: date-time */
-            archivedAt?: string;
-            /** Format: uuid */
-            convertedTaskId?: string;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
         };
         QuickNoteTaskConversionDTO: {
             note?: components["schemas"]["QuickNoteResponseDTO"];
             /** Format: uuid */
             taskId?: string;
         };
-        SecondBrainOverviewDTO: {
-            insight?: components["schemas"]["SecondBrainInsightDTO"];
-            goalsAhead?: components["schemas"]["GoalAhead"][];
-            routine?: components["schemas"]["SecondBrainRoutineDTO"];
-            areas?: components["schemas"]["SecondBrainAreaDTO"][];
-            questions?: components["schemas"]["SecondBrainQuestionDTO"][];
-            facts?: components["schemas"]["SecondBrainFactDTO"][];
-            sources?: components["schemas"]["SecondBrainSourceDTO"][];
-            aiAvailable?: boolean;
-            memory?: components["schemas"]["SecondBrainMemoryGroupDTO"][];
-            oldNote?: string[];
-            review?: components["schemas"]["SecondBrainWeeklyReviewDTO"];
-            reviewDue?: boolean;
-            weeks?: components["schemas"]["SecondBrainWeekPointDTO"][];
-            patterns?: components["schemas"]["SecondBrainPatternDTO"][];
-            drift?: components["schemas"]["SecondBrainDriftItemDTO"][];
-            emailAlerts?: boolean;
+        QuizAnswerDTO: {
+            /** Format: int32 */
+            chosen?: number;
+            citation?: components["schemas"]["CitationDTO"];
+            /** Format: int32 */
+            correct?: number;
+            explanation?: string;
+            /** Format: int32 */
+            index?: number;
+            right?: boolean;
         };
-        SecondBrainInsightDTO: {
-            text?: string;
-            /** @enum {string} */
-            verdict?: "ON_COURSE" | "DRIFTING" | "TOO_EARLY";
+        QuizAnswersRequestDTO: {
+            answers: number[];
+        };
+        QuizQuestionDTO: {
+            /** Format: int32 */
+            index?: number;
+            options?: string[];
+            question?: string;
+        };
+        QuizResultDTO: {
+            answers?: components["schemas"]["QuizAnswerDTO"][];
+            passed?: boolean;
+            refreshUi?: components["schemas"]["RefreshUiDTO"];
+            /** Format: int32 */
+            score?: number;
+            /** Format: int32 */
+            total?: number;
+            /** Format: double */
+            xpEarned?: number;
+        };
+        ReadingRequestDTO: {
+            /** Format: int32 */
+            page: number;
+        };
+        RecordCycleRequestDTO: {
             /** Format: date-time */
-            generatedAt?: string;
-            stale?: boolean;
+            endedAt: string;
+            /** Format: uuid */
+            itemGroupId?: string;
+            /** @enum {string} */
+            kind: "POMODORO" | "SHORT_BREAK" | "LONG_BREAK";
+            /** Format: int32 */
+            minutes: number;
+            /** Format: uuid */
+            notebookPageId?: string;
+            /** Format: date-time */
+            startedAt: string;
         };
-        SecondBrainQuestionDTO: {
+        RecoveryWindow: {
+            /** Format: int64 */
+            daysUntilExpiry?: number;
+            /** Format: date */
+            oldestOpenDay?: string;
+            openItems?: components["schemas"]["OpenItem"][];
+            /** Format: int32 */
+            remainingXpPercent?: number;
+        };
+        RectDTO: {
+            /** Format: double */
+            h: number;
+            /** Format: double */
+            w: number;
+            /** Format: double */
+            x: number;
+            /** Format: double */
+            y: number;
+        };
+        Redirect: {
+            redirect?: string;
+        };
+        RefreshItemCheckedDTO: {
+            check?: components["schemas"]["BaseCheck"];
+            /** Format: uuid */
+            groupItemId?: string;
+        };
+        RefreshObjectDTO: {
+            /** Format: double */
+            actualLevelXp?: number;
+            /** Format: int32 */
+            bestStreak?: number;
+            /** Format: int32 */
+            currentStreak?: number;
             /** Format: uuid */
             id?: string;
+            /** Format: int32 */
+            level?: number;
+            /** Format: double */
+            nextLevelXp?: number;
+            /** Format: int32 */
+            totalCheckIns?: number;
+            /** Format: double */
+            xp?: number;
+        };
+        RefreshUiDTO: {
+            refreshCategories?: components["schemas"]["RefreshObjectDTO"][];
+            refreshHabit?: components["schemas"]["RefreshObjectDTO"];
+            refreshItemChecked?: components["schemas"]["RefreshItemCheckedDTO"];
+            refreshUser?: components["schemas"]["RefreshUserDTO"];
+        };
+        RefreshUserDTO: {
+            /** Format: double */
+            actualLevelXp?: number;
+            alreadyIncreaseConstanceToday?: boolean;
+            /** Format: int32 */
+            currentConstance?: number;
+            /** Format: int32 */
+            level?: number;
+            /** Format: int32 */
+            maxConstance?: number;
+            /** Format: double */
+            nextLevelXp?: number;
+            /** Format: double */
+            xp?: number;
+        };
+        Registered: {
+            client_id?: string;
+            /** Format: int64 */
+            client_id_issued_at?: number;
+            client_name?: string;
+            grant_types?: string[];
+            redirect_uris?: string[];
+            response_types?: string[];
+            token_endpoint_auth_method?: string;
+        };
+        Registration: {
+            client_name?: string;
+            redirect_uris?: string[];
+        };
+        RenameChatRequest: {
+            title: string;
+        };
+        ReorderMicroTasksRequestDTO: {
+            ids: string[];
+            /** Format: uuid */
+            itemGroupId: string;
+        };
+        ResendVerificationRequestDTO: {
+            /** Format: email */
+            email: string;
+        };
+        ResetPasswordRequestDTO: {
+            password: string;
+            token: string;
+        };
+        Resting: {
+            /** Format: uuid */
+            cycleId?: string;
+            name?: string;
+        };
+        ReviewRequestDTO: {
             /** @enum {string} */
-            kind?: "PROFILE_OBJECTIVES" | "PROFILE_LIKES" | "PROFILE_ABOUT" | "CHECK_IN" | "FOLLOW_UP" | "NEW_THING" | "DRIFT";
-            text?: string;
-            /** @enum {string} */
-            status?: "OPEN" | "ANSWERED" | "SKIPPED" | "WAITING";
-            answer?: string;
+            rating: "AGAIN" | "HARD" | "GOOD" | "EASY";
+        };
+        ReviewResponseDTO: {
+            /** Format: uuid */
+            cardId?: string;
+            dueAgainToday?: boolean;
+            /** Format: date */
+            dueOn?: string;
+            /** Format: int32 */
+            intervalDays?: number;
+        };
+        ReviewSummaryDTO: {
+            byTopic?: components["schemas"]["TopicDueDTO"][];
+            /** Format: int32 */
+            due?: number;
+            /** Format: int32 */
+            streak?: number;
+        };
+        RoadmapDraftDTO: {
+            nodes?: components["schemas"]["DraftNodeDTO"][];
+            /** Format: int32 */
+            totalHours?: number;
+        };
+        RoadmapDraftRecordDTO: {
+            choices?: components["schemas"]["DraftChoiceDTO"][];
             /** Format: date-time */
             createdAt?: string;
+            errorKey?: string;
+            /** Format: uuid */
+            id?: string;
+            request?: components["schemas"]["RoadmapDraftRequestDTO"];
+            result?: components["schemas"]["RoadmapDraftDTO"];
             /** Format: date-time */
-            answeredAt?: string;
+            startedAt?: string;
+            /** @enum {string} */
+            status?: "DRAFTING" | "READY" | "FAILED";
+            title?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        RoadmapDraftRequestDTO: {
+            changeRequest?: string;
+            /** Format: uuid */
+            goalId?: string;
+            /** Format: int32 */
+            hoursPerWeek?: number;
+            /** @enum {string} */
+            level?: "NEW" | "SOME" | "SOLID";
+            previous?: components["schemas"]["DraftNodeInputDTO"][];
+            references?: string[];
+            title: string;
+            why?: string;
+        };
+        RoadmapDraftSummaryDTO: {
+            errorKey?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            nodeCount?: number;
+            /** Format: date-time */
+            startedAt?: string;
+            /** @enum {string} */
+            status?: "DRAFTING" | "READY" | "FAILED";
+            title?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        Routine: {
+            /** Format: int32 */
+            asked?: number;
+            /** Format: int32 */
+            checked?: number;
+            days?: components["schemas"]["Day"][];
+            newlySlipping?: string[];
+            /** Format: int32 */
+            percent?: number;
+            /** Format: int32 */
+            previousPercent?: number;
+            recovered?: string[];
+            /** Format: int32 */
+            skipped?: number;
+            slipping?: components["schemas"]["Item"][];
+            steady?: components["schemas"]["Item"][];
+        };
+        RoutineItemRequestDTO: {
+            days?: ("Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday")[];
+            /** Format: uuid */
+            habitId?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            taskId?: string;
+        };
+        RoutineItemResponseDTO: {
+            checks?: components["schemas"]["BaseCheck"][];
+            days?: ("Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday")[];
+            /** Format: uuid */
+            habitId?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            orderIndex?: number;
+            /** Format: uuid */
+            taskId?: string;
+            /** @enum {string} */
+            type?: "HABIT" | "TASK";
+        };
+        RoutineSectionRequestDTO: {
+            /** Format: time-local */
+            endTime?: string;
+            favorite?: boolean;
+            habitGroup?: components["schemas"]["HabitGroupDTO"][];
+            iconId?: string;
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            /** Format: time-local */
+            startTime?: string;
+            taskGroup?: components["schemas"]["TaskGroupDTO"][];
+        };
+        RoutineSectionResponseDTO: {
+            endTime?: string;
+            favorite?: boolean;
+            habitGroup?: components["schemas"]["HabitGroupResponseDTO"][];
+            iconId?: string;
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            startTime?: string;
+            taskGroup?: components["schemas"]["TaskGroupResponseDTO"][];
+        };
+        RoutineSuggestion: {
+            iconId?: string;
+            name?: string;
+            newHabits?: components["schemas"]["HabitSuggestion"][];
+            newTasks?: components["schemas"]["TaskSuggestion"][];
+            scheduleDays?: string[];
+            sections?: components["schemas"]["SectionSuggestion"][];
+        };
+        Schedule: {
+            days?: ("Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday")[];
+            /** Format: uuid */
+            id?: string;
+        };
+        ScheduleResponseDTO: {
+            days?: ("Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday")[];
+            /** Format: uuid */
+            id?: string;
+        };
+        SearchHighlightDTO: {
+            summary?: string[];
+            title?: string[];
+        };
+        SearchResultDTO: {
+            highlight?: components["schemas"]["SearchHighlightDTO"];
+            key?: string;
+            /** Format: double */
+            score?: number;
+            summary?: string;
+            title?: string;
+            type?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        SecondBrainAnswerRequestDTO: {
+            answer: string;
+        };
+        SecondBrainAnswerResultDTO: {
+            learned?: components["schemas"]["SecondBrainFactDTO"][];
+            notes?: components["schemas"]["SecondBrainNoteDTO"][];
+            question?: components["schemas"]["SecondBrainQuestionDTO"];
+        };
+        SecondBrainAreaDTO: {
+            /** Format: int32 */
+            asked?: number;
+            /** Format: uuid */
+            categoryId?: string;
+            /** Format: int32 */
+            checked?: number;
+            iconId?: string;
+            name?: string;
+            /** Format: int32 */
+            percent?: number;
+        };
+        SecondBrainDriftItemDTO: {
+            /** Format: int32 */
+            asked?: number;
+            /** Format: int32 */
+            checked?: number;
+            /** Format: int32 */
+            days?: number;
+            /** Format: int64 */
+            daysRemaining?: number;
+            /** @enum {string} */
+            kind?: "GONE_QUIET" | "HABIT_SLIPPING" | "GOAL_BEHIND";
+            name?: string;
+            /** Format: uuid */
+            subjectId?: string;
+            /** @enum {string} */
+            subjectType?: "HABIT" | "GOAL" | "ROUTINE" | "CATEGORY" | "LOOSE";
         };
         SecondBrainFactDTO: {
+            /** Format: date-time */
+            createdAt?: string;
             /** Format: uuid */
             id?: string;
             /** @enum {string} */
             kind?: "OBJECTIVE" | "LIKE" | "ABOUT";
-            text?: string;
             /** @enum {string} */
             origin?: "USER" | "ANSWER" | "ASSISTANT" | "OLD_NOTE";
-            /** Format: date-time */
-            createdAt?: string;
+            text?: string;
             /** Format: date-time */
             updatedAt?: string;
         };
@@ -4738,320 +5678,878 @@ export interface components {
             kind: "OBJECTIVE" | "LIKE" | "ABOUT";
             text: string;
         };
-        SecondBrainSourceDTO: {
+        SecondBrainInsightDTO: {
+            /** Format: date-time */
+            generatedAt?: string;
+            stale?: boolean;
+            text?: string;
             /** @enum {string} */
-            source?: "ROUTINES" | "GOALS" | "MOOD" | "CALENDAR" | "NOTEBOOK" | "IDEAS";
-            enabled?: boolean;
+            verdict?: "ON_COURSE" | "DRIFTING" | "TOO_EARLY";
         };
-        SecondBrainSourceToggleRequestDTO: {
-            enabled: boolean;
-        };
-        SecondBrainRoutineDTO: {
-            /** Format: int32 */
-            thisWeekPercent?: number;
-            /** Format: int32 */
-            previousWeekPercent?: number;
-            slipping?: components["schemas"]["SecondBrainRoutineItemDTO"][];
-            steady?: components["schemas"]["SecondBrainRoutineItemDTO"][];
-        };
-        SecondBrainRoutineItemDTO: {
-            name?: string;
-            /** Format: int32 */
-            asked?: number;
-            /** Format: int32 */
-            checked?: number;
-            /** Format: int32 */
-            skipped?: number;
-        };
-        SecondBrainAreaDTO: {
-            /** Format: uuid */
-            categoryId?: string;
-            name?: string;
-            iconId?: string;
-            /** Format: int32 */
-            asked?: number;
-            /** Format: int32 */
-            checked?: number;
-            /** Format: int32 */
-            percent?: number;
-        };
-        SecondBrainAnswerRequestDTO: {
-            answer: string;
-        };
-        SecondBrainAnswerResultDTO: {
-            question?: components["schemas"]["SecondBrainQuestionDTO"];
-            learned?: components["schemas"]["SecondBrainFactDTO"][];
-            notes?: components["schemas"]["SecondBrainNoteDTO"][];
+        SecondBrainIntentionRequestDTO: {
+            text?: string;
         };
         SecondBrainMemoryGroupDTO: {
+            categoryIconId?: string;
             /** Format: uuid */
             categoryId?: string;
             categoryName?: string;
-            categoryIconId?: string;
             subjects?: components["schemas"]["SecondBrainMemorySubjectDTO"][];
         };
         SecondBrainMemorySubjectDTO: {
             /** @enum {string} */
-            type?: "HABIT" | "GOAL" | "ROUTINE" | "CATEGORY" | "LOOSE";
+            formerType?: "HABIT" | "GOAL" | "ROUTINE" | "CATEGORY" | "LOOSE";
+            iconId?: string;
             /** Format: uuid */
             id?: string;
             name?: string;
-            iconId?: string;
-            /** @enum {string} */
-            formerType?: "HABIT" | "GOAL" | "ROUTINE" | "CATEGORY" | "LOOSE";
             notes?: components["schemas"]["SecondBrainNoteDTO"][];
+            /** @enum {string} */
+            type?: "HABIT" | "GOAL" | "ROUTINE" | "CATEGORY" | "LOOSE";
         };
         SecondBrainNoteDTO: {
+            /** Format: date-time */
+            createdAt?: string;
             /** Format: uuid */
             id?: string;
-            text?: string;
             /** @enum {string} */
             origin?: "USER" | "ANSWER" | "ASSISTANT";
             subjectName?: string;
-            /** Format: date-time */
-            createdAt?: string;
+            text?: string;
             /** Format: date-time */
             updatedAt?: string;
         };
         SecondBrainNoteRequestDTO: {
             text: string;
         };
-        SecondBrainOldNoteResultDTO: {
-            lines?: string[];
-            fact?: components["schemas"]["SecondBrainFactDTO"];
-        };
         SecondBrainOldNoteRequestDTO: {
             text: string;
         };
-        SecondBrainIntentionRequestDTO: {
-            text?: string;
+        SecondBrainOldNoteResultDTO: {
+            fact?: components["schemas"]["SecondBrainFactDTO"];
+            lines?: string[];
         };
-        Area: {
-            /** Format: uuid */
-            categoryId?: string;
-            name?: string;
-            iconId?: string;
-            /** Format: int32 */
-            percent?: number;
-            /** Format: int32 */
-            previousPercent?: number;
-        };
-        Day: {
-            /** Format: date */
-            date?: string;
-            /** Format: int32 */
-            asked?: number;
-            /** Format: int32 */
-            checked?: number;
-            /** Format: int32 */
-            skipped?: number;
-        };
-        GoalBehind: {
-            name?: string;
-            /** Format: int64 */
-            daysRemaining?: number;
-        };
-        GoalDone: {
-            name?: string;
-        };
-        GoalMoved: {
-            name?: string;
-            unit?: string;
-            /** Format: double */
-            from?: number;
-            /** Format: double */
-            to?: number;
-            /** Format: double */
-            target?: number;
-        };
-        Goals: {
-            completed?: components["schemas"]["GoalDone"][];
-            moved?: components["schemas"]["GoalMoved"][];
-            behind?: components["schemas"]["GoalBehind"][];
-        };
-        Item: {
-            name?: string;
-            /** Format: int32 */
-            asked?: number;
-            /** Format: int32 */
-            checked?: number;
-            /** Format: int32 */
-            skipped?: number;
-        };
-        Mood: {
-            /** Format: double */
-            average?: number;
-            /** Format: double */
-            previousAverage?: number;
-            /** Format: int32 */
-            daysLogged?: number;
-        };
-        Routine: {
-            /** Format: int32 */
-            asked?: number;
-            /** Format: int32 */
-            checked?: number;
-            /** Format: int32 */
-            skipped?: number;
-            /** Format: int32 */
-            percent?: number;
-            /** Format: int32 */
-            previousPercent?: number;
-            days?: components["schemas"]["Day"][];
-            slipping?: components["schemas"]["Item"][];
-            steady?: components["schemas"]["Item"][];
-            recovered?: string[];
-            newlySlipping?: string[];
-        };
-        SecondBrainWeeklyReviewDTO: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: date */
-            weekStart?: string;
-            /** Format: date */
-            weekEnd?: string;
-            routine?: components["schemas"]["Routine"];
-            goals?: components["schemas"]["Goals"];
-            areas?: components["schemas"]["Area"][];
-            mood?: components["schemas"]["Mood"];
-            text?: string;
-            intention?: string;
-            previousIntention?: string;
-            /** Format: date-time */
-            seenAt?: string;
-            /** Format: date-time */
-            createdAt?: string;
-        };
-        SecondBrainDriftItemDTO: {
-            /** @enum {string} */
-            kind?: "GONE_QUIET" | "HABIT_SLIPPING" | "GOAL_BEHIND";
-            /** @enum {string} */
-            subjectType?: "HABIT" | "GOAL" | "ROUTINE" | "CATEGORY" | "LOOSE";
-            /** Format: uuid */
-            subjectId?: string;
-            name?: string;
-            /** Format: int32 */
-            asked?: number;
-            /** Format: int32 */
-            checked?: number;
-            /** Format: int64 */
-            daysRemaining?: number;
-            /** Format: int32 */
-            days?: number;
+        SecondBrainOverviewDTO: {
+            aiAvailable?: boolean;
+            areas?: components["schemas"]["SecondBrainAreaDTO"][];
+            drift?: components["schemas"]["SecondBrainDriftItemDTO"][];
+            emailAlerts?: boolean;
+            facts?: components["schemas"]["SecondBrainFactDTO"][];
+            goalsAhead?: components["schemas"]["GoalAhead"][];
+            insight?: components["schemas"]["SecondBrainInsightDTO"];
+            memory?: components["schemas"]["SecondBrainMemoryGroupDTO"][];
+            oldNote?: string[];
+            patterns?: components["schemas"]["SecondBrainPatternDTO"][];
+            questions?: components["schemas"]["SecondBrainQuestionDTO"][];
+            review?: components["schemas"]["SecondBrainWeeklyReviewDTO"];
+            reviewDue?: boolean;
+            routine?: components["schemas"]["SecondBrainRoutineDTO"];
+            sources?: components["schemas"]["SecondBrainSourceDTO"][];
+            weeks?: components["schemas"]["SecondBrainWeekPointDTO"][];
         };
         SecondBrainPatternDTO: {
-            /** @enum {string} */
-            kind?: "WEEKDAY_MISS" | "FALLING" | "OFTEN_SKIPPED" | "AREA_FALLING" | "MOOD_LINK" | "RISING" | "AREA_RISING" | "LONG_STEADY";
-            /** @enum {string} */
-            subjectType?: "HABIT" | "TASK" | "CATEGORY";
-            /** Format: uuid */
-            subjectId?: string;
-            name?: string;
-            /** Format: int32 */
-            weekday?: number;
             /** Format: int32 */
             asked?: number;
             /** Format: int32 */
+            fromPercent?: number;
+            /** @enum {string} */
+            kind?: "WEEKDAY_MISS" | "FALLING" | "OFTEN_SKIPPED" | "AREA_FALLING" | "MOOD_LINK" | "RISING" | "AREA_RISING" | "LONG_STEADY";
+            /** Format: int32 */
             missed?: number;
+            name?: string;
             /** Format: int32 */
             skipped?: number;
-            /** Format: int32 */
-            fromPercent?: number;
+            /** Format: uuid */
+            subjectId?: string;
+            /** @enum {string} */
+            subjectType?: "HABIT" | "TASK" | "CATEGORY";
             /** Format: int32 */
             toPercent?: number;
             /** Format: int32 */
+            weekday?: number;
+            /** Format: int32 */
             weeks?: number;
         };
-        SecondBrainWeekPointDTO: {
-            /** Format: date */
-            weekStart?: string;
-            /** Format: int32 */
-            percent?: number;
-        };
-        PassageRefDTO: {
-            /** Format: uuid */
-            sourceId?: string;
-            sourceTitle?: string;
-            /** Format: int32 */
-            pageNumber?: number;
-            text?: string;
-        };
-        PassageRequestDTO: {
-            /** Format: uuid */
-            sourceId: string;
-            /** Format: int32 */
-            pageNumber: number;
-            text: string;
-        };
-        RectDTO: {
-            /** Format: double */
-            x?: number;
-            /** Format: double */
-            y?: number;
-            /** Format: double */
-            w?: number;
-            /** Format: double */
-            h?: number;
-        };
-        HighlightDTO: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            sourceId?: string;
-            /** Format: int32 */
-            pageNumber?: number;
-            rects?: components["schemas"]["RectDTO"][];
-            quote?: string;
-            prefix?: string;
-            suffix?: string;
-            /** @enum {string} */
-            color?: "YELLOW" | "GREEN" | "BLUE" | "PINK";
-            note?: string;
+        SecondBrainQuestionDTO: {
+            answer?: string;
+            /** Format: date-time */
+            answeredAt?: string;
             /** Format: date-time */
             createdAt?: string;
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            kind?: "PROFILE_OBJECTIVES" | "PROFILE_LIKES" | "PROFILE_ABOUT" | "CHECK_IN" | "FOLLOW_UP" | "NEW_THING" | "DRIFT";
+            /** @enum {string} */
+            status?: "OPEN" | "ANSWERED" | "SKIPPED" | "WAITING";
+            text?: string;
+        };
+        SecondBrainRoutineDTO: {
+            /** Format: int32 */
+            previousWeekPercent?: number;
+            slipping?: components["schemas"]["SecondBrainRoutineItemDTO"][];
+            steady?: components["schemas"]["SecondBrainRoutineItemDTO"][];
+            /** Format: int32 */
+            thisWeekPercent?: number;
+        };
+        SecondBrainRoutineItemDTO: {
+            /** Format: int32 */
+            asked?: number;
+            /** Format: int32 */
+            checked?: number;
+            name?: string;
+            /** Format: int32 */
+            skipped?: number;
+        };
+        SecondBrainSourceDTO: {
+            enabled?: boolean;
+            /** @enum {string} */
+            source?: "ROUTINES" | "GOALS" | "MOOD" | "CALENDAR" | "NOTEBOOK" | "IDEAS";
+        };
+        SecondBrainSourceToggleRequestDTO: {
+            enabled: boolean;
+        };
+        SecondBrainWeekPointDTO: {
+            /** Format: int32 */
+            percent?: number;
+            /** Format: date */
+            weekStart?: string;
+        };
+        SecondBrainWeeklyReviewDTO: {
+            areas?: components["schemas"]["Area"][];
+            /** Format: date-time */
+            createdAt?: string;
+            goals?: components["schemas"]["Goals"];
+            /** Format: uuid */
+            id?: string;
+            intention?: string;
+            mood?: components["schemas"]["Mood"];
+            previousIntention?: string;
+            routine?: components["schemas"]["Routine"];
+            /** Format: date-time */
+            seenAt?: string;
+            text?: string;
+            /** Format: date */
+            weekEnd?: string;
+            /** Format: date */
+            weekStart?: string;
+        };
+        SectionSuggestion: {
+            endTime?: string;
+            habits?: components["schemas"]["ItemPlacement"][];
+            iconId?: string;
+            name?: string;
+            startTime?: string;
+            tasks?: components["schemas"]["ItemPlacement"][];
+        };
+        SessionRequestDTO: {
+            /** Format: int32 */
+            minutes: number;
+            note?: string;
+            /** Format: uuid */
+            pageId?: string;
+            /** Format: date */
+            studiedOn: string;
+            /** Format: uuid */
+            topicId: string;
+        };
+        SessionResponseDTO: {
+            credited?: components["schemas"]["Credited"];
+            /** Format: uuid */
+            id?: string;
+        };
+        SetMoodLevelDTO: {
+            /** Format: int32 */
+            mood: number;
+        };
+        SetStatusRequestDTO: {
+            /** @enum {string} */
+            status: "TO_STUDY" | "STUDYING" | "DONE" | "AUTO";
+        };
+        SkipGroupRequestDTO: {
+            /** Format: date */
+            date?: string;
+            habitGroupDTO?: components["schemas"]["HabitGroupRequestDTO"];
+            /** Format: uuid */
+            routineId?: string;
+            skip?: boolean;
+            taskGroupDTO?: components["schemas"]["TaskGroupRequestDTO"];
+        };
+        SnapshotCheckRequestDTO: {
+            /** Format: uuid */
+            snapshotCheckId: string;
+            /** Format: uuid */
+            snapshotId: string;
+        };
+        SnapshotCheckResponseDTO: {
+            /** Format: time-local */
+            checkTime?: string;
+            checked?: boolean;
+            /** Format: int32 */
+            difficulty?: number;
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            importance?: number;
+            itemIconId?: string;
+            itemName?: string;
+            /** @enum {string} */
+            itemType?: "HABIT" | "TASK";
+            microTasks?: components["schemas"]["FocusMicroTaskResponseDTO"][];
+            /** Format: uuid */
+            originalGroupId?: string;
+            /** Format: int32 */
+            pomodoros?: number;
+            sectionName?: string;
+            skipped?: boolean;
+            /** Format: double */
+            xpGenerated?: number;
+        };
+        SnapshotMonthResponseDTO: {
+            dates?: string[];
+        };
+        SnapshotResponseDTO: {
+            checks?: components["schemas"]["SnapshotCheckResponseDTO"][];
+            completed?: boolean;
+            focusCycles?: components["schemas"]["FocusCycleResponseDTO"][];
+            /** Format: uuid */
+            id?: string;
+            routineIconId?: string;
+            /** Format: uuid */
+            routineId?: string;
+            routineName?: string;
+            /** Format: date */
+            snapshotDate?: string;
+            structure?: string;
+        };
+        Source: {
+            granted?: ("OFF" | "READ" | "ACT")[];
+            /** @enum {string} */
+            level?: "OFF" | "READ" | "ACT";
+            /** @enum {string} */
+            source?: "GOOGLE_CALENDAR" | "GMAIL";
+        };
+        SourceDTO: {
+            /** Format: int32 */
+            charCount?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            enabled?: boolean;
+            errorKey?: string;
+            fileSha256?: string;
+            /** Format: int64 */
+            fileSize?: number;
+            hasFile?: boolean;
+            /** Format: uuid */
+            id?: string;
+            inherited?: boolean;
+            /** @enum {string} */
+            kind?: "PDF" | "LINK" | "TEXT";
+            /** Format: int32 */
+            pageCount?: number;
+            /** Format: uuid */
+            pageId?: string;
+            pageTitle?: string;
+            /** Format: int32 */
+            progress?: number;
+            /** Format: int32 */
+            readingPage?: number;
+            /** @enum {string} */
+            status?: "PENDING" | "READING" | "READY" | "FAILED";
+            title?: string;
+            url?: string;
+        };
+        SourceLevelRequest: {
+            /** @enum {string} */
+            level: "OFF" | "READ" | "ACT";
+        };
+        SseEmitter: {
+            /** Format: int64 */
+            timeout?: number;
+        };
+        StatusChangeResponseDTO: {
+            changed?: components["schemas"]["PageStatusDTO"][];
+            /** Format: uuid */
+            pageId?: string;
+            refreshUi?: components["schemas"]["RefreshUiDTO"];
+            /** @enum {string} */
+            status?: "TO_STUDY" | "STUDYING" | "DONE";
+            statusManual?: boolean;
+            /** Format: double */
+            xpEarned?: number;
+        };
+        StudyAhead: {
+            cycleName?: string;
+            entries?: components["schemas"]["Entry"][];
+            /** Format: int32 */
+            minutes?: number;
+            startTime?: string;
+        };
+        StudyBlockDTO: {
+            /** @enum {string} */
+            goalSource?: "NEXT" | "PAGE";
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            mode?: "TIME" | "GOAL";
+            note?: string;
+            page?: components["schemas"]["PageRefDTO"];
+            /** Format: int32 */
+            plannedMinutes?: number;
+            /** Format: int32 */
+            position?: number;
+            progress?: components["schemas"]["BlockProgressDTO"];
+            requireQuiz?: boolean;
+            topic?: components["schemas"]["SubjectRefDTO"];
+        };
+        StudyCycleDTO: {
+            blocks?: components["schemas"]["StudyBlockDTO"][];
+            days?: components["schemas"]["CycleDayDTO"][];
+            /** @enum {string} */
+            defaultMode?: "TIME" | "GOAL";
+            /** Format: uuid */
+            id?: string;
+            lap?: components["schemas"]["LapSummaryDTO"];
+            /** Format: int32 */
+            maxBlockMinutes?: number;
+            name?: string;
+            /** Format: int32 */
+            position?: number;
+            previousLaps?: components["schemas"]["LapSummaryDTO"][];
+            topics?: components["schemas"]["CycleTopicViewDTO"][];
+        };
+        StudyCycleSummaryDTO: {
+            /** Format: uuid */
+            id?: string;
+            lap?: components["schemas"]["LapSummaryDTO"];
+            name?: string;
+            /** Format: int32 */
+            position?: number;
+            today?: components["schemas"]["Today"];
+        };
+        StudyHistoryDTO: {
+            /** Format: uuid */
+            cycleId?: string;
+            days?: components["schemas"]["StudyHistoryDay"][];
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            topics?: components["schemas"]["SubjectRefDTO"][];
+        };
+        StudyHistoryDay: {
+            byTopic?: components["schemas"]["TopicMinutes"][];
+            /** Format: date */
+            date?: string;
+            entries?: (components["schemas"]["Focus"] | components["schemas"]["LapClosed"] | components["schemas"]["Manual"] | components["schemas"]["Understood"])[];
+            /** Format: int32 */
+            minutes?: number;
+            /** Format: int32 */
+            plannedMinutes?: number;
+        };
+        StudyOutputDTO: {
+            citations?: components["schemas"]["CitationDTO"][];
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            kind?: "OVERVIEW" | "SUMMARY" | "STUDY_GUIDE" | "QUIZ";
+            markdown?: string;
+            /** Format: uuid */
+            pageId?: string;
+            /** Format: date-time */
+            passedAt?: string;
+            questions?: components["schemas"]["QuizQuestionDTO"][];
+            /** Format: int32 */
+            score?: number;
+            title?: string;
+            /** Format: int32 */
+            total?: number;
+        };
+        StudyResponseDTO: {
+            breadcrumb?: components["schemas"]["PageRefDTO"][];
+            /** Format: int32 */
+            cardsDue?: number;
+            /** Format: int32 */
+            cardsTotal?: number;
+            discovery?: boolean;
+            messages?: components["schemas"]["ChatMessageDTO"][];
+            outputs?: components["schemas"]["StudyOutputDTO"][];
+            overview?: components["schemas"]["OverviewDTO"];
+            page?: components["schemas"]["PageRefDTO"];
+            scopes?: components["schemas"]["StudyScopeOptionDTO"][];
+            setup?: components["schemas"]["StudySetupDTO"];
+            sources?: components["schemas"]["SourceDTO"][];
+        };
+        StudyScopeOptionDTO: {
+            /** Format: int32 */
+            pages?: number;
+            /** @enum {string} */
+            scope?: "PAGE" | "SUBTREE" | "TOPIC";
+            /** Format: int32 */
+            words?: number;
+        };
+        StudySetupDTO: {
+            /** Format: date-time */
+            configuredAt?: string;
+            goal?: string;
+            /** @enum {string} */
+            scope?: "PAGE" | "SUBTREE" | "TOPIC";
+        };
+        StudySetupRequestDTO: {
+            goal?: string;
+            /** @enum {string} */
+            scope: "PAGE" | "SUBTREE" | "TOPIC";
+        };
+        StudyTodayCycleDTO: {
+            /** Format: int32 */
+            blocksInLap?: number;
+            /** Format: uuid */
+            cycleId?: string;
+            /** Format: int32 */
+            dayMinutes?: number;
+            entries?: components["schemas"]["TodayEntryDTO"][];
+            /** Format: int32 */
+            lapNumber?: number;
+            name?: string;
+            /** Format: int32 */
+            position?: number;
+            startTime?: string;
+            /** Format: int32 */
+            studiedMinutes?: number;
+        };
+        StudyTodayDTO: {
+            /** Format: int32 */
+            blocksDone?: number;
+            /** Format: int32 */
+            blocksTotal?: number;
+            cycles?: components["schemas"]["StudyTodayCycleDTO"][];
+            /** Format: date */
+            date?: string;
+            /** Format: int32 */
+            plannedMinutes?: number;
+            restingCycles?: components["schemas"]["Resting"][];
+            /** Format: int32 */
+            studiedMinutes?: number;
+            /** @enum {string} */
+            weekday?: "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY";
+        };
+        SubjectRefDTO: {
+            icon?: string;
+            /** Format: uuid */
+            id?: string;
+            rootTitle?: string;
+            title?: string;
+        };
+        SuggestNodesRequestDTO: {
+            fromSources?: boolean;
+        };
+        SuggestedNodeDTO: {
+            title?: string;
+            why?: string;
+        };
+        TargetDTO: {
+            icon?: string;
+            /** Format: uuid */
+            id?: string;
+            progress?: components["schemas"]["ProgressDTO"];
+            /** @enum {string} */
+            status?: "TO_STUDY" | "STUDYING" | "DONE";
+            title?: string;
+        };
+        TaskGroupCheck: {
+            /** Format: date */
+            checkDate?: string;
+            /** Format: time-local */
+            checkTime?: string;
+            checked?: boolean;
+            /** Format: uuid */
+            id?: string;
+            skipped?: boolean;
+            /** Format: double */
+            xpGenerated?: number;
+        };
+        TaskGroupDTO: {
+            days?: ("Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday")[];
+            /** Format: time-local */
+            endTime?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: time-local */
+            startTime?: string;
+            taskGroupCheck?: components["schemas"]["TaskGroupCheck"][];
+            /** Format: uuid */
+            taskId?: string;
+        };
+        TaskGroupRequestDTO: {
+            /** Format: time-local */
+            startTime?: string;
+            /** Format: uuid */
+            taskGroupId?: string;
+        };
+        TaskGroupResponseDTO: {
+            days?: ("Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday")[];
+            endTime?: string;
+            /** Format: uuid */
+            id?: string;
+            startTime?: string;
+            taskGroupChecks?: components["schemas"]["TaskGroupCheck"][];
+            /** Format: uuid */
+            taskId?: string;
+        };
+        TaskResponseDTO: {
+            /** Format: int32 */
+            bestStreak?: number;
+            categories?: {
+                [key: string]: components["schemas"]["CategoryMiniDTO"];
+            };
+            /** Format: date */
+            createdAt?: string;
+            /** Format: int32 */
+            currentStreak?: number;
+            description?: string;
+            /** Format: int32 */
+            difficulty?: number;
+            /** Format: date */
+            firstCheckInDate?: string;
+            iconId?: string;
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            importance?: number;
+            /** Format: date */
+            markedToDelete?: string;
+            name?: string;
+            oneTimeTask?: boolean;
+            streakDormant?: boolean;
+            /** Format: int32 */
+            totalCheckIns?: number;
+            /** Format: date */
+            updatedAt?: string;
+        };
+        TaskSuggestion: {
+            categoryName?: string;
+            description?: string;
+            /** Format: int32 */
+            difficulty?: number;
+            iconId?: string;
+            /** Format: int32 */
+            importance?: number;
+            name?: string;
+        };
+        Today: {
+            /** Format: int32 */
+            minutes?: number;
+            startTime?: string;
+        };
+        TodayAhead: {
+            /** Format: int32 */
+            bestStreak?: number;
+            /** Format: int32 */
+            currentStreak?: number;
+            goalsAhead?: components["schemas"]["GoalAhead"][];
+            goalsApproaching?: components["schemas"]["GoalAhead"][];
+            recovery?: components["schemas"]["RecoveryWindow"];
+            /** Format: int32 */
+            scheduledItemCount?: number;
+            scheduledToday?: boolean;
+            study?: components["schemas"]["StudyAhead"][];
+        };
+        TodayEntryDTO: {
+            /** Format: uuid */
+            blockId?: string;
+            /** Format: int32 */
+            cardsDue?: number;
+            /** Format: int32 */
+            credited?: number;
+            doneToday?: boolean;
+            end?: string;
+            /** @enum {string} */
+            goalSource?: "NEXT" | "PAGE";
+            /** Format: int32 */
+            minutesToday?: number;
+            /** @enum {string} */
+            mode?: "TIME" | "GOAL";
+            nextLap?: boolean;
+            note?: string;
+            page?: components["schemas"]["PageRefDTO"];
+            /** Format: int32 */
+            plannedMinutes?: number;
+            /** Format: int32 */
+            position?: number;
+            quizPassed?: boolean;
+            requireQuiz?: boolean;
+            start?: string;
+            /** @enum {string} */
+            state?: "OPEN" | "DONE" | "UNDERSTOOD" | "TURN_USED";
+            target?: components["schemas"]["TargetDTO"];
+            targetPreview?: boolean;
+            topic?: components["schemas"]["SubjectRefDTO"];
+        };
+        Tokens: {
+            access_token?: string;
+            /** Format: int64 */
+            expires_in?: number;
+            refresh_token?: string;
+            scope?: string;
+            token_type?: string;
+        };
+        Topic: {
+            /** Format: int32 */
+            blocks?: number;
+            /** Format: int32 */
+            minutes?: number;
+            /** Format: double */
+            share?: number;
+            /** Format: int32 */
+            suggestedMinutes?: number;
+            /** Format: uuid */
+            topicId?: string;
+            /** Format: int32 */
+            weight?: number;
+        };
+        TopicDueDTO: {
+            /** Format: int32 */
+            due?: number;
+            title?: string;
+            /** Format: uuid */
+            topicId?: string;
+        };
+        TopicLinksRequestDTO: {
+            /** Format: uuid */
+            categoryId?: string;
+            /** Format: uuid */
+            goalId?: string;
+            /** Format: uuid */
+            habitId?: string;
+        };
+        TopicMinutes: {
+            /** Format: int32 */
+            minutes?: number;
+            /** Format: uuid */
+            topicId?: string;
+        };
+        TopicSummaryDTO: {
+            /** Format: int32 */
+            cardsDue?: number;
+            description?: string;
+            goal?: components["schemas"]["LinkRefDTO"];
+            habit?: components["schemas"]["LinkRefDTO"];
+            icon?: string;
+            /** Format: uuid */
+            id?: string;
+            next?: components["schemas"]["PageRefDTO"];
+            preview?: components["schemas"]["MiniNodeDTO"][];
+            previewEdges?: components["schemas"]["MiniEdgeDTO"][];
+            progress?: components["schemas"]["ProgressDTO"];
+            /** Format: int32 */
+            sourcesCount?: number;
+            title?: string;
             /** Format: date-time */
             updatedAt?: string;
         };
-        CreateHighlightRequestDTO: {
+        TreeItemDTO: {
+            icon?: string;
+            /** Format: uuid */
+            id?: string;
+            linked?: boolean;
+            onBoard?: boolean;
+            /** Format: uuid */
+            parentId?: string;
             /** Format: int32 */
-            pageNumber: number;
-            rects: components["schemas"]["RectDTO"][];
-            quote: string;
-            prefix?: string;
-            suffix?: string;
+            position?: number;
+            progress?: components["schemas"]["ProgressDTO"];
             /** @enum {string} */
-            color: "YELLOW" | "GREEN" | "BLUE" | "PINK";
-            note?: string;
+            status?: "TO_STUDY" | "STUDYING" | "DONE";
+            title?: string;
+        };
+        TreeResponseDTO: {
+            /** Format: int32 */
+            cardsDue?: number;
+            items?: components["schemas"]["TreeItemDTO"][];
+            /** Format: int32 */
+            sourcesCount?: number;
+            topic?: components["schemas"]["PageRefDTO"];
+        };
+        Understood: components["schemas"]["HistoryEntryDTO"] & {
+            /** Format: date-time */
+            at?: string;
+            kind?: string;
+            /** Format: int32 */
+            minutes?: number;
+            page?: components["schemas"]["PageRefDTO"];
+            topic?: components["schemas"]["SubjectRefDTO"];
+        };
+        UnsubscribeRequestDTO: {
+            token: string;
+        };
+        UpdateCardRequestDTO: {
+            back?: string;
+            front?: string;
+        };
+        UpdateContentRequestDTO: {
+            /** Format: int64 */
+            baseRevision?: number;
+            content: string;
+        };
+        UpdateFeedbackStatusRequestDTO: {
+            /** @enum {string} */
+            status: "OPEN" | "TAKING_CARE" | "CLOSED";
+        };
+        UpdateGoalValueDTO: {
+            /** Format: uuid */
+            goalId: string;
+            /** Format: double */
+            value?: number;
         };
         UpdateHighlightRequestDTO: {
             /** @enum {string} */
             color?: "YELLOW" | "GREEN" | "BLUE" | "PINK";
             note?: string;
         };
-        BookSearchHitDTO: {
+        UpdateNodeRequestDTO: {
+            /** Format: double */
+            height?: number;
+            label?: string;
+            /** Format: double */
+            width?: number;
+            /** Format: double */
+            x?: number;
+            /** Format: double */
+            y?: number;
+        };
+        UpdateNotificationPreferencesDTO: {
+            engagementEmail?: boolean;
+            /** Format: time-local */
+            reminderDefaultTime?: string;
+            reminderEmail?: boolean;
+            reminderWeb?: boolean;
+            secondBrainEmail?: boolean;
+        };
+        UpdatePageRequestDTO: {
+            description?: string;
+            icon?: string;
+            title?: string;
+        };
+        UpdateScheduleDTO: {
+            days?: ("Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday")[];
             /** Format: uuid */
-            chunkId?: string;
-            /** Format: int32 */
-            pageNumber?: number;
-            excerpt?: string;
-        };
-        BookFileUrlDTO: {
-            url?: string;
-            /** Format: date-time */
-            expiresAt?: string;
-        };
-        ReadingRequestDTO: {
-            /** Format: int32 */
-            page: number;
-        };
-        BookQuoteRequestDTO: {
+            routineId?: string;
             /** Format: uuid */
-            sourceId: string;
+            scheduleId?: string;
+        };
+        UpdateSourceRequestDTO: {
+            enabled: boolean;
+        };
+        UpsertMoodEntryDTO: {
             /** Format: int32 */
-            pageNumber: number;
-            text: string;
+            mood: number;
+            note?: string;
+        };
+        UserEditDTO: {
             /** @enum {string} */
-            color?: "YELLOW" | "GREEN" | "BLUE" | "PINK";
+            constanceConfiguration?: "ANY" | "COMPLETE";
+            isTutorialCompleted?: boolean;
+            language?: string;
+            name?: string;
+            photo?: string;
+            phrase?: string;
+            phrase_author?: string;
+            theme?: string;
+            timezone?: string;
+            /** @enum {string} */
+            timezoneSource?: "DEFAULT" | "DETECTED" | "EXPLICIT";
+            widgetsId?: string[];
+            /** @enum {string} */
+            xpDecayStrategy?: "GRADUAL" | "FLAT" | "TIME_WINDOW";
+        };
+        UserLoginDTO: {
+            email: string;
+            password: string;
+        };
+        UserRegisterDTO: {
+            /** Format: email */
+            email: string;
+            language?: string;
+            name: string;
+            password: string;
+            timezone?: string;
+        };
+        UserResponseDTO: {
+            /** Format: double */
+            actualLevelXp?: number;
+            /** Format: int32 */
+            constance?: number;
+            /** @enum {string} */
+            constanceConfiguration?: "ANY" | "COMPLETE";
+            constanceDormant?: boolean;
+            constanceIncreaseToday?: boolean;
+            createdAt?: string;
+            email?: string;
+            /** Format: uuid */
+            id?: string;
+            isGoogleAccount?: boolean;
+            isTutorialCompleted?: boolean;
+            languageInUse?: string;
+            /** Format: int32 */
+            level?: number;
+            /** Format: int32 */
+            maxConstance?: number;
+            name?: string;
+            /** Format: double */
+            nextLevelXp?: number;
+            photo?: string;
+            phrase?: string;
+            phrase_author?: string;
+            themeInUse?: string;
+            timezone?: string;
+            /** @enum {string} */
+            timezoneSource?: "DEFAULT" | "DETECTED" | "EXPLICIT";
+            widgetsId?: string[];
+            /** Format: double */
+            xp?: number;
+            /** @enum {string} */
+            xpDecayStrategy?: "GRADUAL" | "FLAT" | "TIME_WINDOW";
+        };
+        XpHistoryResponseDTO: {
+            days?: string[];
+            /** Format: date */
+            from?: string;
+            series?: components["schemas"]["OwnerSeries"][];
+            /** Format: date */
+            to?: string;
+        };
+        XpProgress: {
+            /** Format: double */
+            actualLevelXp?: number;
+            /** Format: int32 */
+            level?: number;
+            /** Format: double */
+            nextLevelXp?: number;
+            /** Format: double */
+            xp?: number;
+        };
+        YesterdayRecap: {
+            complete?: boolean;
+            /** Format: int32 */
+            conceptsUnderstood?: number;
+            /** Format: date */
+            date?: string;
+            /** Format: int32 */
+            doneCount?: number;
+            /** Format: int32 */
+            focusCycles?: number;
+            hadRoutine?: boolean;
+            /** Format: int32 */
+            moodLevel?: number;
+            openItems?: components["schemas"]["OpenItem"][];
+            /** Format: int32 */
+            skippedCount?: number;
+            /** Format: int32 */
+            studyMinutes?: number;
+            /** Format: double */
+            xpEarned?: number;
         };
     };
     responses: never;
@@ -5062,7 +6560,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    getProfile: {
+    list_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -5077,176 +6575,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["UserResponseDTO"];
+                    "*/*": components["schemas"]["ApprovalsDTO"];
                 };
             };
         };
     };
-    editUser: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UserEditDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["UserResponseDTO"];
-                };
-            };
-        };
-    };
-    getTasks: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["TaskResponseDTO"][];
-                };
-            };
-        };
-    };
-    editTask: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EditTaskRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": {
-                        [key: string]: string;
-                    };
-                };
-            };
-        };
-    };
-    createTask: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateTaskRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": {
-                        [key: string]: string;
-                    };
-                };
-            };
-        };
-    };
-    getAllSchedules: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ScheduleResponseDTO"][];
-                };
-            };
-        };
-    };
-    updateSchedule: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateScheduleDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["Schedule"];
-                };
-            };
-        };
-    };
-    createSchedule: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateScheduleDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["Schedule"];
-                };
-            };
-        };
-    };
-    getDiaryRoutineById: {
+    approve: {
         parameters: {
             query?: never;
             header?: never;
@@ -5263,12 +6597,769 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["DiaryRoutineResponseDTO"];
+                    "*/*": components["schemas"]["ApprovalDTO"];
                 };
             };
         };
     };
-    updateDiaryRoutine: {
+    reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ApprovalDTO"];
+                };
+            };
+        };
+    };
+    home_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AgentHomeDTO"];
+                };
+            };
+        };
+    };
+    seen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AgentHomeDTO"];
+                };
+            };
+        };
+    };
+    setProactive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProactiveRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AgentHomeDTO"];
+                };
+            };
+        };
+    };
+    run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AgentPassResultDTO"];
+                };
+            };
+        };
+    };
+    getChats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChatResponseDTO"][];
+                };
+            };
+        };
+    };
+    createChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CreateChatRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChatResponseDTO"];
+                };
+            };
+        };
+    };
+    deleteAllChats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    renameChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameChatRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChatResponseDTO"];
+                };
+            };
+        };
+    };
+    deleteChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    getMessages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AgentMessageDTO"][];
+                };
+            };
+        };
+    };
+    streamMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AiAgentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["SseEmitter"];
+                };
+            };
+        };
+    };
+    appleMobileAuth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppleMobileLoginDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    forgotPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgotPasswordRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    googleAuth: {
+        parameters: {
+            query: {
+                code: string;
+                timezone?: string;
+                language?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    googleMobileAuth: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleMobileLoginDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    doLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserLoginDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    logout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    oidcProviders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    oidcLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OidcLoginDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
+            };
+        };
+    };
+    oidcLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OidcLoginDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    oidcLoginMobile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OidcLoginDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
+            };
+        };
+    };
+    refreshAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
+            };
+        };
+    };
+    doRegister: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-E2E-Skip-Auto-Verify"?: boolean;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserRegisterDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    resendVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResendVerificationRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    resetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    validateResetPasswordToken: {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    verifyAuthentication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
+    verifyEmail: {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    getOverview: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CalendarOverviewDTO"];
+                };
+            };
+        };
+    };
+    create_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarTaskRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CalendarTaskResponseDTO"];
+                };
+            };
+        };
+    };
+    upcoming: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CalendarTaskResponseDTO"][];
+                };
+            };
+        };
+    };
+    update_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -5279,7 +7370,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DiaryRoutineRequestDTO"];
+                "application/json": components["schemas"]["CalendarTaskRequestDTO"];
             };
         };
         responses: {
@@ -5289,12 +7380,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["DiaryRoutineResponseDTO"];
+                    "*/*": components["schemas"]["CalendarTaskResponseDTO"];
                 };
             };
         };
     };
-    deleteDiaryRoutine: {
+    delete_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -5314,11 +7405,33 @@ export interface operations {
             };
         };
     };
-    getHabits: {
+    acknowledge: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    toggleComplete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -5329,227 +7442,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["HabitResponseDTO"][];
-                };
-            };
-        };
-    };
-    editHabit: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EditHabitDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": {
-                        [key: string]: string;
-                    };
-                };
-            };
-        };
-    };
-    createHabit: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateHabitDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": {
-                        [key: string]: string;
-                    };
-                };
-            };
-        };
-    };
-    getGoals: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["GoalResponseDTO"][];
-                };
-            };
-        };
-    };
-    editGoal: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EditGoalRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": {
-                        [key: string]: string;
-                    };
-                };
-            };
-        };
-    };
-    createGoal: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateGoalRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": {
-                        [key: string]: string;
-                    };
-                };
-            };
-        };
-    };
-    increaseCurrentValue: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateGoalValueDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["GoalResponseDTO"];
-                };
-            };
-        };
-    };
-    decreaseCurrentValue: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateGoalValueDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["GoalResponseDTO"];
-                };
-            };
-        };
-    };
-    setArchived: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ArchiveGoalRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["GoalResponseDTO"][];
-                };
-            };
-        };
-    };
-    setAsComplete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": string;
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["RefreshUiDTO"];
+                    "*/*": components["schemas"]["CalendarTaskCompletionDTO"];
                 };
             };
         };
@@ -5626,7 +7519,56 @@ export interface operations {
             };
         };
     };
-    getAllDiaryRoutines: {
+    deleteCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                categoryId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    getCheckHistory: {
+        parameters: {
+            query?: {
+                ownerType?: string;
+                ownerId?: string;
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CheckDayResponseDTO"];
+                };
+            };
+        };
+    };
+    get_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -5641,21 +7583,75 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["DiaryRoutineResponseDTO"][];
+                    "*/*": components["schemas"]["ConnectionsDTO"];
                 };
             };
         };
     };
-    createDiaryRoutine: {
+    agents: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Agents"];
+                };
+            };
+        };
+    };
+    consent: {
+        parameters: {
+            query?: {
+                client_id?: string;
+                redirect_uri?: string;
+                response_type?: string;
+                code_challenge?: string;
+                code_challenge_method?: string;
+                state?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Consent"];
+                };
+            };
+        };
+    };
+    decide: {
+        parameters: {
+            query?: {
+                client_id?: string;
+                redirect_uri?: string;
+                response_type?: string;
+                code_challenge?: string;
+                code_challenge_method?: string;
+                state?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DiaryRoutineRequestDTO"];
+                "application/json": components["schemas"]["Decision"];
             };
         };
         responses: {
@@ -5665,12 +7661,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["DiaryRoutineResponseDTO"];
+                    "*/*": components["schemas"]["Redirect"];
                 };
             };
         };
     };
-    skipSnapshotItem: {
+    disconnect_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Agents"];
+                };
+            };
+        };
+    };
+    disconnectBefree: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConnectionsDTO"];
+                };
+            };
+        };
+    };
+    completeBefree: {
         parameters: {
             query?: never;
             header?: never;
@@ -5679,7 +7717,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SnapshotCheckRequestDTO"];
+                "application/json": components["schemas"]["BefreeCompleteRequest"];
             };
         };
         responses: {
@@ -5689,12 +7727,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["RefreshUiDTO"];
+                    "*/*": components["schemas"]["ConnectionsDTO"];
                 };
             };
         };
     };
-    checkSnapshotItem: {
+    setBefreeLevel: {
         parameters: {
             query?: never;
             header?: never;
@@ -5703,7 +7741,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SnapshotCheckRequestDTO"];
+                "application/json": components["schemas"]["SourceLevelRequest"];
             };
         };
         responses: {
@@ -5713,12 +7751,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["RefreshUiDTO"];
+                    "*/*": components["schemas"]["ConnectionsDTO"];
                 };
             };
         };
     };
-    skipItem: {
+    startBefree: {
         parameters: {
             query?: never;
             header?: never;
@@ -5727,7 +7765,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["SkipGroupRequestDTO"];
+                "application/json": components["schemas"]["BefreeStartRequest"];
             };
         };
         responses: {
@@ -5737,12 +7775,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["RefreshUiDTO"];
+                    "*/*": components["schemas"]["BefreeStartResponse"];
                 };
             };
         };
     };
-    checkItem: {
+    disconnect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConnectionsDTO"];
+                };
+            };
+        };
+    };
+    complete_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -5751,7 +7809,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CheckGroupRequestDTO"];
+                "application/json": components["schemas"]["GoogleCompleteRequest"];
             };
         };
         responses: {
@@ -5761,12 +7819,212 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["RefreshUiDTO"];
+                    "*/*": components["schemas"]["ConnectionsDTO"];
                 };
             };
         };
     };
-    importProjects: {
+    setLevel_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source: "GOOGLE_CALENDAR" | "GMAIL";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceLevelRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConnectionsDTO"];
+                };
+            };
+        };
+    };
+    start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleStartRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GoogleStartResponse"];
+                };
+            };
+        };
+    };
+    disconnectNotion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConnectionsDTO"];
+                };
+            };
+        };
+    };
+    completeNotion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotionCompleteRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConnectionsDTO"];
+                };
+            };
+        };
+    };
+    setNotionLevel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceLevelRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ConnectionsDTO"];
+                };
+            };
+        };
+    };
+    startNotion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotionStartRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NotionStartResponse"];
+                };
+            };
+        };
+    };
+    getBriefing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DailyBriefingResponseDTO"];
+                };
+            };
+        };
+    };
+    getNarrative: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BriefingNarrative"];
+                };
+            };
+        };
+    };
+    markSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    importApi: {
         parameters: {
             query?: never;
             header?: never;
@@ -5775,33 +8033,7 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["ProjectDocsImportRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    importBlog: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["BlogDocsImportRequestDTO"];
+                "application/json": components["schemas"]["ApiDocsImportRequestDTO"];
             };
         };
         responses: {
@@ -5844,7 +8076,7 @@ export interface operations {
             };
         };
     };
-    importApi: {
+    importBlog: {
         parameters: {
             query?: never;
             header?: never;
@@ -5853,7 +8085,7 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["ApiDocsImportRequestDTO"];
+                "application/json": components["schemas"]["BlogDocsImportRequestDTO"];
             };
         };
         responses: {
@@ -5870,16 +8102,16 @@ export interface operations {
             };
         };
     };
-    resetPassword: {
+    importProjects: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
-                "application/json": components["schemas"]["ResetPasswordRequestDTO"];
+                "application/json": components["schemas"]["ProjectDocsImportRequestDTO"];
             };
         };
         responses: {
@@ -5896,241 +8128,7 @@ export interface operations {
             };
         };
     };
-    doRegister: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UserRegisterDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": {
-                        [key: string]: string;
-                    };
-                };
-            };
-        };
-    };
-    refreshAccess: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": string;
-                };
-            };
-        };
-    };
-    logout: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": string;
-                };
-            };
-        };
-    };
-    doLogin: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UserLoginDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    forgotPassword: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ForgotPasswordRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    exportUserData: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    getSnapshotDatesForMonth: {
-        parameters: {
-            query: {
-                month: string;
-            };
-            header?: never;
-            path: {
-                routineId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SnapshotMonthResponseDTO"];
-                };
-            };
-        };
-    };
-    getSnapshot: {
-        parameters: {
-            query: {
-                date: string;
-            };
-            header?: never;
-            path: {
-                routineId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SnapshotResponseDTO"];
-                };
-            };
-        };
-    };
-    getTodayRoutineScheduled: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DiaryRoutineResponseDTO"];
-                };
-            };
-        };
-    };
-    search: {
-        parameters: {
-            query: {
-                q: string;
-                locale?: string;
-                category?: string;
-                limit?: number;
-                offset?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SearchResultDTO"][];
-                };
-            };
-        };
-    };
-    getTopics: {
+    getControllers: {
         parameters: {
             query?: {
                 locale?: string;
@@ -6147,12 +8145,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ProjectTopicListItemDTO"][];
+                    "*/*": components["schemas"]["ApiControllerListItemDTO"][];
                 };
             };
         };
     };
-    getTopic: {
+    getController: {
         parameters: {
             query?: {
                 locale?: string;
@@ -6171,7 +8169,53 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ProjectTopicDetailDTO"];
+                    "*/*": components["schemas"]["ApiControllerDetailDTO"];
+                };
+            };
+        };
+    };
+    getTopics_2: {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ArchitectureTopicListItemDTO"][];
+                };
+            };
+        };
+    };
+    getTopic_2: {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ArchitectureTopicDetailDTO"];
                 };
             };
         };
@@ -6224,7 +8268,7 @@ export interface operations {
             };
         };
     };
-    getTopics_2: {
+    getTopics: {
         parameters: {
             query?: {
                 locale?: string;
@@ -6241,58 +8285,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ArchitectureTopicListItemDTO"][];
+                    "*/*": components["schemas"]["ProjectTopicListItemDTO"][];
                 };
             };
         };
     };
-    getTopic_2: {
-        parameters: {
-            query?: {
-                locale?: string;
-            };
-            header?: never;
-            path: {
-                key: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ArchitectureTopicDetailDTO"];
-                };
-            };
-        };
-    };
-    getControllers: {
-        parameters: {
-            query?: {
-                locale?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiControllerListItemDTO"][];
-                };
-            };
-        };
-    };
-    getController: {
+    getTopic: {
         parameters: {
             query?: {
                 locale?: string;
@@ -6311,14 +8309,20 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiControllerDetailDTO"];
+                    "*/*": components["schemas"]["ProjectTopicDetailDTO"];
                 };
             };
         };
     };
-    verifyAuthentication: {
+    search_2: {
         parameters: {
-            query?: never;
+            query: {
+                q: string;
+                locale?: string;
+                category?: string;
+                limit?: number;
+                offset?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -6331,12 +8335,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": string;
+                    "*/*": components["schemas"]["SearchResultDTO"][];
                 };
             };
         };
     };
-    resendVerification: {
+    submitFeedback: {
         parameters: {
             query?: never;
             header?: never;
@@ -6345,348 +8349,42 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ResendVerificationRequestDTO"];
+                "application/json": components["schemas"]["CreateFeedbackRequestDTO"];
             };
         };
         responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": {
-                        [key: string]: string;
-                    };
-                };
-            };
-        };
-    };
-    verifyEmail: {
-        parameters: {
-            query: {
-                token: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": {
-                        [key: string]: string;
-                    };
-                };
-            };
-        };
-    };
-    validateResetPasswordToken: {
-        parameters: {
-            query: {
-                token: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    googleAuth: {
-        parameters: {
-            query: {
-                code: string;
-                timezone?: string;
-                language?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    deleteTask: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                taskId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": {
-                        [key: string]: string;
-                    };
-                };
-            };
-        };
-    };
-    deleteSchedule: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                scheduleId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    deleteHabit: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                habitId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": {
-                        [key: string]: string;
-                    };
-                };
-            };
-        };
-    };
-    deleteGoal: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                goalId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": {
-                        [key: string]: string;
-                    };
-                };
-            };
-        };
-    };
-    deleteCategory: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                categoryId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": {
-                        [key: string]: string;
-                    };
-                };
-            };
-        };
-    };
-    createFeedback: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateFeedbackRequest"];
-            };
-        };
-        responses: {
-            /** @description Feedback stored. */
+            /** @description Created */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["FeedbackResponse"];
-                };
-            };
-            /** @description Validation failure. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiErrorResponse"];
-                };
-            };
-            /** @description Not authenticated. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Rate limit exceeded — `errorKey` is `RATE_LIMIT_EXCEEDED`. */
-            429: {
-                headers: {
-                    /** @description Seconds until the rate-limit window resets. */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiErrorResponse"];
+                    "*/*": components["schemas"]["FeedbackResponseDTO"];
                 };
             };
         };
     };
-    uploadFeedbackAttachment: {
+    countSubmissions: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                feedbackId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "multipart/form-data": components["schemas"]["FeedbackAttachmentUploadRequest"];
-            };
-        };
-        responses: {
-            /** @description Attachment stored. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["FeedbackAttachment"];
-                };
-            };
-            /** @description Upload rejected — see `errorKey`. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiErrorResponse"];
-                };
-            };
-            /** @description Not authenticated. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    getFeedbackAttachment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                feedbackId: string;
-                attachmentId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Stored JPEG bytes. */
+            /** @description OK */
             200: {
                 headers: {
-                    /** @description Always `private, max-age=3600`. */
-                    "Cache-Control"?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "image/jpeg": string;
+                    "*/*": components["schemas"]["FeedbackStatusCountsDTO"];
                 };
-            };
-            /** @description Unknown or non-owned attachment — see `errorKey`. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiErrorResponse"];
-                };
-            };
-            /** @description Not authenticated. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
-    getFeedbackItems: {
+    listSubmissions: {
         parameters: {
             query?: {
                 status?: "OPEN" | "TAKING_CARE" | "CLOSED";
@@ -6706,60 +8404,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["FeedbackAdminPage"];
+                    "*/*": components["schemas"]["FeedbackAdminPageDTO"];
                 };
-            };
-            /** @description Not authenticated. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Authenticated but not an admin. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
-    getFeedbackCounts: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["FeedbackCounts"];
-                };
-            };
-            /** @description Not authenticated. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Authenticated but not an admin. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    getFeedbackItem: {
+    getSubmission: {
         parameters: {
             query?: never;
             header?: never;
@@ -6776,35 +8426,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["FeedbackAdminDetail"];
+                    "*/*": components["schemas"]["FeedbackAdminDetailDTO"];
                 };
-            };
-            /** @description Unknown feedback — `errorKey` is `FEEDBACK_NOT_FOUND`. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiErrorResponse"];
-                };
-            };
-            /** @description Not authenticated. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Authenticated but not an admin. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
-    updateFeedbackStatus: {
+    reply: {
         parameters: {
             query?: never;
             header?: never;
@@ -6815,98 +8442,84 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateFeedbackStatusRequest"];
+                "application/json": components["schemas"]["CreateFeedbackReplyRequestDTO"];
             };
         };
         responses: {
-            /** @description The updated row. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["FeedbackAdminItem"];
-                };
-            };
-            /** @description Validation failure or unknown feedback. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ApiErrorResponse"];
-                };
-            };
-            /** @description Not authenticated. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Authenticated but not an admin. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    createFeedbackReply: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                feedbackId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateFeedbackReplyRequest"];
-            };
-        };
-        responses: {
-            /** @description Reply stored. */
+            /** @description Created */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["FeedbackReply"];
+                    "*/*": components["schemas"]["FeedbackReplyDTO"];
                 };
             };
-            /** @description Validation failure, unknown feedback, or `FEEDBACK_REPLY_FAILED`. */
-            400: {
+        };
+    };
+    updateStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feedbackId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateFeedbackStatusRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ApiErrorResponse"];
+                    "*/*": components["schemas"]["FeedbackAdminItemDTO"];
                 };
-            };
-            /** @description Not authenticated. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Authenticated but not an admin. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
-    getPreferences: {
+    addAttachment: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                feedbackId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FeedbackAttachmentDTO"];
+                };
+            };
+        };
+    };
+    serveAttachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                feedbackId: string;
+                attachmentId: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -6917,61 +8530,8 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["NotificationPreferencesResponseDTO"];
+                    "*/*": string;
                 };
-            };
-        };
-    };
-    updatePreferences: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateNotificationPreferencesDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["NotificationPreferencesResponseDTO"];
-                };
-            };
-        };
-    };
-    unsubscribe: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UnsubscribeRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description Engagement emails disabled */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description The token matches no account. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
@@ -7067,7 +8627,31 @@ export interface operations {
             };
         };
     };
-    delete: {
+    reorder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderMicroTasksRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FocusMicroTaskResponseDTO"][];
+                };
+            };
+        };
+    };
+    delete_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -7084,28 +8668,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    toggle: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["FocusMicroTaskResponseDTO"];
-                };
             };
         };
     };
@@ -7133,18 +8695,16 @@ export interface operations {
             };
         };
     };
-    reorder: {
+    toggle: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReorderMicroTasksRequestDTO"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
@@ -7152,12 +8712,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["FocusMicroTaskResponseDTO"][];
+                    "*/*": components["schemas"]["FocusMicroTaskResponseDTO"];
                 };
             };
         };
     };
-    oidcProviders: {
+    getGoals: {
         parameters: {
             query?: never;
             header?: never;
@@ -7172,28 +8732,47 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        providers?: {
-                            slug?: string;
-                            displayName?: string;
-                        }[];
+                    "*/*": components["schemas"]["GoalResponseDTO"][];
+                };
+            };
+        };
+    };
+    editGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditGoalRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: string;
                     };
                 };
             };
         };
     };
-    oidcLogin: {
+    createGoal: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                provider: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["OidcLoginDTO"];
+                "application/json": components["schemas"]["CreateGoalRequestDTO"];
             };
         };
         responses: {
@@ -7202,31 +8781,24 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
-            };
-            /** @description FEDERATED_LINK_REQUIRED: the identity verified but may not enter on its own. details.reason is EMAIL_NOT_TRUSTED or ACCOUNT_EXISTS, details.provider the slug. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
                 content: {
-                    "*/*": components["schemas"]["ApiErrorResponse"];
+                    "*/*": {
+                        [key: string]: string;
+                    };
                 };
             };
         };
     };
-    oidcLoginMobile: {
+    setArchived: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                provider: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["OidcLoginDTO"];
+                "application/json": components["schemas"]["ArchiveGoalRequestDTO"];
             };
         };
         responses: {
@@ -7235,33 +8807,258 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
-            };
-            /** @description FEDERATED_LINK_REQUIRED: the identity verified but may not enter on its own. details.reason is EMAIL_NOT_TRUSTED or ACCOUNT_EXISTS, details.provider the slug. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
                 content: {
-                    "*/*": components["schemas"]["ApiErrorResponse"];
+                    "*/*": components["schemas"]["GoalResponseDTO"][];
                 };
             };
         };
     };
-    oidcLink: {
+    setAsComplete: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                provider: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["OidcLoginDTO"];
+                "application/json": string;
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RefreshUiDTO"];
+                };
+            };
+        };
+    };
+    decreaseCurrentValue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateGoalValueDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GoalResponseDTO"];
+                };
+            };
+        };
+    };
+    increaseCurrentValue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateGoalValueDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GoalResponseDTO"];
+                };
+            };
+        };
+    };
+    deleteGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    getHabits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HabitResponseDTO"][];
+                };
+            };
+        };
+    };
+    editHabit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditHabitDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    createHabit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateHabitDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    deleteHabit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                habitId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    noStream: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    message: {
+        parameters: {
+            query?: never;
+            header?: {
+                "MCP-Protocol-Version"?: string;
+                "Mcp-Method"?: string;
+                "Mcp-Name"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": Record<string, never>;
+                };
+            };
+        };
+    };
+    noStream_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
@@ -7321,7 +9118,7 @@ export interface operations {
             };
         };
     };
-    delete: {
+    delete_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -7367,217 +9164,7 @@ export interface operations {
             };
         };
     };
-    getBriefing: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DailyBriefingResponseDTO"];
-                };
-            };
-        };
-    };
-    getNarrative: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BriefingNarrative"];
-                };
-            };
-        };
-    };
-    markSeen: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    setLinks: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                topicId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TopicLinksRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PageResponseDTO"];
-                };
-            };
-        };
-    };
-    archiveTopic: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                topicId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ArchiveTopicRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    setStatus: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                pageId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SetStatusRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["StatusChangeResponseDTO"];
-                };
-            };
-        };
-    };
-    saveContent: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                pageId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateContentRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ContentSavedDTO"];
-                };
-            };
-        };
-    };
-    order: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                pageId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BoardOrderRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BoardResponseDTO"];
-                };
-            };
-        };
-    };
-    layout: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                pageId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LayoutRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    createTopic: {
+    startDraft: {
         parameters: {
             query?: never;
             header?: never;
@@ -7586,7 +9173,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateTopicRequestDTO"];
+                "application/json": components["schemas"]["RoadmapDraftRequestDTO"];
             };
         };
         responses: {
@@ -7596,91 +9183,23 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["PageResponseDTO"];
+                    "*/*": components["schemas"]["RoadmapDraftRecordDTO"];
                 };
             };
         };
     };
-    createFromDraft: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateFromDraftRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PageResponseDTO"];
-                };
-            };
-        };
-    };
-    finish: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["FinishReviewResponseDTO"];
-                };
-            };
-        };
-    };
-    createPage: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreatePageRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PageResponseDTO"];
-                };
-            };
-        };
-    };
-    addText: {
+    redraft: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                pageId: string;
+                draftId: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AddTextRequestDTO"];
+                "application/json": components["schemas"]["RoadmapDraftRequestDTO"];
             };
         };
         responses: {
@@ -7690,344 +9209,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["SourceDTO"];
-                };
-            };
-        };
-    };
-    addPdf: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                pageId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "multipart/form-data": {
-                    /** Format: binary */
-                    file: string;
-                };
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SourceDTO"];
-                };
-            };
-        };
-    };
-    addLink: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                pageId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AddLinkRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SourceDTO"];
-                };
-            };
-        };
-    };
-    list: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                pageId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["CardDTO"][];
-                };
-            };
-        };
-    };
-    create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                pageId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateCardRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["CardDTO"];
-                };
-            };
-        };
-    };
-    addNode: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                pageId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateNodeRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BoardChangeResponseDTO"];
-                };
-            };
-        };
-    };
-    addEdge: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                pageId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateEdgeRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BoardEdgeDTO"];
-                };
-            };
-        };
-    };
-    append: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                pageId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AppendRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PageResponseDTO"];
-                };
-            };
-        };
-    };
-    grade: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                outputId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["QuizAnswersRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["QuizResultDTO"];
-                };
-            };
-        };
-    };
-    review: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                cardId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReviewRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ReviewResponseDTO"];
-                };
-            };
-        };
-    };
-    suggestNodes: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                pageId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SuggestNodesRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SuggestedNodeDTO"][];
-                };
-            };
-        };
-    };
-    generate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                pageId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["GenerateOutputRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["StudyOutputDTO"];
-                };
-            };
-        };
-    };
-    explain: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                pageId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExplainRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["AnswerDTO"];
-                };
-            };
-        };
-    };
-    chat: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                pageId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ChatRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["ChatTurnDTO"];
+                    "*/*": components["schemas"]["RoadmapDraftRecordDTO"];
                 };
             };
         };
@@ -8058,12 +9240,168 @@ export interface operations {
             };
         };
     };
-    delete_1: {
+    chat: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                sourceId: string;
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChatTurnDTO"];
+                };
+            };
+        };
+    };
+    diagram: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiagramRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DiagramResultDTO"];
+                };
+            };
+        };
+    };
+    discoverSources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscoverSourcesRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DiscoveryResultDTO"];
+                };
+            };
+        };
+    };
+    explain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExplainRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AnswerDTO"];
+                };
+            };
+        };
+    };
+    generate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GenerateOutputRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StudyOutputDTO"];
+                };
+            };
+        };
+    };
+    suggestNodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuggestNodesRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SuggestedNodeDTO"][];
+                };
+            };
+        };
+    };
+    deleteEdge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                edgeId: string;
             };
             cookie?: never;
         };
@@ -8075,146 +9413,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                sourceId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateSourceRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SourceDTO"];
-                };
-            };
-        };
-    };
-    page: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                pageId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PageResponseDTO"];
-                };
-            };
-        };
-    };
-    delete_2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                pageId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    update_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                pageId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdatePageRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PageResponseDTO"];
-                };
-            };
-        };
-    };
-    delete_3: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                cardId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    update_2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                cardId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateCardRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["CardDTO"];
-                };
             };
         };
     };
@@ -8268,35 +9466,15 @@ export interface operations {
             };
         };
     };
-    tree: {
+    file: {
         parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                topicId: string;
+            query?: {
+                exp?: string;
+                sig?: string;
             };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["TreeResponseDTO"];
-                };
-            };
-        };
-    };
-    passage: {
-        parameters: {
-            query?: never;
             header?: never;
             path: {
                 sourceId: string;
-                chunkId: string;
             };
             cookie?: never;
         };
@@ -8308,157 +9486,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["PassageDTO"];
-                };
-            };
-        };
-    };
-    study: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                pageId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["StudyResponseDTO"];
-                };
-            };
-        };
-    };
-    list_1: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                pageId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SourceDTO"][];
-                };
-            };
-        };
-    };
-    board: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                pageId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BoardResponseDTO"];
-                };
-            };
-        };
-    };
-    search: {
-        parameters: {
-            query?: {
-                q?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PageSearchHitDTO"][];
-                };
-            };
-        };
-    };
-    output: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                outputId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["StudyOutputDTO"];
-                };
-            };
-        };
-    };
-    deleteOutput: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                outputId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    home: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["HomeResponseDTO"];
+                    "*/*": string;
                 };
             };
         };
@@ -8486,12 +9514,12 @@ export interface operations {
             };
         };
     };
-    clearChat: {
+    delete_6: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                pageId: string;
+                cardId: string;
             };
             cookie?: never;
         };
@@ -8506,38 +9534,18 @@ export interface operations {
             };
         };
     };
-    deleteEdge: {
+    update_4: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                edgeId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    saveDraftChoices: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                draftId: string;
+                cardId: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DraftChoicesRequestDTO"];
+                "application/json": components["schemas"]["UpdateCardRequestDTO"];
             };
         };
         responses: {
@@ -8547,12 +9555,58 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["RoadmapDraftRecordDTO"];
+                    "*/*": components["schemas"]["CardDTO"];
                 };
             };
         };
     };
-    startDraft: {
+    review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cardId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewResponseDTO"];
+                };
+            };
+        };
+    };
+    list_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StudyCycleSummaryDTO"][];
+                };
+            };
+        };
+    };
+    create_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -8561,7 +9615,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RoadmapDraftRequestDTO"];
+                "application/json": components["schemas"]["CycleConfigRequestDTO"];
             };
         };
         responses: {
@@ -8571,23 +9625,89 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["RoadmapDraftRecordDTO"];
+                    "*/*": components["schemas"]["StudyCycleDTO"];
                 };
             };
         };
     };
-    redraft: {
+    plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PlanResponseDTO"];
+                };
+            };
+        };
+    };
+    today: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StudyTodayDTO"];
+                };
+            };
+        };
+    };
+    get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                draftId: string;
+                cycleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StudyCycleDTO"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cycleId: string;
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RoadmapDraftRequestDTO"];
+                "application/json": components["schemas"]["CycleConfigRequestDTO"];
             };
         };
         responses: {
@@ -8597,7 +9717,125 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["RoadmapDraftRecordDTO"];
+                    "*/*": components["schemas"]["StudyCycleDTO"];
+                };
+            };
+        };
+    };
+    delete_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cycleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    archive_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cycleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    replaceBlocks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cycleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlockRequestDTO"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StudyCycleDTO"];
+                };
+            };
+        };
+    };
+    patchBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cycleId: string;
+                blockId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlockPatchDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StudyCycleDTO"];
+                };
+            };
+        };
+    };
+    history_1: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                cycleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StudyHistoryDTO"];
                 };
             };
         };
@@ -8664,6 +9902,675 @@ export interface operations {
             };
         };
     };
+    saveDraftChoices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftChoicesRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RoadmapDraftRecordDTO"];
+                };
+            };
+        };
+    };
+    deleteHighlight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                highlightId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateHighlight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                highlightId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateHighlightRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HighlightDTO"];
+                };
+            };
+        };
+    };
+    home: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HomeResponseDTO"];
+                };
+            };
+        };
+    };
+    output: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outputId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StudyOutputDTO"];
+                };
+            };
+        };
+    };
+    deleteOutput: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outputId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    grade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outputId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuizAnswersRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["QuizResultDTO"];
+                };
+            };
+        };
+    };
+    createPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePageRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseDTO"];
+                };
+            };
+        };
+    };
+    search_1: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageSearchHitDTO"][];
+                };
+            };
+        };
+    };
+    page: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseDTO"];
+                };
+            };
+        };
+    };
+    delete_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    update_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePageRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseDTO"];
+                };
+            };
+        };
+    };
+    append: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppendRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseDTO"];
+                };
+            };
+        };
+    };
+    board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BoardResponseDTO"];
+                };
+            };
+        };
+    };
+    addEdge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateEdgeRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BoardEdgeDTO"];
+                };
+            };
+        };
+    };
+    layout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LayoutRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    addNode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateNodeRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BoardChangeResponseDTO"];
+                };
+            };
+        };
+    };
+    order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoardOrderRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BoardResponseDTO"];
+                };
+            };
+        };
+    };
+    list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CardDTO"][];
+                };
+            };
+        };
+    };
+    create_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCardRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CardDTO"];
+                };
+            };
+        };
+    };
+    saveContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateContentRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ContentSavedDTO"];
+                };
+            };
+        };
+    };
+    list_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SourceDTO"][];
+                };
+            };
+        };
+    };
+    addLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddLinkRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SourceDTO"];
+                };
+            };
+        };
+    };
+    addPdf: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SourceDTO"];
+                };
+            };
+        };
+    };
+    addText: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddTextRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SourceDTO"];
+                };
+            };
+        };
+    };
+    setStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetStatusRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatusChangeResponseDTO"];
+                };
+            };
+        };
+    };
+    study: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StudyResponseDTO"];
+                };
+            };
+        };
+    };
+    clearChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pageId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     saveSetup: {
         parameters: {
             query?: never;
@@ -8690,38 +10597,9 @@ export interface operations {
             };
         };
     };
-    discoverSources: {
+    finish: {
         parameters: {
             query?: never;
-            header?: never;
-            path: {
-                pageId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DiscoverSourcesRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DiscoveryResultDTO"];
-                };
-            };
-        };
-    };
-    getOverview: {
-        parameters: {
-            query?: {
-                from?: string;
-                to?: string;
-            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -8734,12 +10612,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["CalendarOverviewDTO"];
+                    "*/*": components["schemas"]["FinishReviewResponseDTO"];
                 };
             };
         };
     };
-    create_1: {
+    logSession: {
         parameters: {
             query?: never;
             header?: never;
@@ -8748,7 +10626,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CalendarTaskRequestDTO"];
+                "application/json": components["schemas"]["SessionRequestDTO"];
             };
         };
         responses: {
@@ -8758,34 +10636,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["CalendarTaskResponseDTO"];
+                    "*/*": components["schemas"]["SessionResponseDTO"];
                 };
             };
         };
     };
-    update_3: {
+    deleteSession: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                id: string;
+                sessionId: string;
             };
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CalendarTaskRequestDTO"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "*/*": components["schemas"]["CalendarTaskResponseDTO"];
-                };
+                content?: never;
             };
         };
     };
@@ -8794,7 +10666,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                id: string;
+                sourceId: string;
             };
             cookie?: never;
         };
@@ -8809,12 +10681,38 @@ export interface operations {
             };
         };
     };
-    toggleComplete: {
+    update_2: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                id: string;
+                sourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSourceRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SourceDTO"];
+                };
+            };
+        };
+    };
+    complete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: string;
             };
             cookie?: never;
         };
@@ -8826,17 +10724,46 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["CalendarTaskCompletionDTO"];
+                    "*/*": components["schemas"]["SourceDTO"];
                 };
             };
         };
     };
-    acknowledge: {
+    attach: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                id: string;
+                sourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SourceDTO"];
+                };
+            };
+        };
+    };
+    fileUrl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: string;
             };
             cookie?: never;
         };
@@ -8847,11 +10774,252 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
+                content: {
+                    "*/*": components["schemas"]["BookFileUrlDTO"];
+                };
+            };
+        };
+    };
+    highlights: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HighlightDTO"][];
+                };
+            };
+        };
+    };
+    createHighlight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateHighlightRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HighlightDTO"];
+                };
+            };
+        };
+    };
+    passage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: string;
+                chunkId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PassageDTO"];
+                };
+            };
+        };
+    };
+    saveReading: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadingRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
                 content?: never;
             };
         };
     };
-    upcoming: {
+    search: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path: {
+                sourceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BookSearchHitDTO"][];
+                };
+            };
+        };
+    };
+    createTopic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTopicRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseDTO"];
+                };
+            };
+        };
+    };
+    createFromDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFromDraftRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseDTO"];
+                };
+            };
+        };
+    };
+    archiveTopic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                topicId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArchiveTopicRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setLinks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                topicId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TopicLinksRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseDTO"];
+                };
+            };
+        };
+    };
+    tree: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                topicId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TreeResponseDTO"];
+                };
+            };
+        };
+    };
+    getPreferences: {
         parameters: {
             query?: never;
             header?: never;
@@ -8866,23 +11034,21 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["CalendarTaskResponseDTO"][];
+                    "*/*": components["schemas"]["NotificationPreferencesResponseDTO"];
                 };
             };
         };
     };
-    diagram: {
+    updatePreferences: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                pageId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DiagramRequestDTO"];
+                "application/json": components["schemas"]["UpdateNotificationPreferencesDTO"];
             };
         };
         responses: {
@@ -8892,7 +11058,202 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["DiagramResultDTO"];
+                    "*/*": components["schemas"]["NotificationPreferencesResponseDTO"];
+                };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PushStatusDTO"];
+                };
+            };
+        };
+    };
+    register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushDeviceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    forget: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushForgetRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unsubscribe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnsubscribeRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    register_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Registration"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Registered"];
+                };
+            };
+        };
+    };
+    revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/x-www-form-urlencoded": {
+                    token?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    token: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/x-www-form-urlencoded": {
+                    client_id?: string;
+                    code?: string;
+                    code_verifier?: string;
+                    /** @default  */
+                    grant_type?: string;
+                    redirect_uri?: string;
+                    refresh_token?: string;
+                    resource?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Tokens"];
+                };
+            };
+        };
+    };
+    suggest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnboardingSuggestionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OnboardingSuggestions"];
                 };
             };
         };
@@ -8917,7 +11278,7 @@ export interface operations {
             };
         };
     };
-    createQuickNote: {
+    create: {
         parameters: {
             query?: never;
             header?: never;
@@ -9031,7 +11392,7 @@ export interface operations {
             };
         };
     };
-    deleteQuickNote: {
+    delete: {
         parameters: {
             query?: never;
             header?: never;
@@ -9121,6 +11482,392 @@ export interface operations {
             };
         };
     };
+    getAllDiaryRoutines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DiaryRoutineResponseDTO"][];
+                };
+            };
+        };
+    };
+    createDiaryRoutine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiaryRoutineRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DiaryRoutineResponseDTO"];
+                };
+            };
+        };
+    };
+    checkItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckGroupRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RefreshUiDTO"];
+                };
+            };
+        };
+    };
+    skipItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkipGroupRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RefreshUiDTO"];
+                };
+            };
+        };
+    };
+    getSnapshotsForDay: {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SnapshotResponseDTO"][];
+                };
+            };
+        };
+    };
+    checkSnapshotItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SnapshotCheckRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RefreshUiDTO"];
+                };
+            };
+        };
+    };
+    skipSnapshotItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SnapshotCheckRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RefreshUiDTO"];
+                };
+            };
+        };
+    };
+    getTodayRoutineScheduled: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DiaryRoutineResponseDTO"];
+                };
+            };
+        };
+    };
+    getDiaryRoutineById: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DiaryRoutineResponseDTO"];
+                };
+            };
+        };
+    };
+    updateDiaryRoutine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiaryRoutineRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DiaryRoutineResponseDTO"];
+                };
+            };
+        };
+    };
+    deleteDiaryRoutine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getSnapshot: {
+        parameters: {
+            query: {
+                date: string;
+            };
+            header?: never;
+            path: {
+                routineId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SnapshotResponseDTO"];
+                };
+            };
+        };
+    };
+    getSnapshotDatesForMonth: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path: {
+                routineId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SnapshotMonthResponseDTO"];
+                };
+            };
+        };
+    };
+    getAllSchedules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ScheduleResponseDTO"][];
+                };
+            };
+        };
+    };
+    updateSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateScheduleDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Schedule"];
+                };
+            };
+        };
+    };
+    createSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateScheduleDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Schedule"];
+                };
+            };
+        };
+    };
+    deleteSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scheduleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     overview: {
         parameters: {
             query?: never;
@@ -9137,32 +11884,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SecondBrainOverviewDTO"];
-                };
-            };
-        };
-    };
-    setSource: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                source: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SecondBrainSourceToggleRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SecondBrainSourceDTO"][];
                 };
             };
         };
@@ -9237,7 +11958,7 @@ export interface operations {
             };
         };
     };
-    refill: {
+    turnAiOff: {
         parameters: {
             query?: never;
             header?: never;
@@ -9251,57 +11972,7 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "*/*": components["schemas"]["SecondBrainQuestionDTO"][];
-                };
-            };
-        };
-    };
-    answer: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SecondBrainAnswerRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SecondBrainAnswerResultDTO"];
-                };
-            };
-        };
-    };
-    skip: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SecondBrainQuestionDTO"];
-                };
+                content?: never;
             };
         };
     };
@@ -9371,27 +12042,21 @@ export interface operations {
             };
         };
     };
-    keepOldNoteLine: {
+    deleteOldNote: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SecondBrainOldNoteRequestDTO"];
-            };
-        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "*/*": components["schemas"]["SecondBrainOldNoteResultDTO"];
-                };
+                content?: never;
             };
         };
     };
@@ -9419,25 +12084,31 @@ export interface operations {
             };
         };
     };
-    deleteOldNote: {
+    keepOldNoteLine: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecondBrainOldNoteRequestDTO"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "*/*": components["schemas"]["SecondBrainOldNoteResultDTO"];
+                };
             };
         };
     };
-    turnAiOff: {
+    refill: {
         parameters: {
             query?: never;
             header?: never;
@@ -9451,7 +12122,57 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "*/*": components["schemas"]["SecondBrainQuestionDTO"][];
+                };
+            };
+        };
+    };
+    answer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecondBrainAnswerRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SecondBrainAnswerResultDTO"];
+                };
+            };
+        };
+    };
+    skip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SecondBrainQuestionDTO"];
+                };
             };
         };
     };
@@ -9497,26 +12218,6 @@ export interface operations {
             };
         };
     };
-    markReviewSeen: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     setReviewIntention: {
         parameters: {
             query?: never;
@@ -9543,18 +12244,272 @@ export interface operations {
             };
         };
     };
-    attachBookFile: {
+    markReviewSeen: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                sourceId: string;
+                id: string;
             };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SecondBrainSourceToggleRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SecondBrainSourceDTO"][];
+                };
+            };
+        };
+    };
+    getTasks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TaskResponseDTO"][];
+                };
+            };
+        };
+    };
+    editTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditTaskRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    createTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTaskRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    deleteTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                taskId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    getProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserResponseDTO"];
+                };
+            };
+        };
+    };
+    editUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserEditDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserResponseDTO"];
+                };
+            };
+        };
+    };
+    requestDeletionCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    deleteAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmAccountDeletionDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    exportUserData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: {
             content: {
-                "multipart/form-data": {
+                "application/json": {
                     /** Format: binary */
                     file: string;
                 };
@@ -9567,72 +12522,24 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["SourceDTO"];
+                    "*/*": {
+                        [key: string]: string;
+                    };
                 };
             };
         };
     };
-    completeBook: {
+    remove: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                sourceId: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
             /** @description OK */
             200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["SourceDTO"];
-                };
-            };
-        };
-    };
-    bookFileUrl: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                sourceId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BookFileUrlDTO"];
-                };
-            };
-        };
-    };
-    saveReading: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                sourceId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReadingRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9640,14 +12547,15 @@ export interface operations {
             };
         };
     };
-    searchBook: {
+    serve: {
         parameters: {
-            query: {
-                q: string;
+            query?: {
+                exp?: string;
+                sig?: string;
             };
             header?: never;
             path: {
-                sourceId: string;
+                userId: string;
             };
             cookie?: never;
         };
@@ -9659,18 +12567,18 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["BookSearchHitDTO"][];
+                    "*/*": string;
                 };
             };
         };
     };
-    listHighlights: {
+    history: {
         parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                sourceId: string;
+            query?: {
+                days?: number;
             };
+            header?: never;
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
@@ -9681,79 +12589,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["HighlightDTO"][];
-                };
-            };
-        };
-    };
-    createHighlight: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                sourceId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateHighlightRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["HighlightDTO"];
-                };
-            };
-        };
-    };
-    deleteHighlight: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                highlightId: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    updateHighlight: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                highlightId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateHighlightRequestDTO"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["HighlightDTO"];
+                    "*/*": components["schemas"]["XpHistoryResponseDTO"];
                 };
             };
         };
