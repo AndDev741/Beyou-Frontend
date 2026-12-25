@@ -46,6 +46,20 @@ jobs:
       - name: Contract drift check
         run: npm --workspace @beyou/contracts run check
 
+      # The spec comes from the backend branch with this branch's name, or from
+      # main. On main it only warns: a backend change that merged first must not
+      # hold back a frontend deploy, and the next pull request here will refresh it.
+      - name: Contract matches the backend
+        continue-on-error: ${{ github.event_name == 'push' }}
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          REF=main
+          if git ls-remote --exit-code --heads https://github.com/AndDev741/Beyou-backend-spring "$BRANCH" > /dev/null 2>&1; then
+            REF="$BRANCH"
+          fi
+          npm --workspace @beyou/contracts run compare -- "$REF"
+
       - name: Brand asset check
         # Committed raster brand assets must match the generator's pixel spec.
         run: |
